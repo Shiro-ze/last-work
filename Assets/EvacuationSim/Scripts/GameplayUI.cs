@@ -1,0 +1,288 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+/// <summary>
+/// 游戏内 HUD：楼层 / 疏散用时 / 提示 / 灰屏与黑屏过渡 / 结算面板。
+/// </summary>
+public class GameplayUI : MonoBehaviour
+{
+    Canvas canvas;
+    Text stationText;
+    Text help;
+    public void Compact(bool hide){if(stationText)stationText.transform.parent.gameObject.SetActive(!hide);}
+    public void ViewHint(bool overview){
+        if(!help)return;
+        help.text=overview?"滚轮缩放    右键平移    H 热图    I 信息    V 返回":"WASD 移动    Tab 设置    空格 暂停    M 地图    R 重来    Esc 释放鼠标";
+    }
+    public void FireMode(){
+        ClearPrompt();
+        ViewHint(MetroControl.IsWatching);
+    }
+    Text floorText;
+    Text objectiveText;
+    Text timeText;
+    Text crowdText;
+    Text promptText;
+    Text warningText;
+    Image fadeImage;
+    Image grayOverlay;
+    Coroutine grayRoutine;
+    GameObject finishPanel;
+    Text finishTitle;
+    Text finishTime;
+    Text finishCrowd;
+    Text finishStats;
+
+    Coroutine fadeRoutine;
+    Coroutine warningRoutine;
+
+    public bool IsFinishedShown { get; private set; }
+
+    void Awake()
+    {
+        Build();
+    }
+
+    void Build()
+    {
+        canvas = UIUtility.CreateCanvas("GameHUD", 20);
+        UIUtility.CreateFullImage(canvas.transform, "Fade", new Color(0f, 0f, 0f, 0f), false);
+        fadeImage = canvas.transform.Find("Fade").GetComponent<Image>();
+        fadeImage.raycastTarget = false;
+
+        UIUtility.CreateFullImage(canvas.transform, "GrayOverlay", new Color(0.42f, 0.42f, 0.42f, 0f), false);
+        grayOverlay = canvas.transform.Find("GrayOverlay").GetComponent<Image>();
+        grayOverlay.raycastTarget = false;
+
+        Image panel = UIUtility.CreateBoxImage(canvas.transform, "InfoPanel", new Vector2(560f, 268f), Vector2.zero,
+            new Color(0.028f, 0.087f, 0.119f, 0.962f));
+        RectTransform rt = panel.rectTransform;
+        UIUtility.AnchorTopLeft(rt, 26f, -26f);
+
+        stationText = UIUtility.CreateText(panel.transform, "Station", "", 22, new Color(0.95f, 0.80f, 0.40f),
+            TextAnchor.UpperLeft, new Vector2(520f, 34f), Vector2.zero);
+        UIUtility.AnchorTopLeft(stationText.rectTransform, 18f, -12f);
+
+        floorText = UIUtility.CreateText(panel.transform, "Floor", "", 24, Color.white,
+            TextAnchor.UpperLeft, new Vector2(520f, 36f), Vector2.zero);
+        UIUtility.AnchorTopLeft(floorText.rectTransform, 18f, -52f);
+
+        objectiveText = UIUtility.CreateText(panel.transform, "Objective", "目标：跟随颜色线条撤离至车站出口", 21,
+            new Color(0.72f, 0.84f, 0.96f), TextAnchor.UpperLeft, new Vector2(520f, 60f), Vector2.zero);
+        UIUtility.AnchorTopLeft(objectiveText.rectTransform, 18f, -92f);
+
+        timeText = UIUtility.CreateText(panel.transform, "Time", "疏散用时：0.0 秒", 26, new Color(0.94f, 0.96f, 1f),
+            TextAnchor.UpperLeft, new Vector2(520f, 40f), Vector2.zero);
+        UIUtility.AnchorTopLeft(timeText.rectTransform, 18f, -164f);
+
+        crowdText = UIUtility.CreateText(panel.transform, "Crowd", "站内乘客：疏散中…", 22, new Color(0.62f, 0.92f, 0.78f),
+            TextAnchor.UpperLeft, new Vector2(520f, 36f), Vector2.zero);
+        UIUtility.AnchorTopLeft(crowdText.rectTransform, 18f, -206f);
+
+        help = UIUtility.CreateText(canvas.transform, "Help", "WASD 移动    E 电梯    Tab 设置    空格 暂停    M 地图    R 重来    Esc 释放鼠标", 19,
+            new Color(0.94f, 0.97f, 1f, 1f), TextAnchor.MiddleCenter, new Vector2(1200f, 34f), Vector2.zero);
+        UIUtility.AnchorBottomCenter(help.rectTransform, 0f, 32f);
+        var strip=UIUtility.CreateBoxImage(canvas.transform,"HelpStrip",new Vector2(905,45),Vector2.zero,new Color(.04f,.12f,.16f,.87f));
+        UIUtility.AnchorBottomCenter(strip.rectTransform,0,26);strip.raycastTarget=false;
+        help.transform.SetAsLastSibling();
+
+        promptText = UIUtility.CreateText(canvas.transform, "Prompt", "", 30, new Color(1f, 0.95f, 0.7f),
+            TextAnchor.MiddleCenter, new Vector2(1000f, 48f), Vector2.zero);
+        UIUtility.AnchorBottomCenter(promptText.rectTransform, 0f, 128f);
+        promptText.gameObject.SetActive(false);
+
+        warningText = UIUtility.CreateText(canvas.transform, "Warning", "", 26, new Color(1f, .91f, .64f),
+            TextAnchor.MiddleCenter, new Vector2(1200f, 46f), Vector2.zero);
+        UIUtility.AnchorBottomCenter(warningText.rectTransform, 0f, 196f);
+        var notice=warningText.gameObject.AddComponent<Outline>();
+        notice.effectColor=Color.black;notice.effectDistance=Vector2.one*1.4f;
+        warningText.gameObject.SetActive(false);
+
+        BuildFinishPanel();
+    }
+
+    void BuildFinishPanel()
+    {
+        var result=UIUtility.CreateCanvas("Result",90);
+        finishPanel = new GameObject("FinishPanel");
+        finishPanel.transform.SetParent(result.transform, false);
+        RectTransform p = finishPanel.AddComponent<RectTransform>();
+        UIUtility.Stretch(p);
+        Image bg = finishPanel.AddComponent<Image>();
+        bg.color = new Color32(14,36,47,255);
+        UIUtility.CreateBoxImage(p,"HeaderRule",new Vector2(1340,2),new Vector2(0,381),new Color32(42,80,88,255));
+        UIUtility.CreateText(p,"Station",GameSettings.StationName+"     /     "+IncidentExercise.Current.label+"     /     演练记录",25,new Color32(164,194,200,255),
+            TextAnchor.MiddleCenter,new Vector2(1480,55),new Vector2(0,427));
+        UIUtility.CreateBoxImage(p,"StatsBlock",new Vector2(0,0),Vector2.zero,new Color32(26,54,65,255));
+
+        finishTitle = UIUtility.CreateText(finishPanel.transform, "Title", "疏 散 完 成", 54, new Color(0.55f, 0.9f, 0.62f),
+            TextAnchor.MiddleCenter, new Vector2(900f, 80f), new Vector2(0f, 324f));
+        finishTime = UIUtility.CreateText(finishPanel.transform, "Time", "", 30, Color.white,
+            TextAnchor.MiddleCenter, new Vector2(900f, 60f), new Vector2(-390f, 265f));
+        finishCrowd = UIUtility.CreateText(finishPanel.transform, "Crowd", "", 24, new Color(0.62f, 0.92f, 0.78f),
+            TextAnchor.MiddleCenter, new Vector2(1000f, 44f), new Vector2(310f, 265f));
+        finishStats = UIUtility.CreateText(finishPanel.transform, "Stats", "", 25, new Color32(231,243,242,255),
+            TextAnchor.MiddleCenter, new Vector2(1600f, 184f), new Vector2(0f, 0f));
+        UIUtility.CreateText(finishPanel.transform, "Tip", "本次数据仅描述模拟工况。实际通行请听从站内广播和工作人员指挥。", 20,
+            new Color(0.70f, 0.80f, 0.92f), TextAnchor.MiddleCenter, new Vector2(1200f, 40f), new Vector2(0f, -462f));
+        UIUtility.CreateButton(finishPanel.transform, "Again", "重新演练", new Vector2(300f, 70f),
+            new Vector2(-375f, -376f), 28, delegate { RestartScene(); });
+        UIUtility.CreateButton(finishPanel.transform, "Menu", "返回主菜单", new Vector2(300f, 70f),
+            new Vector2(0f, -376f), 28, delegate { SceneManager.LoadScene("MainMenu"); });
+        UIUtility.CreateButton(finishPanel.transform,"Records",Application.isMobilePlatform?"查看保存位置":"打开数据目录",new Vector2(320,60),new Vector2(375,-376),22,
+            ()=>{var dir=GameSettings.DirectoryPath;if(Application.isMobilePlatform){finishCrowd.fontSize=17;finishCrowd.text=dir;return;}if(System.IO.Directory.Exists(dir)) Application.OpenURL(new System.Uri(dir).AbsoluteUri);});
+        finishPanel.SetActive(false);
+    }
+
+    public void SetStation(string name)
+    {
+        stationText.text = name;
+    }
+
+    /// <summary>各层显示名（由场景构建器写入；为空时退回旧版两层文案）。</summary>
+    public string[] floorLabels = new string[0];
+
+    public void SetFloor(int level)
+    {
+        if (floorLabels != null && level >= 1 && level <= floorLabels.Length && !string.IsNullOrEmpty(floorLabels[level - 1]))
+        {
+            floorText.text = "当前楼层：" + floorLabels[level - 1];
+            return;
+        }
+        floorText.text = level == 2 ? "当前楼层：地下二层（乘车层）" : "当前楼层：地下一层（检票层）";
+    }
+
+    public void SetObjective(string text)
+    {
+        objectiveText.text = "目标：" + text;
+    }
+
+    public void SetTime(float seconds)
+    {
+        timeText.text = "疏散用时：" + seconds.ToString("0.0") + " 秒";
+    }
+
+    /// <summary>HUD 中的乘客疏散进度。</summary>
+    public void SetCrowd(int remaining, int evacuated, int total)
+    {
+        if (crowdText == null) return;
+        crowdText.text = "站内乘客：剩余 " + remaining + " 人 · 已疏散 " + evacuated + " / " + total + " 人";
+    }
+
+    public void SetPrompt(string text)
+    {
+        promptText.text = text;
+        promptText.gameObject.SetActive(!string.IsNullOrEmpty(text));
+    }
+
+    public void ClearPrompt()
+    {
+        promptText.gameObject.SetActive(false);
+    }
+
+    public void FlashWarning(string message, float duration)
+    {
+        if (warningRoutine != null) StopCoroutine(warningRoutine);
+        warningRoutine = StartCoroutine(WarningRoutine(message, duration));
+    }
+
+    IEnumerator WarningRoutine(string message, float duration)
+    {
+        warningText.text = message;
+        warningText.gameObject.SetActive(true);
+        yield return new WaitForSeconds(duration);
+        warningText.gameObject.SetActive(false);
+        warningRoutine = null;
+    }
+
+    public void FadeTo(float alpha, float duration)
+    {
+        if (fadeRoutine != null) StopCoroutine(fadeRoutine);
+        fadeRoutine = StartCoroutine(FadeRoutine(alpha, duration));
+    }
+
+    /// <summary>偏离逃生路线时的灰屏反馈：瞬间变灰，再逐渐淡出。</summary>
+    public void FlashGray(float maxAlpha, float duration)
+    {
+        if (grayRoutine != null) StopCoroutine(grayRoutine);
+        grayRoutine = StartCoroutine(GrayRoutine(maxAlpha, duration));
+    }
+
+    IEnumerator GrayRoutine(float maxAlpha, float duration)
+    {
+        Color c = grayOverlay.color;
+        c.a = maxAlpha;
+        grayOverlay.color = c;
+        yield return new WaitForSeconds(0.18f);
+        float t = 0f;
+        float fade = Mathf.Max(0.2f, duration - 0.18f);
+        float start = grayOverlay.color.a;
+        while (t < fade)
+        {
+            t += Time.deltaTime;
+            c = grayOverlay.color;
+            c.a = Mathf.Lerp(start, 0f, Mathf.Clamp01(t / fade));
+            grayOverlay.color = c;
+            yield return null;
+        }
+        c = grayOverlay.color;
+        c.a = 0f;
+        grayOverlay.color = c;
+        grayRoutine = null;
+    }
+
+    IEnumerator FadeRoutine(float targetAlpha, float duration)
+    {
+        Color c = fadeImage.color;
+        float startAlpha = c.a;
+        float t = 0f;
+        while (t < duration)
+        {
+            t += Time.deltaTime;
+            c.a = Mathf.Lerp(startAlpha, targetAlpha, Mathf.Clamp01(t / Mathf.Max(0.01f, duration)));
+            fadeImage.color = c;
+            yield return null;
+        }
+        c.a = targetAlpha;
+        fadeImage.color = c;
+        fadeRoutine = null;
+    }
+
+    public void SetFadeAlpha(float alpha)
+    {
+        if (fadeRoutine != null) StopCoroutine(fadeRoutine);
+        fadeRoutine = null;
+        Color c = fadeImage.color;
+        c.a = alpha;
+        fadeImage.color = c;
+    }
+
+    public void ShowFinish(float seconds, string crowdInfo = null, string statsInfo = null,bool observation=false,int used=-1,bool all=false)
+    {
+        IsFinishedShown = true;
+        finishPanel.SetActive(true);
+        finishTitle.text = observation?(all?"全体乘客已到达":"本轮观察结束"):"已到达 "+(used>=0?((char)(65+used)).ToString():"")+" 出口";
+        finishTime.text = (observation?"观察时长  ":"个人用时  ") + seconds.ToString("0.0") + " 秒";
+        if (finishCrowd != null)
+        {
+            finishCrowd.text = string.IsNullOrEmpty(crowdInfo) ? "" : crowdInfo;
+        }
+        var f=FindObjectOfType<GameFlowManager>();
+        if(f&&f.crowd&&f.Stats){
+            if(ExperimentLog.Reason=="timeout")finishTitle.text="达到观察上限";
+            if(ExperimentLog.Reason=="invalid_spawn")finishTitle.text="生成数量不足";
+            RoundCharts.Draw(finishPanel.transform,f,seconds);return;
+        }
+        if (finishStats != null)
+        {
+            finishStats.text = string.IsNullOrEmpty(statsInfo) ? "" : statsInfo;
+        }
+    }
+
+    void RestartScene()
+    {
+        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+    }
+}

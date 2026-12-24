@@ -1,0 +1,8 @@
+boundary v2.2.0 x3 3
+RUN 0 0 10 1 42 0 0 B
+OK evacuation_20261220_025049_7432510 all_arrived 10/10 66.75
+RUN 1 1 80 -1 999 1 1 BD
+OK evacuation_20261220_025054_8497744 all_arrived 80/80 69.75002
+RUN 2 2 80 1 1 1 1 B
+OK evacuation_20261220_025107_3918600 all_arrived 80/80 145.8
+DONE failures=0

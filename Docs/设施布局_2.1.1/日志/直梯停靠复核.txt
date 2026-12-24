@@ -1,0 +1,51 @@
+2.1.1
+OK side rejected Game_B1B2 ElevatorStop_0_Elevator_Out
+OK boarded Game_B1B2 ElevatorStop_0_Elevator_Out
+OK arrived Game_B1B2 ElevatorStop_0_Elevator_Out => ElevatorStop_1_Elevator_Out (-10.90, 0.20, 44.80)
+OK side rejected Game_B1B2 ElevatorStop_1_Elevator_Out
+OK boarded Game_B1B2 ElevatorStop_1_Elevator_Out
+OK arrived Game_B1B2 ElevatorStop_1_Elevator_Out => ElevatorStop_0_Elevator_Out (-10.90, 5.20, 44.80)
+OK side rejected Game_B1B2 ElevatorStop_0_Elevator_In
+OK boarded Game_B1B2 ElevatorStop_0_Elevator_In
+OK arrived Game_B1B2 ElevatorStop_0_Elevator_In => ElevatorStop_1_Elevator_In (0.00, -4.30, -2.50)
+OK side rejected Game_B1B2 ElevatorStop_1_Elevator_In
+OK boarded Game_B1B2 ElevatorStop_1_Elevator_In
+OK arrived Game_B1B2 ElevatorStop_1_Elevator_In => ElevatorStop_0_Elevator_In (0.00, 0.20, -2.50)
+OK side rejected Game_Xixi ElevatorStop_0_Elevator_Out
+OK boarded Game_Xixi ElevatorStop_0_Elevator_Out
+OK arrived Game_Xixi ElevatorStop_0_Elevator_Out => ElevatorStop_1_Elevator_Out (-18.90, 0.20, 44.80)
+OK side rejected Game_Xixi ElevatorStop_1_Elevator_Out
+OK boarded Game_Xixi ElevatorStop_1_Elevator_Out
+OK arrived Game_Xixi ElevatorStop_1_Elevator_Out => ElevatorStop_0_Elevator_Out (-18.90, 5.20, 44.80)
+OK side rejected Game_Xixi ElevatorStop_0_Elevator_East
+OK boarded Game_Xixi ElevatorStop_0_Elevator_East
+OK arrived Game_Xixi ElevatorStop_0_Elevator_East => ElevatorStop_1_Elevator_East (11.80, -4.30, -2.50)
+OK side rejected Game_Xixi ElevatorStop_1_Elevator_East
+OK boarded Game_Xixi ElevatorStop_1_Elevator_East
+OK arrived Game_Xixi ElevatorStop_1_Elevator_East => ElevatorStop_0_Elevator_East (11.80, 0.20, -2.50)
+OK side rejected Game_Xixi ElevatorStop_0_Elevator_In
+OK boarded Game_Xixi ElevatorStop_0_Elevator_In
+OK arrived Game_Xixi ElevatorStop_0_Elevator_In => ElevatorStop_1_Elevator_In (-11.80, -4.30, -2.50)
+OK side rejected Game_Xixi ElevatorStop_1_Elevator_In
+OK boarded Game_Xixi ElevatorStop_1_Elevator_In
+OK arrived Game_Xixi ElevatorStop_1_Elevator_In => ElevatorStop_0_Elevator_In (-11.80, 0.20, -2.50)
+OK side rejected Game_WestLake ElevatorStop_0_Elevator_Out
+OK boarded Game_WestLake ElevatorStop_0_Elevator_Out
+OK arrived Game_WestLake ElevatorStop_0_Elevator_Out => ElevatorStop_1_Elevator_Out (-23.90, 0.20, 45.80)
+OK side rejected Game_WestLake ElevatorStop_1_Elevator_Out
+OK boarded Game_WestLake ElevatorStop_1_Elevator_Out
+OK arrived Game_WestLake ElevatorStop_1_Elevator_Out => ElevatorStop_0_Elevator_Out (-23.90, 5.20, 45.80)
+OK side rejected Game_WestLake ElevatorStop_0_Elevator_In
+OK boarded Game_WestLake ElevatorStop_0_Elevator_In
+OK arrived Game_WestLake ElevatorStop_0_Elevator_In => ElevatorStop_1_Elevator_In (0.00, -4.80, 19.50)
+OK side rejected Game_WestLake ElevatorStop_1_Elevator_In
+OK boarded Game_WestLake ElevatorStop_1_Elevator_In
+OK arrived Game_WestLake ElevatorStop_1_Elevator_In => ElevatorStop_0_Elevator_In (0.00, 0.20, 19.50)
+OK side rejected Game_WestLake ElevatorStop_2_Elevator_In
+OK boarded Game_WestLake ElevatorStop_2_Elevator_In
+OK arrived Game_WestLake ElevatorStop_2_Elevator_In => ElevatorStop_1_Elevator_In (0.00, -4.80, 19.50)
+OK side rejected Game_WestLake ElevatorStop_3_Elevator_In
+OK boarded Game_WestLake ElevatorStop_3_Elevator_In
+OK arrived Game_WestLake ElevatorStop_3_Elevator_In => ElevatorStop_2_Elevator_In (0.00, -9.80, 19.50)
+OK tested 16 stops
+DONE failures=0

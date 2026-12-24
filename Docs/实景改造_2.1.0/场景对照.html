@@ -1,0 +1,80 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>杭州地铁 · 场景对照图册</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f3f2ed;margin:0;color:#173638;font-family:"Microsoft YaHei",sans-serif}
+main{max-width:1530px;margin:auto;padding:32px 4.4vw 66px}
+header,.bar,.switches,.cap{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #b6c5c2;padding-bottom:15px}
+.hdr{letter-spacing:.18em;font-weight:bold;font-size:13px}
+i{display:inline-block;height:12px;width:30px;background:#0c8470;margin-right:12px;transform:skew(-25deg)}
+h1{font-size:clamp(24px,3vw,42px);letter-spacing:.03em;margin:24px 0 16px}
+h2{font-size:20px;margin:0}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 19px}
+button,select{appearance:none;cursor:pointer;color:#193538;font:inherit;background:#fff;border:1px solid #cbd4ce;border-radius:5px;padding:9px 14px}
+select{appearance:auto}
+button[aria-pressed=true]{background:#163d3d;color:white;border-color:#163d3d}
+button:hover,select:hover{border-color:#0a8170}
+button:focus-visible,a:focus-visible{outline:3px solid #c28326}
+section{background:#fff;border:1px solid #d1d9d3;padding:20px;border-radius:9px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-top:14px}
+figure{margin:0} img{width:100%;display:block;aspect-ratio:1.68;object-fit:contain;background:#102e30}
+figcaption{font-size:14px;margin:10px 0;color:#506964}
+p{line-height:1.85;font-size:15px;margin:5px 0}
+aside{margin:30px 0 15px}
+.many{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.many img{border-radius:4px}
+small{color:#476460}a{color:#075e55;text-decoration:none}
+footer{margin-top:36px;padding-top:18px;border-top:1px solid #cbd4ce;font-size:14px;color:#506964}
+@media(max-width:800px){.duo{grid-template-columns:1fr}.many{grid-template-columns:1fr 1fr}main{padding:18px}section{padding:12px}button{font-size:13px;padding:8px}}
+</style>
+<main>
+<header><span class="hdr"><i></i>HANGZHOU　/　METRO LAB</span><small>Windows　2.1.0　　·　　Unity 场景取景</small></header>
+<div class="bar"><h1>三座车站的空间与设施</h1><div class="switches" id="stations"></div></div>
+<nav id="refs"></nav>
+<section>
+<div class="bar"><h2 id="head"></h2><select id="mode" aria-label="对照来源"><option value="ref">参考图与新版</option><option value="old">旧版与新版</option></select></div>
+<div class="duo"><figure><a id="la" target="_blank"><img id="left"></a><figcaption id="lc"></figcaption></figure>
+<figure><a id="ra" target="_blank"><img id="right"></a><figcaption id="rc"></figcaption></figure></div>
+<p id="note"></p>
+</section>
+<aside class="bar"><h2 id="station"></h2><small>点击任意图像可查看原尺寸</small></aside>
+<div id="thumb" class="many"></div>
+<footer>本地图库　/　参考图中的站名、广告与线路未照搬。采用工程内站名和原有站型。旧版和新版为相近区域的独立取景，机位不同。<br>画面可用于展示教学模型，不作为车站实测图纸或现场疏散指令。</footer>
+</main>
+<script>
+const stations=['小和山站','西溪湿地南站','西湖文化广场站'], keys=['XHS','XX','WL'];
+const topics=[
+['184944','岛式站台','platform','用分缝玻璃门、立柱、长条灯带和双向吊牌组织候车区。保留每座车站原有站台数量和楼层。'],
+['184849','换层楼梯','stairs','固定楼梯与两侧扶梯保留原有宽度关系。两侧加入金属裙板、玻璃栏板、扶手回转端和警示边条。'],
+['184956','站厅服务','desk','对照玻璃客服亭和悬吊式标牌，在原柜台位置添加双窗口、台面、显示器和灯箱。安检机及闸机近景见下方。'],
+['184921','通道与盲道','passage','在已有站厅侧向通道设置条形盲道、提示块、格栅顶和灯箱。西溪湿地南站采用暖色横梁。'],
+['185038','站名与导向','doors','根据站点设置站名带、门扇分缝和警示条。西湖文化广场站深层保留红色灯带与深色顶棚，站厅图牌使用工程原图。'],
+['184841','出口内侧','exit','从站厅内仰看 B 口。双侧扶梯、固定楼梯与地面雨棚相接，沿用原有疏散通道和出口触发区。'],
+['184907','地面雨棚','street','重做倾斜玻璃顶、钢构肋梁、石材基座和侧向玻璃。参考图中的市场及道路不作为杭州这三站的周边依据。']];
+const shots={platform:'站台全景',doors:'站名带与屏蔽门',stairs:'扶梯及固定楼梯',passage:'站厅通道',desk:'客服中心',scanner:'行李检查',gate:'读卡闸机',map:'站内示意图',exit:'B 口内侧',street:'B 口外侧',transfer:'换乘层'};
+const $=id=>document.getElementById(id);
+let st=0,topic=0;
+function fill(el,arr,change){arr.forEach((name,i)=>{let b=document.createElement('button');b.textContent=name;b.onclick=()=>{change(i);draw()};$(el).append(b)})}
+fill('stations',stations,i=>st=i);fill('refs',topics.map((q,i)=>'0'+(i+1)+'　'+q[1]),i=>topic=i);
+function draw(){
+const [id,subject,shot,note]=topics[topic], prior=$('mode').value==='old';
+let original='Cover'+st,cap=stations[st]+' · 原站台';
+if(st===0&&['street','exit','desk','passage','doors'].includes(shot)){
+ original=shot==='doors'?'Door':shot==='desk'||shot==='passage'?'Gate':'Exit';
+ cap='小和山站 · '+({Door:'原站台门',Gate:'原站厅',Exit:'原出入口'})[original]}
+for(let [k,v]of [['stations',st],['refs',topic]])[...$(k).children].forEach((x,i)=>x.setAttribute('aria-pressed',i===v));
+const src=k=>'画面/'+keys[st]+'_'+k+'.jpg';
+$('la').href=$('left').src=prior?'旧版/'+original+'.jpg':'../../地铁站图片实例/屏幕截图 2026-12-19 '+id+'.png';
+$('ra').href=$('right').src=src(shot);
+$('head').textContent=subject+'　/　'+stations[st];
+$('left').alt=$('lc').textContent=prior?'2.0.0　'+cap:'参考　/　'+id+'　　用户提供的示意效果图';
+$('right').alt=$('rc').textContent='2.1.0　'+stations[st]+'　·　'+shots[shot];
+$('note').textContent=note+(prior&&original.startsWith('Cover')&&shot!=='platform'?'　旧版仅保留了本站的站台全景，便于查看整体风格差异。':'');
+$('station').textContent=stations[st]+'　/　场景细节';
+$('thumb').replaceChildren();
+for(let [k,label]of Object.entries(shots)){if(k==='transfer'&&st!==2)continue;
+let f=document.createElement('figure'),a=document.createElement('a'),i=document.createElement('img'),c=document.createElement('figcaption');
+a.href=i.src=src(k);i.alt=c.textContent=label;a.target='_blank';a.append(i);f.append(a,c);$('thumb').append(f)}
+}
+$('mode').onchange=draw;draw()
+</script></html>

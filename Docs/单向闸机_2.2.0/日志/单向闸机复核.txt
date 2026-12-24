@@ -1,0 +1,625 @@
+2.2.0
+OK forward Game_B1B2 FareLine_South -6
+OK reverse blocked Game_B1B2 FareLine_South -6
+OK reverse rerouted Game_B1B2 FareLine_South -6
+OK agent ready Game_B1B2 FareLine_South -6
+OK forward Game_B1B2 FareLine_South -5
+OK reverse blocked Game_B1B2 FareLine_South -5
+OK reverse rerouted Game_B1B2 FareLine_South -5
+OK agent ready Game_B1B2 FareLine_South -5
+OK forward Game_B1B2 FareLine_South -4
+OK reverse blocked Game_B1B2 FareLine_South -4
+OK reverse rerouted Game_B1B2 FareLine_South -4
+OK agent ready Game_B1B2 FareLine_South -4
+OK forward Game_B1B2 FareLine_South -3
+OK reverse blocked Game_B1B2 FareLine_South -3
+OK reverse rerouted Game_B1B2 FareLine_South -3
+OK agent ready Game_B1B2 FareLine_South -3
+OK forward Game_B1B2 FareLine_South -2
+OK reverse blocked Game_B1B2 FareLine_South -2
+OK reverse rerouted Game_B1B2 FareLine_South -2
+OK agent ready Game_B1B2 FareLine_South -2
+OK forward Game_B1B2 FareLine_South -1
+OK reverse blocked Game_B1B2 FareLine_South -1
+OK reverse rerouted Game_B1B2 FareLine_South -1
+OK agent ready Game_B1B2 FareLine_South -1
+OK forward Game_B1B2 FareLine_South 0
+OK reverse blocked Game_B1B2 FareLine_South 0
+OK reverse rerouted Game_B1B2 FareLine_South 0
+OK agent ready Game_B1B2 FareLine_South 0
+OK forward Game_B1B2 FareLine_South 1
+OK reverse blocked Game_B1B2 FareLine_South 1
+OK reverse rerouted Game_B1B2 FareLine_South 1
+OK agent ready Game_B1B2 FareLine_South 1
+OK forward Game_B1B2 FareLine_South 2
+OK reverse blocked Game_B1B2 FareLine_South 2
+OK reverse rerouted Game_B1B2 FareLine_South 2
+OK agent ready Game_B1B2 FareLine_South 2
+OK forward Game_B1B2 FareLine_South 3
+OK reverse blocked Game_B1B2 FareLine_South 3
+OK reverse rerouted Game_B1B2 FareLine_South 3
+OK agent ready Game_B1B2 FareLine_South 3
+OK forward Game_B1B2 FareLine_South 4
+OK reverse blocked Game_B1B2 FareLine_South 4
+OK reverse rerouted Game_B1B2 FareLine_South 4
+OK agent ready Game_B1B2 FareLine_South 4
+OK forward Game_B1B2 FareLine_South 5
+OK reverse blocked Game_B1B2 FareLine_South 5
+OK reverse rerouted Game_B1B2 FareLine_South 5
+OK agent ready Game_B1B2 FareLine_South 5
+OK forward Game_B1B2 FareLine_South 6
+OK reverse blocked Game_B1B2 FareLine_South 6
+OK reverse rerouted Game_B1B2 FareLine_South 6
+OK agent ready Game_B1B2 FareLine_South 6
+OK end closed FareLine_South -1
+OK end closed FareLine_South 1
+OK forward Game_B1B2 FareLine_North -6
+OK reverse blocked Game_B1B2 FareLine_North -6
+OK reverse rerouted Game_B1B2 FareLine_North -6
+OK agent ready Game_B1B2 FareLine_North -6
+OK forward Game_B1B2 FareLine_North -5
+OK reverse blocked Game_B1B2 FareLine_North -5
+OK reverse rerouted Game_B1B2 FareLine_North -5
+OK agent ready Game_B1B2 FareLine_North -5
+OK forward Game_B1B2 FareLine_North -4
+OK reverse blocked Game_B1B2 FareLine_North -4
+OK reverse rerouted Game_B1B2 FareLine_North -4
+OK agent ready Game_B1B2 FareLine_North -4
+OK forward Game_B1B2 FareLine_North -3
+OK reverse blocked Game_B1B2 FareLine_North -3
+OK reverse rerouted Game_B1B2 FareLine_North -3
+OK agent ready Game_B1B2 FareLine_North -3
+OK forward Game_B1B2 FareLine_North -2
+OK reverse blocked Game_B1B2 FareLine_North -2
+OK reverse rerouted Game_B1B2 FareLine_North -2
+OK agent ready Game_B1B2 FareLine_North -2
+OK forward Game_B1B2 FareLine_North -1
+OK reverse blocked Game_B1B2 FareLine_North -1
+OK reverse rerouted Game_B1B2 FareLine_North -1
+OK agent ready Game_B1B2 FareLine_North -1
+OK forward Game_B1B2 FareLine_North 0
+OK reverse blocked Game_B1B2 FareLine_North 0
+OK reverse rerouted Game_B1B2 FareLine_North 0
+OK agent ready Game_B1B2 FareLine_North 0
+OK forward Game_B1B2 FareLine_North 1
+OK reverse blocked Game_B1B2 FareLine_North 1
+OK reverse rerouted Game_B1B2 FareLine_North 1
+OK agent ready Game_B1B2 FareLine_North 1
+OK forward Game_B1B2 FareLine_North 2
+OK reverse blocked Game_B1B2 FareLine_North 2
+OK reverse rerouted Game_B1B2 FareLine_North 2
+OK agent ready Game_B1B2 FareLine_North 2
+OK forward Game_B1B2 FareLine_North 3
+OK reverse blocked Game_B1B2 FareLine_North 3
+OK reverse rerouted Game_B1B2 FareLine_North 3
+OK agent ready Game_B1B2 FareLine_North 3
+OK forward Game_B1B2 FareLine_North 4
+OK reverse blocked Game_B1B2 FareLine_North 4
+OK reverse rerouted Game_B1B2 FareLine_North 4
+OK agent ready Game_B1B2 FareLine_North 4
+OK forward Game_B1B2 FareLine_North 5
+OK reverse blocked Game_B1B2 FareLine_North 5
+OK reverse rerouted Game_B1B2 FareLine_North 5
+OK agent ready Game_B1B2 FareLine_North 5
+OK forward Game_B1B2 FareLine_North 6
+OK reverse blocked Game_B1B2 FareLine_North 6
+OK reverse rerouted Game_B1B2 FareLine_North 6
+OK agent ready Game_B1B2 FareLine_North 6
+OK end closed FareLine_North -1
+OK end closed FareLine_North 1
+OK agent arrived GateProbe_Game_B1B2 FareLine_South -6
+OK agent arrived GateProbe_Game_B1B2 FareLine_South -5
+OK agent arrived GateProbe_Game_B1B2 FareLine_South -4
+OK agent arrived GateProbe_Game_B1B2 FareLine_South -3
+OK agent arrived GateProbe_Game_B1B2 FareLine_South -2
+OK agent arrived GateProbe_Game_B1B2 FareLine_South -1
+OK agent arrived GateProbe_Game_B1B2 FareLine_South 0
+OK agent arrived GateProbe_Game_B1B2 FareLine_South 1
+OK agent arrived GateProbe_Game_B1B2 FareLine_South 2
+OK agent arrived GateProbe_Game_B1B2 FareLine_South 3
+OK agent arrived GateProbe_Game_B1B2 FareLine_South 4
+OK agent arrived GateProbe_Game_B1B2 FareLine_South 5
+OK agent arrived GateProbe_Game_B1B2 FareLine_South 6
+OK agent arrived GateProbe_Game_B1B2 FareLine_North -6
+OK agent arrived GateProbe_Game_B1B2 FareLine_North -5
+OK agent arrived GateProbe_Game_B1B2 FareLine_North -4
+OK agent arrived GateProbe_Game_B1B2 FareLine_North -3
+OK agent arrived GateProbe_Game_B1B2 FareLine_North -2
+OK agent arrived GateProbe_Game_B1B2 FareLine_North -1
+OK agent arrived GateProbe_Game_B1B2 FareLine_North 0
+OK agent arrived GateProbe_Game_B1B2 FareLine_North 1
+OK agent arrived GateProbe_Game_B1B2 FareLine_North 2
+OK agent arrived GateProbe_Game_B1B2 FareLine_North 3
+OK agent arrived GateProbe_Game_B1B2 FareLine_North 4
+OK agent arrived GateProbe_Game_B1B2 FareLine_North 5
+OK agent arrived GateProbe_Game_B1B2 FareLine_North 6
+OK forward Game_Xixi FareLine_South -10
+OK reverse blocked Game_Xixi FareLine_South -10
+OK reverse rerouted Game_Xixi FareLine_South -10
+OK agent ready Game_Xixi FareLine_South -10
+OK forward Game_Xixi FareLine_South -9
+OK reverse blocked Game_Xixi FareLine_South -9
+OK reverse rerouted Game_Xixi FareLine_South -9
+OK agent ready Game_Xixi FareLine_South -9
+OK forward Game_Xixi FareLine_South -8
+OK reverse blocked Game_Xixi FareLine_South -8
+OK reverse rerouted Game_Xixi FareLine_South -8
+OK agent ready Game_Xixi FareLine_South -8
+OK forward Game_Xixi FareLine_South -7
+OK reverse blocked Game_Xixi FareLine_South -7
+OK reverse rerouted Game_Xixi FareLine_South -7
+OK agent ready Game_Xixi FareLine_South -7
+OK forward Game_Xixi FareLine_South -6
+OK reverse blocked Game_Xixi FareLine_South -6
+OK reverse rerouted Game_Xixi FareLine_South -6
+OK agent ready Game_Xixi FareLine_South -6
+OK forward Game_Xixi FareLine_South -5
+OK reverse blocked Game_Xixi FareLine_South -5
+OK reverse rerouted Game_Xixi FareLine_South -5
+OK agent ready Game_Xixi FareLine_South -5
+OK forward Game_Xixi FareLine_South -4
+OK reverse blocked Game_Xixi FareLine_South -4
+OK reverse rerouted Game_Xixi FareLine_South -4
+OK agent ready Game_Xixi FareLine_South -4
+OK forward Game_Xixi FareLine_South -3
+OK reverse blocked Game_Xixi FareLine_South -3
+OK reverse rerouted Game_Xixi FareLine_South -3
+OK agent ready Game_Xixi FareLine_South -3
+OK forward Game_Xixi FareLine_South -2
+OK reverse blocked Game_Xixi FareLine_South -2
+OK reverse rerouted Game_Xixi FareLine_South -2
+OK agent ready Game_Xixi FareLine_South -2
+OK forward Game_Xixi FareLine_South -1
+OK reverse blocked Game_Xixi FareLine_South -1
+OK reverse rerouted Game_Xixi FareLine_South -1
+OK agent ready Game_Xixi FareLine_South -1
+OK forward Game_Xixi FareLine_South 0
+OK reverse blocked Game_Xixi FareLine_South 0
+OK reverse rerouted Game_Xixi FareLine_South 0
+OK agent ready Game_Xixi FareLine_South 0
+OK forward Game_Xixi FareLine_South 1
+OK reverse blocked Game_Xixi FareLine_South 1
+OK reverse rerouted Game_Xixi FareLine_South 1
+OK agent ready Game_Xixi FareLine_South 1
+OK forward Game_Xixi FareLine_South 2
+OK reverse blocked Game_Xixi FareLine_South 2
+OK reverse rerouted Game_Xixi FareLine_South 2
+OK agent ready Game_Xixi FareLine_South 2
+OK forward Game_Xixi FareLine_South 3
+OK reverse blocked Game_Xixi FareLine_South 3
+OK reverse rerouted Game_Xixi FareLine_South 3
+OK agent ready Game_Xixi FareLine_South 3
+OK forward Game_Xixi FareLine_South 4
+OK reverse blocked Game_Xixi FareLine_South 4
+OK reverse rerouted Game_Xixi FareLine_South 4
+OK agent ready Game_Xixi FareLine_South 4
+OK forward Game_Xixi FareLine_South 5
+OK reverse blocked Game_Xixi FareLine_South 5
+OK reverse rerouted Game_Xixi FareLine_South 5
+OK agent ready Game_Xixi FareLine_South 5
+OK forward Game_Xixi FareLine_South 6
+OK reverse blocked Game_Xixi FareLine_South 6
+OK reverse rerouted Game_Xixi FareLine_South 6
+OK agent ready Game_Xixi FareLine_South 6
+OK forward Game_Xixi FareLine_South 7
+OK reverse blocked Game_Xixi FareLine_South 7
+OK reverse rerouted Game_Xixi FareLine_South 7
+OK agent ready Game_Xixi FareLine_South 7
+OK forward Game_Xixi FareLine_South 8
+OK reverse blocked Game_Xixi FareLine_South 8
+OK reverse rerouted Game_Xixi FareLine_South 8
+OK agent ready Game_Xixi FareLine_South 8
+OK forward Game_Xixi FareLine_South 9
+OK reverse blocked Game_Xixi FareLine_South 9
+OK reverse rerouted Game_Xixi FareLine_South 9
+OK agent ready Game_Xixi FareLine_South 9
+OK forward Game_Xixi FareLine_South 10
+OK reverse blocked Game_Xixi FareLine_South 10
+OK reverse rerouted Game_Xixi FareLine_South 10
+OK agent ready Game_Xixi FareLine_South 10
+OK end closed FareLine_South -1
+OK end closed FareLine_South 1
+OK forward Game_Xixi FareLine_North -10
+OK reverse blocked Game_Xixi FareLine_North -10
+OK reverse rerouted Game_Xixi FareLine_North -10
+OK agent ready Game_Xixi FareLine_North -10
+OK forward Game_Xixi FareLine_North -9
+OK reverse blocked Game_Xixi FareLine_North -9
+OK reverse rerouted Game_Xixi FareLine_North -9
+OK agent ready Game_Xixi FareLine_North -9
+OK forward Game_Xixi FareLine_North -8
+OK reverse blocked Game_Xixi FareLine_North -8
+OK reverse rerouted Game_Xixi FareLine_North -8
+OK agent ready Game_Xixi FareLine_North -8
+OK forward Game_Xixi FareLine_North -7
+OK reverse blocked Game_Xixi FareLine_North -7
+OK reverse rerouted Game_Xixi FareLine_North -7
+OK agent ready Game_Xixi FareLine_North -7
+OK forward Game_Xixi FareLine_North -6
+OK reverse blocked Game_Xixi FareLine_North -6
+OK reverse rerouted Game_Xixi FareLine_North -6
+OK agent ready Game_Xixi FareLine_North -6
+OK forward Game_Xixi FareLine_North -5
+OK reverse blocked Game_Xixi FareLine_North -5
+OK reverse rerouted Game_Xixi FareLine_North -5
+OK agent ready Game_Xixi FareLine_North -5
+OK forward Game_Xixi FareLine_North -4
+OK reverse blocked Game_Xixi FareLine_North -4
+OK reverse rerouted Game_Xixi FareLine_North -4
+OK agent ready Game_Xixi FareLine_North -4
+OK forward Game_Xixi FareLine_North -3
+OK reverse blocked Game_Xixi FareLine_North -3
+OK reverse rerouted Game_Xixi FareLine_North -3
+OK agent ready Game_Xixi FareLine_North -3
+OK forward Game_Xixi FareLine_North -2
+OK reverse blocked Game_Xixi FareLine_North -2
+OK reverse rerouted Game_Xixi FareLine_North -2
+OK agent ready Game_Xixi FareLine_North -2
+OK forward Game_Xixi FareLine_North -1
+OK reverse blocked Game_Xixi FareLine_North -1
+OK reverse rerouted Game_Xixi FareLine_North -1
+OK agent ready Game_Xixi FareLine_North -1
+OK forward Game_Xixi FareLine_North 0
+OK reverse blocked Game_Xixi FareLine_North 0
+OK reverse rerouted Game_Xixi FareLine_North 0
+OK agent ready Game_Xixi FareLine_North 0
+OK forward Game_Xixi FareLine_North 1
+OK reverse blocked Game_Xixi FareLine_North 1
+OK reverse rerouted Game_Xixi FareLine_North 1
+OK agent ready Game_Xixi FareLine_North 1
+OK forward Game_Xixi FareLine_North 2
+OK reverse blocked Game_Xixi FareLine_North 2
+OK reverse rerouted Game_Xixi FareLine_North 2
+OK agent ready Game_Xixi FareLine_North 2
+OK forward Game_Xixi FareLine_North 3
+OK reverse blocked Game_Xixi FareLine_North 3
+OK reverse rerouted Game_Xixi FareLine_North 3
+OK agent ready Game_Xixi FareLine_North 3
+OK forward Game_Xixi FareLine_North 4
+OK reverse blocked Game_Xixi FareLine_North 4
+OK reverse rerouted Game_Xixi FareLine_North 4
+OK agent ready Game_Xixi FareLine_North 4
+OK forward Game_Xixi FareLine_North 5
+OK reverse blocked Game_Xixi FareLine_North 5
+OK reverse rerouted Game_Xixi FareLine_North 5
+OK agent ready Game_Xixi FareLine_North 5
+OK forward Game_Xixi FareLine_North 6
+OK reverse blocked Game_Xixi FareLine_North 6
+OK reverse rerouted Game_Xixi FareLine_North 6
+OK agent ready Game_Xixi FareLine_North 6
+OK forward Game_Xixi FareLine_North 7
+OK reverse blocked Game_Xixi FareLine_North 7
+OK reverse rerouted Game_Xixi FareLine_North 7
+OK agent ready Game_Xixi FareLine_North 7
+OK forward Game_Xixi FareLine_North 8
+OK reverse blocked Game_Xixi FareLine_North 8
+OK reverse rerouted Game_Xixi FareLine_North 8
+OK agent ready Game_Xixi FareLine_North 8
+OK forward Game_Xixi FareLine_North 9
+OK reverse blocked Game_Xixi FareLine_North 9
+OK reverse rerouted Game_Xixi FareLine_North 9
+OK agent ready Game_Xixi FareLine_North 9
+OK forward Game_Xixi FareLine_North 10
+OK reverse blocked Game_Xixi FareLine_North 10
+OK reverse rerouted Game_Xixi FareLine_North 10
+OK agent ready Game_Xixi FareLine_North 10
+OK end closed FareLine_North -1
+OK end closed FareLine_North 1
+OK agent arrived GateProbe_Game_Xixi FareLine_South -10
+OK agent arrived GateProbe_Game_Xixi FareLine_South -9
+OK agent arrived GateProbe_Game_Xixi FareLine_South -8
+OK agent arrived GateProbe_Game_Xixi FareLine_South -7
+OK agent arrived GateProbe_Game_Xixi FareLine_South -6
+OK agent arrived GateProbe_Game_Xixi FareLine_South -5
+OK agent arrived GateProbe_Game_Xixi FareLine_South -4
+OK agent arrived GateProbe_Game_Xixi FareLine_South -3
+OK agent arrived GateProbe_Game_Xixi FareLine_South -2
+OK agent arrived GateProbe_Game_Xixi FareLine_South -1
+OK agent arrived GateProbe_Game_Xixi FareLine_South 0
+OK agent arrived GateProbe_Game_Xixi FareLine_South 1
+OK agent arrived GateProbe_Game_Xixi FareLine_South 2
+OK agent arrived GateProbe_Game_Xixi FareLine_South 3
+OK agent arrived GateProbe_Game_Xixi FareLine_South 4
+OK agent arrived GateProbe_Game_Xixi FareLine_South 5
+OK agent arrived GateProbe_Game_Xixi FareLine_South 6
+OK agent arrived GateProbe_Game_Xixi FareLine_South 7
+OK agent arrived GateProbe_Game_Xixi FareLine_South 8
+OK agent arrived GateProbe_Game_Xixi FareLine_South 9
+OK agent arrived GateProbe_Game_Xixi FareLine_South 10
+OK agent arrived GateProbe_Game_Xixi FareLine_North -10
+OK agent arrived GateProbe_Game_Xixi FareLine_North -9
+OK agent arrived GateProbe_Game_Xixi FareLine_North -8
+OK agent arrived GateProbe_Game_Xixi FareLine_North -7
+OK agent arrived GateProbe_Game_Xixi FareLine_North -6
+OK agent arrived GateProbe_Game_Xixi FareLine_North -5
+OK agent arrived GateProbe_Game_Xixi FareLine_North -4
+OK agent arrived GateProbe_Game_Xixi FareLine_North -3
+OK agent arrived GateProbe_Game_Xixi FareLine_North -2
+OK agent arrived GateProbe_Game_Xixi FareLine_North -1
+OK agent arrived GateProbe_Game_Xixi FareLine_North 0
+OK agent arrived GateProbe_Game_Xixi FareLine_North 1
+OK agent arrived GateProbe_Game_Xixi FareLine_North 2
+OK agent arrived GateProbe_Game_Xixi FareLine_North 3
+OK agent arrived GateProbe_Game_Xixi FareLine_North 4
+OK agent arrived GateProbe_Game_Xixi FareLine_North 5
+OK agent arrived GateProbe_Game_Xixi FareLine_North 6
+OK agent arrived GateProbe_Game_Xixi FareLine_North 7
+OK agent arrived GateProbe_Game_Xixi FareLine_North 8
+OK agent arrived GateProbe_Game_Xixi FareLine_North 9
+OK agent arrived GateProbe_Game_Xixi FareLine_North 10
+OK forward Game_WestLake FareLine_North -13
+OK reverse blocked Game_WestLake FareLine_North -13
+OK reverse rerouted Game_WestLake FareLine_North -13
+OK agent ready Game_WestLake FareLine_North -13
+OK forward Game_WestLake FareLine_North -12
+OK reverse blocked Game_WestLake FareLine_North -12
+OK reverse rerouted Game_WestLake FareLine_North -12
+OK agent ready Game_WestLake FareLine_North -12
+OK forward Game_WestLake FareLine_North -11
+OK reverse blocked Game_WestLake FareLine_North -11
+OK reverse rerouted Game_WestLake FareLine_North -11
+OK agent ready Game_WestLake FareLine_North -11
+OK forward Game_WestLake FareLine_North -10
+OK reverse blocked Game_WestLake FareLine_North -10
+OK reverse rerouted Game_WestLake FareLine_North -10
+OK agent ready Game_WestLake FareLine_North -10
+OK forward Game_WestLake FareLine_North -9
+OK reverse blocked Game_WestLake FareLine_North -9
+OK reverse rerouted Game_WestLake FareLine_North -9
+OK agent ready Game_WestLake FareLine_North -9
+OK forward Game_WestLake FareLine_North -8
+OK reverse blocked Game_WestLake FareLine_North -8
+OK reverse rerouted Game_WestLake FareLine_North -8
+OK agent ready Game_WestLake FareLine_North -8
+OK forward Game_WestLake FareLine_North -7
+OK reverse blocked Game_WestLake FareLine_North -7
+OK reverse rerouted Game_WestLake FareLine_North -7
+OK agent ready Game_WestLake FareLine_North -7
+OK forward Game_WestLake FareLine_North -6
+OK reverse blocked Game_WestLake FareLine_North -6
+OK reverse rerouted Game_WestLake FareLine_North -6
+OK agent ready Game_WestLake FareLine_North -6
+OK forward Game_WestLake FareLine_North -5
+OK reverse blocked Game_WestLake FareLine_North -5
+OK reverse rerouted Game_WestLake FareLine_North -5
+OK agent ready Game_WestLake FareLine_North -5
+OK forward Game_WestLake FareLine_North -4
+OK reverse blocked Game_WestLake FareLine_North -4
+OK reverse rerouted Game_WestLake FareLine_North -4
+OK agent ready Game_WestLake FareLine_North -4
+OK forward Game_WestLake FareLine_North -3
+OK reverse blocked Game_WestLake FareLine_North -3
+OK reverse rerouted Game_WestLake FareLine_North -3
+OK agent ready Game_WestLake FareLine_North -3
+OK forward Game_WestLake FareLine_North -2
+OK reverse blocked Game_WestLake FareLine_North -2
+OK reverse rerouted Game_WestLake FareLine_North -2
+OK agent ready Game_WestLake FareLine_North -2
+OK forward Game_WestLake FareLine_North -1
+OK reverse blocked Game_WestLake FareLine_North -1
+OK reverse rerouted Game_WestLake FareLine_North -1
+OK agent ready Game_WestLake FareLine_North -1
+OK forward Game_WestLake FareLine_North 0
+OK reverse blocked Game_WestLake FareLine_North 0
+OK reverse rerouted Game_WestLake FareLine_North 0
+OK agent ready Game_WestLake FareLine_North 0
+OK forward Game_WestLake FareLine_North 1
+OK reverse blocked Game_WestLake FareLine_North 1
+OK reverse rerouted Game_WestLake FareLine_North 1
+OK agent ready Game_WestLake FareLine_North 1
+OK forward Game_WestLake FareLine_North 2
+OK reverse blocked Game_WestLake FareLine_North 2
+OK reverse rerouted Game_WestLake FareLine_North 2
+OK agent ready Game_WestLake FareLine_North 2
+OK forward Game_WestLake FareLine_North 3
+OK reverse blocked Game_WestLake FareLine_North 3
+OK reverse rerouted Game_WestLake FareLine_North 3
+OK agent ready Game_WestLake FareLine_North 3
+OK forward Game_WestLake FareLine_North 4
+OK reverse blocked Game_WestLake FareLine_North 4
+OK reverse rerouted Game_WestLake FareLine_North 4
+OK agent ready Game_WestLake FareLine_North 4
+OK forward Game_WestLake FareLine_North 5
+OK reverse blocked Game_WestLake FareLine_North 5
+OK reverse rerouted Game_WestLake FareLine_North 5
+OK agent ready Game_WestLake FareLine_North 5
+OK forward Game_WestLake FareLine_North 6
+OK reverse blocked Game_WestLake FareLine_North 6
+OK reverse rerouted Game_WestLake FareLine_North 6
+OK agent ready Game_WestLake FareLine_North 6
+OK forward Game_WestLake FareLine_North 7
+OK reverse blocked Game_WestLake FareLine_North 7
+OK reverse rerouted Game_WestLake FareLine_North 7
+OK agent ready Game_WestLake FareLine_North 7
+OK forward Game_WestLake FareLine_North 8
+OK reverse blocked Game_WestLake FareLine_North 8
+OK reverse rerouted Game_WestLake FareLine_North 8
+OK agent ready Game_WestLake FareLine_North 8
+OK forward Game_WestLake FareLine_North 9
+OK reverse blocked Game_WestLake FareLine_North 9
+OK reverse rerouted Game_WestLake FareLine_North 9
+OK agent ready Game_WestLake FareLine_North 9
+OK forward Game_WestLake FareLine_North 10
+OK reverse blocked Game_WestLake FareLine_North 10
+OK reverse rerouted Game_WestLake FareLine_North 10
+OK agent ready Game_WestLake FareLine_North 10
+OK forward Game_WestLake FareLine_North 11
+OK reverse blocked Game_WestLake FareLine_North 11
+OK reverse rerouted Game_WestLake FareLine_North 11
+OK agent ready Game_WestLake FareLine_North 11
+OK forward Game_WestLake FareLine_North 12
+OK reverse blocked Game_WestLake FareLine_North 12
+OK reverse rerouted Game_WestLake FareLine_North 12
+OK agent ready Game_WestLake FareLine_North 12
+OK forward Game_WestLake FareLine_North 13
+OK reverse blocked Game_WestLake FareLine_North 13
+OK reverse rerouted Game_WestLake FareLine_North 13
+OK agent ready Game_WestLake FareLine_North 13
+OK end closed FareLine_North -1
+OK end closed FareLine_North 1
+OK forward Game_WestLake FareLine_South -13
+OK reverse blocked Game_WestLake FareLine_South -13
+OK reverse rerouted Game_WestLake FareLine_South -13
+OK agent ready Game_WestLake FareLine_South -13
+OK forward Game_WestLake FareLine_South -12
+OK reverse blocked Game_WestLake FareLine_South -12
+OK reverse rerouted Game_WestLake FareLine_South -12
+OK agent ready Game_WestLake FareLine_South -12
+OK forward Game_WestLake FareLine_South -11
+OK reverse blocked Game_WestLake FareLine_South -11
+OK reverse rerouted Game_WestLake FareLine_South -11
+OK agent ready Game_WestLake FareLine_South -11
+OK forward Game_WestLake FareLine_South -10
+OK reverse blocked Game_WestLake FareLine_South -10
+OK reverse rerouted Game_WestLake FareLine_South -10
+OK agent ready Game_WestLake FareLine_South -10
+OK forward Game_WestLake FareLine_South -9
+OK reverse blocked Game_WestLake FareLine_South -9
+OK reverse rerouted Game_WestLake FareLine_South -9
+OK agent ready Game_WestLake FareLine_South -9
+OK forward Game_WestLake FareLine_South -8
+OK reverse blocked Game_WestLake FareLine_South -8
+OK reverse rerouted Game_WestLake FareLine_South -8
+OK agent ready Game_WestLake FareLine_South -8
+OK forward Game_WestLake FareLine_South -7
+OK reverse blocked Game_WestLake FareLine_South -7
+OK reverse rerouted Game_WestLake FareLine_South -7
+OK agent ready Game_WestLake FareLine_South -7
+OK forward Game_WestLake FareLine_South -6
+OK reverse blocked Game_WestLake FareLine_South -6
+OK reverse rerouted Game_WestLake FareLine_South -6
+OK agent ready Game_WestLake FareLine_South -6
+OK forward Game_WestLake FareLine_South -5
+OK reverse blocked Game_WestLake FareLine_South -5
+OK reverse rerouted Game_WestLake FareLine_South -5
+OK agent ready Game_WestLake FareLine_South -5
+OK forward Game_WestLake FareLine_South -4
+OK reverse blocked Game_WestLake FareLine_South -4
+OK reverse rerouted Game_WestLake FareLine_South -4
+OK agent ready Game_WestLake FareLine_South -4
+OK forward Game_WestLake FareLine_South -3
+OK reverse blocked Game_WestLake FareLine_South -3
+OK reverse rerouted Game_WestLake FareLine_South -3
+OK agent ready Game_WestLake FareLine_South -3
+OK forward Game_WestLake FareLine_South -2
+OK reverse blocked Game_WestLake FareLine_South -2
+OK reverse rerouted Game_WestLake FareLine_South -2
+OK agent ready Game_WestLake FareLine_South -2
+OK forward Game_WestLake FareLine_South -1
+OK reverse blocked Game_WestLake FareLine_South -1
+OK reverse rerouted Game_WestLake FareLine_South -1
+OK agent ready Game_WestLake FareLine_South -1
+OK forward Game_WestLake FareLine_South 0
+OK reverse blocked Game_WestLake FareLine_South 0
+OK reverse rerouted Game_WestLake FareLine_South 0
+OK agent ready Game_WestLake FareLine_South 0
+OK forward Game_WestLake FareLine_South 1
+OK reverse blocked Game_WestLake FareLine_South 1
+OK reverse rerouted Game_WestLake FareLine_South 1
+OK agent ready Game_WestLake FareLine_South 1
+OK forward Game_WestLake FareLine_South 2
+OK reverse blocked Game_WestLake FareLine_South 2
+OK reverse rerouted Game_WestLake FareLine_South 2
+OK agent ready Game_WestLake FareLine_South 2
+OK forward Game_WestLake FareLine_South 3
+OK reverse blocked Game_WestLake FareLine_South 3
+OK reverse rerouted Game_WestLake FareLine_South 3
+OK agent ready Game_WestLake FareLine_South 3
+OK forward Game_WestLake FareLine_South 4
+OK reverse blocked Game_WestLake FareLine_South 4
+OK reverse rerouted Game_WestLake FareLine_South 4
+OK agent ready Game_WestLake FareLine_South 4
+OK forward Game_WestLake FareLine_South 5
+OK reverse blocked Game_WestLake FareLine_South 5
+OK reverse rerouted Game_WestLake FareLine_South 5
+OK agent ready Game_WestLake FareLine_South 5
+OK forward Game_WestLake FareLine_South 6
+OK reverse blocked Game_WestLake FareLine_South 6
+OK reverse rerouted Game_WestLake FareLine_South 6
+OK agent ready Game_WestLake FareLine_South 6
+OK forward Game_WestLake FareLine_South 7
+OK reverse blocked Game_WestLake FareLine_South 7
+OK reverse rerouted Game_WestLake FareLine_South 7
+OK agent ready Game_WestLake FareLine_South 7
+OK forward Game_WestLake FareLine_South 8
+OK reverse blocked Game_WestLake FareLine_South 8
+OK reverse rerouted Game_WestLake FareLine_South 8
+OK agent ready Game_WestLake FareLine_South 8
+OK forward Game_WestLake FareLine_South 9
+OK reverse blocked Game_WestLake FareLine_South 9
+OK reverse rerouted Game_WestLake FareLine_South 9
+OK agent ready Game_WestLake FareLine_South 9
+OK forward Game_WestLake FareLine_South 10
+OK reverse blocked Game_WestLake FareLine_South 10
+OK reverse rerouted Game_WestLake FareLine_South 10
+OK agent ready Game_WestLake FareLine_South 10
+OK forward Game_WestLake FareLine_South 11
+OK reverse blocked Game_WestLake FareLine_South 11
+OK reverse rerouted Game_WestLake FareLine_South 11
+OK agent ready Game_WestLake FareLine_South 11
+OK forward Game_WestLake FareLine_South 12
+OK reverse blocked Game_WestLake FareLine_South 12
+OK reverse rerouted Game_WestLake FareLine_South 12
+OK agent ready Game_WestLake FareLine_South 12
+OK forward Game_WestLake FareLine_South 13
+OK reverse blocked Game_WestLake FareLine_South 13
+OK reverse rerouted Game_WestLake FareLine_South 13
+OK agent ready Game_WestLake FareLine_South 13
+OK end closed FareLine_South -1
+OK end closed FareLine_South 1
+OK agent arrived GateProbe_Game_WestLake FareLine_North -13
+OK agent arrived GateProbe_Game_WestLake FareLine_North -12
+OK agent arrived GateProbe_Game_WestLake FareLine_North -11
+OK agent arrived GateProbe_Game_WestLake FareLine_North -10
+OK agent arrived GateProbe_Game_WestLake FareLine_North -9
+OK agent arrived GateProbe_Game_WestLake FareLine_North -8
+OK agent arrived GateProbe_Game_WestLake FareLine_North -7
+OK agent arrived GateProbe_Game_WestLake FareLine_North -6
+OK agent arrived GateProbe_Game_WestLake FareLine_North -5
+OK agent arrived GateProbe_Game_WestLake FareLine_North -4
+OK agent arrived GateProbe_Game_WestLake FareLine_North -3
+OK agent arrived GateProbe_Game_WestLake FareLine_North -2
+OK agent arrived GateProbe_Game_WestLake FareLine_North -1
+OK agent arrived GateProbe_Game_WestLake FareLine_North 0
+OK agent arrived GateProbe_Game_WestLake FareLine_North 1
+OK agent arrived GateProbe_Game_WestLake FareLine_North 2
+OK agent arrived GateProbe_Game_WestLake FareLine_North 3
+OK agent arrived GateProbe_Game_WestLake FareLine_North 4
+OK agent arrived GateProbe_Game_WestLake FareLine_North 5
+OK agent arrived GateProbe_Game_WestLake FareLine_North 6
+OK agent arrived GateProbe_Game_WestLake FareLine_North 7
+OK agent arrived GateProbe_Game_WestLake FareLine_North 8
+OK agent arrived GateProbe_Game_WestLake FareLine_North 9
+OK agent arrived GateProbe_Game_WestLake FareLine_North 10
+OK agent arrived GateProbe_Game_WestLake FareLine_North 11
+OK agent arrived GateProbe_Game_WestLake FareLine_North 12
+OK agent arrived GateProbe_Game_WestLake FareLine_North 13
+OK agent arrived GateProbe_Game_WestLake FareLine_South -13
+OK agent arrived GateProbe_Game_WestLake FareLine_South -12
+OK agent arrived GateProbe_Game_WestLake FareLine_South -11
+OK agent arrived GateProbe_Game_WestLake FareLine_South -10
+OK agent arrived GateProbe_Game_WestLake FareLine_South -9
+OK agent arrived GateProbe_Game_WestLake FareLine_South -8
+OK agent arrived GateProbe_Game_WestLake FareLine_South -7
+OK agent arrived GateProbe_Game_WestLake FareLine_South -6
+OK agent arrived GateProbe_Game_WestLake FareLine_South -5
+OK agent arrived GateProbe_Game_WestLake FareLine_South -4
+OK agent arrived GateProbe_Game_WestLake FareLine_South -3
+OK agent arrived GateProbe_Game_WestLake FareLine_South -2
+OK agent arrived GateProbe_Game_WestLake FareLine_South -1
+OK agent arrived GateProbe_Game_WestLake FareLine_South 0
+OK agent arrived GateProbe_Game_WestLake FareLine_South 1
+OK agent arrived GateProbe_Game_WestLake FareLine_South 2
+OK agent arrived GateProbe_Game_WestLake FareLine_South 3
+OK agent arrived GateProbe_Game_WestLake FareLine_South 4
+OK agent arrived GateProbe_Game_WestLake FareLine_South 5
+OK agent arrived GateProbe_Game_WestLake FareLine_South 6
+OK agent arrived GateProbe_Game_WestLake FareLine_South 7
+OK agent arrived GateProbe_Game_WestLake FareLine_South 8
+OK agent arrived GateProbe_Game_WestLake FareLine_South 9
+OK agent arrived GateProbe_Game_WestLake FareLine_South 10
+OK agent arrived GateProbe_Game_WestLake FareLine_South 11
+OK agent arrived GateProbe_Game_WestLake FareLine_South 12
+OK agent arrived GateProbe_Game_WestLake FareLine_South 13
+OK tested 122 lanes
+DONE failures=0

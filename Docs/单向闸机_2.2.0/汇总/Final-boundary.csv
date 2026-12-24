@@ -1,0 +1,4 @@
+﻿stem,scenario,station,n,seed,policy,layout,control,mask,end,arrived,avg,t50,t90,total,hot,B_nearest,B_first,B_final,changes,dist,initial,trace,levels,zone,fps
+evacuation_20261220_025049_7432510,火灾与烟气,小和山站,10,42,shortest,original,False,B,all_arrived,10,46.365,47.2,57.55,66.75,0,10,10,10,0,B10,54a5a85232aa78676c81367a3ad6a33b0b11cac74ba5f72edf33432877a48d3c,930,405,"[2, 5.8, -6.0]",
+evacuation_20261220_025054_8497744,停电,西溪湿地南站,80,999,queue_estimate,stratified,False,BD,all_arrived,80,42.713,44.05,56.8,69.75,0,31,33,33,0,B33 D47,8db8a1cf9601177b80e99931b9c2283df0c7fe87945261cb60c4d3938769d93a,6866,423,,
+evacuation_20261220_025107_3918600,暴雨内涝,西湖文化广场站,80,1,queue_estimate,stratified,False,B,all_arrived,80,98.62,101.65,125.8,145.75,9,80,80,80,0,B80,389da90c19cc789d4cf85e0fb66c8e5d8cd0a2592e42ce3fddbe594e623a0760,15807,1465,"[1, -19.0, -45.7]",

@@ -1,0 +1,17 @@
+# Preserve Unity serialized data, source line endings and binary assets byte for byte.
+* -text
+*.cs diff=csharp
+*.fbx binary
+*.blend binary
+*.png binary
+*.jpg binary
+*.webp binary
+*.usdc binary
+*.ogg binary
+*.wav binary
+*.resS binary
+*.assets binary
+*.resource binary
+*.exe binary
+*.dll binary
+*.zip binary

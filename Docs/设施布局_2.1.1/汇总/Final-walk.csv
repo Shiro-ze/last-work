@@ -1,0 +1,4 @@
+﻿stem,scenario,station,n,seed,policy,layout,control,mask,end,arrived,avg,t50,t90,total,hot,B_nearest,B_first,B_final,changes,dist,initial,trace,levels,zone,fps
+evacuation_20261219_114312_2362767,火灾与烟气,小和山站,10,42,shortest,original,False,ABC,player_exit,2,24.423,,,,0,1,1,1,0,A1 B1,54a5a85232aa78676c81367a3ad6a33b0b11cac74ba5f72edf33432877a48d3c,570,177,"[2, 5.8, -6.0]",59.74
+evacuation_20261219_114342_5513650,火灾与烟气,西溪湿地南站,10,42,shortest,original,False,ABCDE,player_exit,3,25.983,,,,0,4,4,0,0,E3,44021da884796f37db06c7d83933e24d16110f04fb153b563eee6dfcde15c17f,590,186,"[2, 5.8, -6.0]",59.98
+evacuation_20261219_114444_7825574,火灾与烟气,西湖文化广场站,10,42,shortest,original,False,ABCDEFGH,player_exit,3,47.442,,,,0,0,0,0,0,G3,9025164fe0ed9cb34e95ba81720ac1bf0103685de5347743829a326d4569e264,1161,625,"[2, 5.8, -21.0]",59.98

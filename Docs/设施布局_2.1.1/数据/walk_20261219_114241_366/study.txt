@@ -1,0 +1,8 @@
+walk v2.1.1 x1 3
+RUN 0 0 10 -1 42 0 0 ABC
+OK evacuation_20261219_114312_2362767 player_exit 2/10 29.11135
+RUN 1 0 10 -1 42 0 0 ABCDE
+OK evacuation_20261219_114342_5513650 player_exit 3/10 30.06203
+RUN 2 0 10 -1 42 0 0 ABCDEFGH
+OK evacuation_20261219_114444_7825574 player_exit 3/10 61.89353
+DONE failures=0

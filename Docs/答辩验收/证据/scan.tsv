@@ -1,0 +1,517 @@
+scene	test	observations
+MainMenu	inventory	0	0	0	0
+MainMenu	COMPLETE	
+1	inventory	1994	882	1	5
+1	models	bins	1	0	(13.00, 1.05, -28.00)	(0.86, 2.09, 2.35)
+1	models	turnstiles	24	0	(11.48, 0.50, -22.20)	(2.84, 1.00, 1.13)
+1	models	sliding-doors	4	0	(-3.40, -3.68, -4.60)	(2.68, 1.63, 0.25)
+1	models	benches	2	0	(13.69, 0.55, -38.00)	(0.79, 1.10, 2.35)
+1	models	Garden	32	32	(17.88, 8.08, -24.05)	(5.88, 6.08, 5.91)
+1	models	Pavilion	3	0	(-6.00, 7.42, 34.25)	(10.65, 4.85, 13.35)
+1	models	ticket-machines	2	0	(-13.00, 0.99, -42.00)	(0.75, 1.98, 1.70)
+1	models	Pylon	3	0	(-1.05, 6.51, 42.30)	(1.04, 3.02, 0.56)
+1	models	MetroSeat	2	2	(2.52, -3.97, -31.00)	(0.70, 1.05, 2.36)
+1	legacyOrCurrentSpawn	80
+1	escalatorTiles	EscalatorUp	20	0.61327
+1	escalatorTiles	EscalatorDown	20	0.60351
+1	escalatorTiles	EscalatorDown	20	0.61327
+1	escalatorTiles	EscalatorUp	20	0.60351
+1	escalatorTiles	EscalatorDown	20	0.61327
+1	escalatorTiles	EscalatorDown	20	0.61327
+1	escalatorTiles	EscalatorDown	20	0.60351
+1	escalatorTiles	EscalatorUp	20	0.61327
+1	escalatorTiles	EscalatorUp	20	0.61327
+1	escalatorTiles	EscalatorUp	20	0.60351
+1	origin	(-1.40, -4.31, -35.00)
+1	stair	pass	(6.00, 0.05, 27.20)	(6.00, 5.05, 40.80)	(6.00, 5.12, 40.85)
+1	downStair	pass	(6.00, 0.14, 27.15)
+1	lip	guard	(6.00, 5.15, 27.05)	(6.00, 5.12, 27.43)
+1	sideGap	guard	(8.12, 5.05, 40.80)	(8.12, 5.12, 40.44)
+1	upEsc	pass	(2.55, 0.05, 27.20)	(2.55, 5.12, 40.85)
+1	stair	pass	(0.00, 0.05, -27.20)	(0.00, 5.05, -40.80)	(0.00, 5.12, -40.85)
+1	downStair	pass	(0.00, 0.14, -27.15)
+1	lip	guard	(0.00, 5.15, -27.05)	(0.00, 5.12, -27.43)
+1	sideGap	guard	(-2.12, 5.05, -40.80)	(-2.12, 5.12, -40.44)
+1	upEsc	pass	(3.45, 0.05, -27.20)	(3.45, 5.12, -40.85)
+1	stair	pass	(-6.00, 0.05, 27.20)	(-6.00, 5.05, 40.80)	(-6.00, 5.12, 40.85)
+1	downStair	pass	(-6.00, 0.14, 27.15)
+1	lip	guard	(-6.00, 5.15, 27.05)	(-6.00, 5.12, 27.43)
+1	sideGap	guard	(-3.88, 5.05, 40.80)	(-3.88, 5.12, 40.44)
+1	upEsc	pass	(-9.45, 0.05, 27.20)	(-9.45, 5.12, 40.85)
+1	stair	pass	(0.00, -4.45, -20.80)	(0.00, 0.05, -7.20)	(0.00, 0.08, -7.15)
+1	downStair	pass	(0.00, -4.36, -20.85)
+1	lip	guard	(0.00, 0.15, -20.95)	(0.00, 0.08, -20.57)
+1	sideGap	guard	(2.12, 0.05, -7.20)	(2.12, 0.08, -7.56)
+1	upEsc	pass	(-3.45, -4.45, -20.80)	(-3.45, 0.08, -7.15)
+1	stair	pass	(0.00, -4.45, 7.20)	(0.00, 0.05, 20.80)	(0.00, 0.08, 20.85)
+1	downStair	pass	(0.00, -4.36, 7.15)
+1	lip	guard	(0.00, 0.15, 7.05)	(0.00, 0.08, 7.43)
+1	sideGap	guard	(2.12, 0.05, 20.80)	(2.12, 0.08, 20.44)
+1	upEsc	pass	(-3.45, -4.45, 7.20)	(-3.45, 0.08, 20.85)
+1	screen	guard	(5.80, -4.40, -45.25)	(5.34, -4.42, -45.25)
+1	screen	guard	(5.80, -4.40, 0.00)	(5.34, -4.42, 0.00)
+1	screen	guard	(5.80, -4.40, 45.25)	(5.34, -4.42, 45.25)
+1	screen	guard	(-5.80, -4.40, -45.25)	(-5.34, -4.42, -45.25)
+1	screen	guard	(-5.80, -4.40, 0.00)	(-5.34, -4.42, 0.00)
+1	screen	guard	(-5.80, -4.40, 45.25)	(-5.34, -4.42, 45.25)
+1	spawn	80
+1	alarmLift	False	(0.00, 0.08, 23.30)	(0.00, 0.08, 23.30)
+1	fence	blocked
+1	topFence	blocked
+1	fence	blocked
+1	topFence	blocked
+1	fence	blocked
+1	topFence	blocked
+1	fence	blocked
+1	topFence	blocked
+1	fence	blocked
+1	topFence	blocked
+1	fence	blocked
+1	topFence	blocked
+1	fence	blocked
+1	topFence	blocked
+1	fence	blocked
+1	topFence	blocked
+1	fence	blocked
+1	topFence	blocked
+1	fence	blocked
+1	topFence	blocked
+1	arrived	80 / 80	58.0
+1	summary	walk.bins.clear	1
+1	summary	walk.turnstiles.clear	24
+1	summary	walk.sliding-doors.clear	4
+1	summary	walk.benches.clear	2
+1	summary	walk.Garden.clear	32
+1	summary	walk.Pavilion.clear	3
+1	summary	walk.ticket-machines.clear	2
+1	summary	walk.Pylon.clear	3
+1	summary	walk.MetroSeat.clear	2
+1	summary	points	22985
+1	COMPLETE	
+Evacuation_Demo	inventory	1091	1091	0	0
+Evacuation_Demo	models	vending-machines	2	2	(-7.75, 0.93, -25.00)	(1.86, 1.85, 0.88)
+Evacuation_Demo	models	bins	2	2	(-8.44, 0.87, -12.76)	(0.72, 1.75, 1.96)
+Evacuation_Demo	models	benches	4	4	(-7.30, 0.46, -27.63)	(1.96, 0.92, 0.66)
+Evacuation_Demo	models	ticket-machines	2	2	(7.20, 0.99, -31.70)	(1.70, 1.98, 0.75)
+Evacuation_Demo	models	escalator	1	1	(-11.00, 2.15, -6.00)	(1.47, 4.29, 10.37)
+Evacuation_Demo	models	turnstiles	5	5	(3.00, 0.50, -20.60)	(1.93, 1.00, 1.13)
+Evacuation_Demo	models	train-cars	1	1	(5.66, 2.64, 0.00)	(2.92, 3.72, 16.84)
+Evacuation_Demo	models	sliding-doors	2	2	(9.45, 1.32, -23.25)	(4.32, 2.64, 0.40)
+Evacuation_Demo	models	signs	1	1	(0.00, 1.38, -30.80)	(0.50, 2.75, 2.84)
+Evacuation_Demo	models	maps	1	1	(0.00, 1.03, -25.80)	(1.41, 2.05, 0.46)
+Evacuation_Demo	models	ticket-hall	1	1	(14.00, 2.60, -29.60)	(10.12, 5.20, 7.09)
+Evacuation_Demo	models	stairs-and-escalators	1	1	(11.00, 2.03, -6.00)	(5.41, 4.06, 8.00)
+Evacuation_Demo	models	escalators	1	1	(9.98, 1.55, -6.13)	(2.80, 3.10, 7.75)
+Evacuation_Demo	legacySpawn	40
+Evacuation_Demo	legacyArrived	40 / 40
+Evacuation_Demo	summary	points	6149
+Evacuation_Demo	COMPLETE	
+MetroStation_CC0_Preview	inventory	400	400	0	0
+MetroStation_CC0_Preview	COMPLETE	
+MetroStation_Demo	inventory	1091	1091	0	0
+MetroStation_Demo	models	vending-machines	2	2	(-7.75, 0.93, -25.00)	(1.86, 1.85, 0.88)
+MetroStation_Demo	models	bins	2	2	(-8.44, 0.87, -12.76)	(0.72, 1.75, 1.96)
+MetroStation_Demo	models	benches	4	4	(-7.30, 0.46, -27.63)	(1.96, 0.92, 0.66)
+MetroStation_Demo	models	ticket-machines	2	2	(7.20, 0.99, -31.70)	(1.70, 1.98, 0.75)
+MetroStation_Demo	models	escalator	1	1	(-11.00, 2.15, -6.00)	(1.47, 4.29, 10.37)
+MetroStation_Demo	models	turnstiles	5	5	(3.00, 0.50, -20.60)	(1.93, 1.00, 1.13)
+MetroStation_Demo	models	train-cars	1	1	(5.66, 2.64, 0.00)	(2.92, 3.72, 16.84)
+MetroStation_Demo	models	sliding-doors	2	2	(9.45, 1.32, -23.25)	(4.32, 2.64, 0.40)
+MetroStation_Demo	models	signs	1	1	(0.00, 1.38, -30.80)	(0.50, 2.75, 2.84)
+MetroStation_Demo	models	maps	1	1	(0.00, 1.03, -25.80)	(1.41, 2.05, 0.46)
+MetroStation_Demo	models	ticket-hall	1	1	(14.00, 2.60, -29.60)	(10.12, 5.20, 7.09)
+MetroStation_Demo	models	stairs-and-escalators	1	1	(11.00, 2.03, -6.00)	(5.41, 4.06, 8.00)
+MetroStation_Demo	models	escalators	1	1	(9.98, 1.55, -6.13)	(2.80, 3.10, 7.75)
+MetroStation_Demo	COMPLETE	
+SampleScene	inventory	0	0	0	0
+SampleScene	COMPLETE	
+Game_B1B2	inventory	1994	882	1	5
+Game_B1B2	models	sliding-doors	4	0	(0.00, 5.82, 23.90)	(2.68, 1.63, 0.25)
+Game_B1B2	models	Pavilion	3	0	(0.00, 7.42, -34.25)	(10.65, 4.85, 13.35)
+Game_B1B2	models	turnstiles	24	0	(4.20, 0.50, 22.20)	(2.84, 1.00, 1.13)
+Game_B1B2	models	Garden	32	32	(-17.95, 8.08, -8.03)	(5.44, 6.08, 5.39)
+Game_B1B2	models	ticket-machines	2	0	(-13.00, 0.99, -42.00)	(0.75, 1.98, 1.70)
+Game_B1B2	models	MetroSeat	2	2	(2.52, -3.97, -31.00)	(0.70, 1.05, 2.36)
+Game_B1B2	models	bins	1	0	(13.00, 1.05, -28.00)	(0.86, 2.09, 2.35)
+Game_B1B2	models	benches	2	0	(13.69, 0.55, -42.00)	(0.79, 1.10, 2.35)
+Game_B1B2	models	Pylon	3	0	(10.95, 6.51, 42.30)	(1.04, 3.02, 0.56)
+Game_B1B2	legacyOrCurrentSpawn	80
+Game_B1B2	escalatorTiles	EscalatorUp	20	0.60351
+Game_B1B2	escalatorTiles	EscalatorDown	20	0.61327
+Game_B1B2	escalatorTiles	EscalatorUp	20	0.60351
+Game_B1B2	escalatorTiles	EscalatorUp	20	0.61327
+Game_B1B2	escalatorTiles	EscalatorUp	20	0.61327
+Game_B1B2	escalatorTiles	EscalatorDown	20	0.60351
+Game_B1B2	escalatorTiles	EscalatorUp	20	0.61327
+Game_B1B2	escalatorTiles	EscalatorDown	20	0.60351
+Game_B1B2	escalatorTiles	EscalatorDown	20	0.61327
+Game_B1B2	escalatorTiles	EscalatorDown	20	0.61327
+Game_B1B2	origin	(-1.40, -4.32, -35.00)
+Game_B1B2	stair	pass	(0.00, 0.05, -27.20)	(0.00, 5.05, -40.80)	(0.00, 5.12, -40.85)
+Game_B1B2	downStair	pass	(0.00, 0.14, -27.15)
+Game_B1B2	lip	guard	(0.00, 5.15, -27.05)	(0.00, 5.12, -27.43)
+Game_B1B2	sideGap	guard	(-2.12, 5.05, -40.80)	(-2.12, 5.12, -40.44)
+Game_B1B2	upEsc	pass	(3.45, 0.05, -27.20)	(3.45, 5.12, -40.85)
+Game_B1B2	stair	pass	(0.00, -4.45, 7.20)	(0.00, 0.05, 20.80)	(0.00, 0.08, 20.85)
+Game_B1B2	downStair	pass	(0.00, -4.36, 7.15)
+Game_B1B2	lip	guard	(0.00, 0.15, 7.05)	(0.00, 0.08, 7.43)
+Game_B1B2	sideGap	guard	(2.12, 0.05, 20.80)	(2.12, 0.08, 20.44)
+Game_B1B2	upEsc	pass	(-3.45, -4.45, 7.20)	(-3.45, 0.08, 20.85)
+Game_B1B2	stair	pass	(0.00, -4.45, -20.80)	(0.00, 0.05, -7.20)	(0.00, 0.08, -7.15)
+Game_B1B2	downStair	pass	(0.00, -4.36, -20.85)
+Game_B1B2	lip	guard	(0.00, 0.15, -20.95)	(0.00, 0.08, -20.57)
+Game_B1B2	sideGap	guard	(2.12, 0.05, -7.20)	(2.12, 0.08, -7.56)
+Game_B1B2	upEsc	pass	(-3.45, -4.45, -20.80)	(-3.45, 0.08, -7.15)
+Game_B1B2	stair	pass	(-6.00, 0.05, 27.20)	(-6.00, 5.05, 40.80)	(-6.00, 5.12, 40.85)
+Game_B1B2	downStair	pass	(-6.00, 0.14, 27.15)
+Game_B1B2	lip	guard	(-6.00, 5.15, 27.05)	(-6.00, 5.12, 27.43)
+Game_B1B2	sideGap	guard	(-3.88, 5.05, 40.80)	(-3.88, 5.12, 40.44)
+Game_B1B2	upEsc	pass	(-9.45, 0.05, 27.20)	(-9.45, 5.12, 40.85)
+Game_B1B2	stair	pass	(6.00, 0.05, 27.20)	(6.00, 5.05, 40.80)	(6.00, 5.12, 40.85)
+Game_B1B2	downStair	pass	(6.00, 0.14, 27.15)
+Game_B1B2	lip	guard	(6.00, 5.15, 27.05)	(6.00, 5.12, 27.43)
+Game_B1B2	sideGap	guard	(8.12, 5.05, 40.80)	(8.12, 5.12, 40.44)
+Game_B1B2	upEsc	pass	(2.55, 0.05, 27.20)	(2.55, 5.12, 40.85)
+Game_B1B2	screen	guard	(5.80, -4.40, -45.25)	(5.34, -4.42, -45.25)
+Game_B1B2	screen	guard	(5.80, -4.40, 0.00)	(5.34, -4.42, 0.00)
+Game_B1B2	screen	guard	(5.80, -4.40, 45.25)	(5.34, -4.42, 45.25)
+Game_B1B2	screen	guard	(-5.80, -4.40, -45.25)	(-5.34, -4.42, -45.25)
+Game_B1B2	screen	guard	(-5.80, -4.40, 0.00)	(-5.34, -4.42, 0.00)
+Game_B1B2	screen	guard	(-5.80, -4.40, 45.25)	(-5.34, -4.42, 45.25)
+Game_B1B2	spawn	80
+Game_B1B2	alarmLift	False	(-3.40, -4.42, -5.20)	(-3.40, -4.42, -5.20)
+Game_B1B2	fence	blocked
+Game_B1B2	topFence	blocked
+Game_B1B2	fence	blocked
+Game_B1B2	topFence	blocked
+Game_B1B2	fence	blocked
+Game_B1B2	topFence	blocked
+Game_B1B2	fence	blocked
+Game_B1B2	topFence	blocked
+Game_B1B2	fence	blocked
+Game_B1B2	topFence	blocked
+Game_B1B2	fence	blocked
+Game_B1B2	topFence	blocked
+Game_B1B2	fence	blocked
+Game_B1B2	topFence	blocked
+Game_B1B2	fence	blocked
+Game_B1B2	topFence	blocked
+Game_B1B2	fence	blocked
+Game_B1B2	topFence	blocked
+Game_B1B2	fence	blocked
+Game_B1B2	topFence	blocked
+Game_B1B2	arrived	80 / 80	58.6
+Game_B1B2	summary	walk.sliding-doors.clear	4
+Game_B1B2	summary	walk.Pavilion.clear	3
+Game_B1B2	summary	walk.turnstiles.clear	24
+Game_B1B2	summary	walk.Garden.clear	32
+Game_B1B2	summary	walk.ticket-machines.clear	2
+Game_B1B2	summary	walk.MetroSeat.clear	2
+Game_B1B2	summary	walk.bins.clear	1
+Game_B1B2	summary	walk.benches.clear	2
+Game_B1B2	summary	walk.Pylon.clear	3
+Game_B1B2	summary	points	22910
+Game_B1B2	COMPLETE	
+Game_WestLake	inventory	3565	1938	1	11
+Game_WestLake	models	sliding-doors	6	0	(-6.60, -9.18, -20.60)	(2.68, 1.63, 0.25)
+Game_WestLake	models	turnstiles	36	0	(18.00, 0.50, -23.40)	(2.84, 1.00, 1.13)
+Game_WestLake	models	bins	1	0	(28.00, 1.05, -30.00)	(0.86, 2.09, 2.35)
+Game_WestLake	models	ticket-machines	2	0	(-28.00, 0.99, -44.00)	(0.75, 1.98, 1.70)
+Game_WestLake	models	Garden	40	40	(31.85, 8.08, -8.03)	(5.44, 6.08, 5.39)
+Game_WestLake	models	Pavilion	8	0	(-19.00, 7.42, -35.25)	(10.65, 4.85, 13.35)
+Game_WestLake	models	benches	2	0	(28.69, 0.55, -44.00)	(0.79, 1.10, 2.35)
+Game_WestLake	models	Pylon	8	0	(23.95, 6.51, -43.30)	(1.04, 3.02, 0.56)
+Game_WestLake	models	MetroSeat	6	6	(2.52, -9.47, 31.00)	(0.70, 1.05, 2.36)
+Game_WestLake	legacyOrCurrentSpawn	80
+Game_WestLake	escalatorTiles	EscalatorDown	20	0.61327
+Game_WestLake	escalatorTiles	EscalatorDown	20	0.61327
+Game_WestLake	escalatorTiles	EscalatorDown	20	0.61327
+Game_WestLake	escalatorTiles	EscalatorUp	20	0.61327
+Game_WestLake	escalatorTiles	EscalatorDown	20	0.61327
+Game_WestLake	escalatorTiles	EscalatorUp	20	0.61327
+Game_WestLake	escalatorTiles	EscalatorDown	20	0.61327
+Game_WestLake	escalatorTiles	EscalatorUp	20	0.61327
+Game_WestLake	escalatorTiles	EscalatorUp	20	0.61327
+Game_WestLake	escalatorTiles	EscalatorDown	20	0.61327
+Game_WestLake	escalatorTiles	EscalatorUp	20	0.61327
+Game_WestLake	escalatorTiles	EscalatorDown	20	0.61327
+Game_WestLake	escalatorTiles	EscalatorDown	20	0.61327
+Game_WestLake	escalatorTiles	EscalatorDown	20	0.61327
+Game_WestLake	escalatorTiles	EscalatorUp	20	0.61327
+Game_WestLake	escalatorTiles	EscalatorUp	20	0.61327
+Game_WestLake	escalatorTiles	EscalatorUp	20	0.61327
+Game_WestLake	escalatorTiles	EscalatorUp	20	0.61327
+Game_WestLake	escalatorTiles	EscalatorDown	20	0.61327
+Game_WestLake	escalatorTiles	EscalatorUp	20	0.61327
+Game_WestLake	escalatorTiles	EscalatorUp	20	0.61327
+Game_WestLake	escalatorTiles	EscalatorDown	20	0.61327
+Game_WestLake	origin	(-2.60, -14.83, -34.00)
+Game_WestLake	stair	pass	(0.00, -14.95, -18.80)	(0.00, -9.95, -5.20)	(0.00, -9.92, -5.15)
+Game_WestLake	downStair	pass	(0.00, -14.86, -18.85)
+Game_WestLake	lip	guard	(0.00, -9.85, -18.95)	(0.00, -9.92, -18.57)
+Game_WestLake	sideGap	guard	(2.12, -9.95, -5.20)	(2.12, -9.92, -5.56)
+Game_WestLake	upEsc	pass	(-3.45, -14.95, -18.80)	(-3.45, -9.92, -5.15)
+Game_WestLake	stair	pass	(-19.00, 0.05, -28.20)	(-19.00, 5.05, -41.80)	(-19.00, 5.12, -41.85)
+Game_WestLake	downStair	pass	(-19.00, 0.14, -28.15)
+Game_WestLake	lip	guard	(-19.00, 5.15, -28.05)	(-19.00, 5.12, -28.43)
+Game_WestLake	sideGap	guard	(-21.12, 5.05, -41.80)	(-21.12, 5.12, -41.44)
+Game_WestLake	upEsc	pass	(-15.55, 0.05, -28.20)	(-15.55, 5.12, -41.85)
+Game_WestLake	stair	pass	(6.00, 0.05, 28.20)	(6.00, 5.05, 41.80)	(6.00, 5.12, 41.85)
+Game_WestLake	downStair	pass	(6.00, 0.14, 28.15)
+Game_WestLake	lip	guard	(6.00, 5.15, 28.05)	(6.00, 5.12, 28.43)
+Game_WestLake	sideGap	guard	(8.12, 5.05, 41.80)	(8.12, 5.12, 41.44)
+Game_WestLake	upEsc	pass	(2.55, 0.05, 28.20)	(2.55, 5.12, 41.85)
+Game_WestLake	stair	pass	(19.00, 0.05, -28.20)	(19.00, 5.05, -41.80)	(19.00, 5.12, -41.85)
+Game_WestLake	downStair	pass	(19.00, 0.14, -28.15)
+Game_WestLake	lip	guard	(19.00, 5.15, -28.05)	(19.00, 5.12, -28.43)
+Game_WestLake	sideGap	guard	(16.88, 5.05, -41.80)	(16.88, 5.12, -41.44)
+Game_WestLake	upEsc	pass	(22.45, 0.05, -28.20)	(22.45, 5.12, -41.85)
+Game_WestLake	stair	pass	(19.00, 0.05, 28.20)	(19.00, 5.05, 41.80)	(19.00, 5.12, 41.85)
+Game_WestLake	downStair	pass	(19.00, 0.14, 28.15)
+Game_WestLake	lip	guard	(19.00, 5.15, 28.05)	(19.00, 5.12, 28.43)
+Game_WestLake	sideGap	guard	(21.12, 5.05, 41.80)	(21.12, 5.12, 41.44)
+Game_WestLake	upEsc	pass	(15.55, 0.05, 28.20)	(15.55, 5.12, 41.85)
+Game_WestLake	stair	pass	(-6.00, 0.05, 28.20)	(-6.00, 5.05, 41.80)	(-6.00, 5.12, 41.85)
+Game_WestLake	downStair	pass	(-6.00, 0.14, 28.15)
+Game_WestLake	lip	guard	(-6.00, 5.15, 28.05)	(-6.00, 5.12, 28.43)
+Game_WestLake	sideGap	guard	(-3.88, 5.05, 41.80)	(-3.88, 5.12, 41.44)
+Game_WestLake	upEsc	pass	(-9.45, 0.05, 28.20)	(-9.45, 5.12, 41.85)
+Game_WestLake	stair	pass	(0.00, -9.95, 1.20)	(0.00, -4.95, 14.80)	(0.00, -4.92, 14.85)
+Game_WestLake	downStair	pass	(0.00, -9.86, 1.15)
+Game_WestLake	lip	guard	(0.00, -4.85, 1.05)	(0.00, -4.92, 1.43)
+Game_WestLake	sideGap	guard	(2.12, -4.95, 14.80)	(2.12, -4.92, 14.44)
+Game_WestLake	upEsc	pass	(-3.45, -9.95, 1.20)	(-3.45, -4.92, 14.85)
+Game_WestLake	stair	pass	(6.00, 0.05, -28.20)	(6.00, 5.05, -41.80)	(6.00, 5.12, -41.85)
+Game_WestLake	downStair	pass	(6.00, 0.14, -28.15)
+Game_WestLake	lip	guard	(6.00, 5.15, -28.05)	(6.00, 5.12, -28.43)
+Game_WestLake	sideGap	guard	(3.88, 5.05, -41.80)	(3.88, 5.12, -41.44)
+Game_WestLake	upEsc	pass	(9.45, 0.05, -28.20)	(9.45, 5.12, -41.85)
+Game_WestLake	stair	pass	(-19.00, 0.05, 28.20)	(-19.00, 5.05, 41.80)	(-19.00, 5.12, 41.85)
+Game_WestLake	downStair	pass	(-19.00, 0.14, 28.15)
+Game_WestLake	lip	guard	(-19.00, 5.15, 28.05)	(-19.00, 5.12, 28.43)
+Game_WestLake	sideGap	guard	(-16.88, 5.05, 41.80)	(-16.88, 5.12, 41.44)
+Game_WestLake	upEsc	pass	(-22.45, 0.05, 28.20)	(-22.45, 5.12, 41.85)
+Game_WestLake	stair	pass	(0.00, -4.95, -14.80)	(0.00, 0.05, -1.20)	(0.00, 0.08, -1.15)
+Game_WestLake	downStair	pass	(0.00, -4.86, -14.85)
+Game_WestLake	lip	guard	(0.00, 0.15, -14.95)	(0.00, 0.08, -14.57)
+Game_WestLake	sideGap	guard	(2.12, 0.05, -1.20)	(2.12, 0.08, -1.56)
+Game_WestLake	upEsc	pass	(-3.45, -4.95, -14.80)	(-3.45, 0.08, -1.15)
+Game_WestLake	stair	pass	(-6.00, 0.05, -28.20)	(-6.00, 5.05, -41.80)	(-6.00, 5.12, -41.85)
+Game_WestLake	downStair	pass	(-6.00, 0.14, -28.15)
+Game_WestLake	lip	guard	(-6.00, 5.15, -28.05)	(-6.00, 5.12, -28.43)
+Game_WestLake	sideGap	guard	(-8.12, 5.05, -41.80)	(-8.12, 5.12, -41.44)
+Game_WestLake	upEsc	pass	(-2.55, 0.05, -28.20)	(-2.55, 5.12, -41.85)
+Game_WestLake	screen	guard	(11.80, -4.90, -45.25)	(11.34, -4.92, -45.25)
+Game_WestLake	screen	guard	(11.80, -4.90, 0.00)	(11.34, -4.92, 0.00)
+Game_WestLake	screen	guard	(11.80, -4.90, 45.25)	(11.34, -4.92, 45.25)
+Game_WestLake	screen	guard	(8.80, -14.90, -45.25)	(8.34, -14.92, -45.25)
+Game_WestLake	screen	guard	(8.80, -14.90, 0.00)	(8.34, -14.92, 0.00)
+Game_WestLake	screen	guard	(8.80, -14.90, 45.25)	(8.34, -14.92, 45.25)
+Game_WestLake	screen	guard	(-8.80, -9.90, -45.25)	(-8.34, -9.92, -45.25)
+Game_WestLake	screen	guard	(-8.80, -9.90, 0.00)	(-8.34, -9.92, 0.00)
+Game_WestLake	screen	guard	(-8.80, -9.90, 45.25)	(-8.34, -9.92, 45.25)
+Game_WestLake	screen	guard	(-11.80, -4.90, -45.25)	(-11.34, -4.92, -45.25)
+Game_WestLake	screen	guard	(-11.80, -4.90, 0.00)	(-11.34, -4.92, 0.00)
+Game_WestLake	screen	guard	(-11.80, -4.90, 45.25)	(-11.34, -4.92, 45.25)
+Game_WestLake	screen	guard	(8.80, -9.90, -45.25)	(8.34, -9.92, -45.25)
+Game_WestLake	screen	guard	(8.80, -9.90, 0.00)	(8.34, -9.92, 0.00)
+Game_WestLake	screen	guard	(8.80, -9.90, 45.25)	(8.34, -9.92, 45.25)
+Game_WestLake	screen	guard	(-8.80, -14.90, -45.25)	(-8.34, -14.92, -45.25)
+Game_WestLake	screen	guard	(-8.80, -14.90, 0.00)	(-8.34, -14.92, 0.00)
+Game_WestLake	screen	guard	(-8.80, -14.90, 45.25)	(-8.34, -14.92, 45.25)
+Game_WestLake	spawn	80
+Game_WestLake	alarmLift	False	(-6.60, -14.92, -21.20)	(-6.60, -14.92, -21.20)
+Game_WestLake	fence	blocked
+Game_WestLake	topFence	blocked
+Game_WestLake	fence	blocked
+Game_WestLake	topFence	blocked
+Game_WestLake	fence	blocked
+Game_WestLake	topFence	blocked
+Game_WestLake	fence	blocked
+Game_WestLake	topFence	blocked
+Game_WestLake	fence	blocked
+Game_WestLake	topFence	blocked
+Game_WestLake	fence	blocked
+Game_WestLake	topFence	blocked
+Game_WestLake	fence	blocked
+Game_WestLake	topFence	blocked
+Game_WestLake	fence	blocked
+Game_WestLake	topFence	blocked
+Game_WestLake	fence	blocked
+Game_WestLake	topFence	blocked
+Game_WestLake	fence	blocked
+Game_WestLake	topFence	blocked
+Game_WestLake	fence	blocked
+Game_WestLake	topFence	blocked
+Game_WestLake	fence	blocked
+Game_WestLake	topFence	blocked
+Game_WestLake	fence	blocked
+Game_WestLake	topFence	blocked
+Game_WestLake	fence	blocked
+Game_WestLake	topFence	blocked
+Game_WestLake	fence	blocked
+Game_WestLake	topFence	blocked
+Game_WestLake	fence	blocked
+Game_WestLake	topFence	blocked
+Game_WestLake	fence	blocked
+Game_WestLake	topFence	blocked
+Game_WestLake	fence	blocked
+Game_WestLake	topFence	blocked
+Game_WestLake	fence	blocked
+Game_WestLake	topFence	blocked
+Game_WestLake	fence	blocked
+Game_WestLake	topFence	blocked
+Game_WestLake	fence	blocked
+Game_WestLake	topFence	blocked
+Game_WestLake	fence	blocked
+Game_WestLake	topFence	blocked
+Game_WestLake	arrived	80 / 80	133.9
+Game_WestLake	summary	walk.sliding-doors.clear	6
+Game_WestLake	summary	walk.turnstiles.clear	36
+Game_WestLake	summary	walk.bins.clear	1
+Game_WestLake	summary	walk.ticket-machines.clear	2
+Game_WestLake	summary	walk.Garden.clear	40
+Game_WestLake	summary	walk.Pavilion.clear	8
+Game_WestLake	summary	walk.benches.clear	2
+Game_WestLake	summary	walk.Pylon.clear	8
+Game_WestLake	summary	walk.MetroSeat.clear	6
+Game_WestLake	summary	points	56006
+Game_WestLake	COMPLETE	
+Game_Xixi	inventory	2897	1469	1	9
+Game_Xixi	models	turnstiles	24	0	(-18.86, 0.50, -23.40)	(2.84, 1.00, 1.13)
+Game_Xixi	models	sliding-doors	6	0	(10.50, -3.68, 0.40)	(2.68, 1.63, 0.25)
+Game_Xixi	models	bins	1	0	(22.00, 1.05, -28.00)	(0.86, 2.09, 2.35)
+Game_Xixi	models	ticket-machines	2	0	(-22.00, 0.99, -38.00)	(0.75, 1.98, 1.70)
+Game_Xixi	models	Garden	36	36	(6.94, 8.08, 48.00)	(5.25, 6.08, 5.19)
+Game_Xixi	models	benches	2	0	(22.69, 0.55, -38.00)	(0.79, 1.10, 2.35)
+Game_Xixi	models	Pylon	5	0	(4.95, 6.51, 42.30)	(1.04, 3.02, 0.56)
+Game_Xixi	models	Pavilion	5	0	(14.00, 7.42, 34.25)	(10.65, 4.85, 13.35)
+Game_Xixi	models	MetroSeat	4	4	(-9.28, -3.97, -31.00)	(0.70, 1.05, 2.36)
+Game_Xixi	legacyOrCurrentSpawn	80
+Game_Xixi	escalatorTiles	EscalatorDown	20	0.61327
+Game_Xixi	escalatorTiles	EscalatorDown	20	0.61327
+Game_Xixi	escalatorTiles	EscalatorDown	20	0.60351
+Game_Xixi	escalatorTiles	EscalatorDown	20	0.61327
+Game_Xixi	escalatorTiles	EscalatorDown	20	0.60351
+Game_Xixi	escalatorTiles	EscalatorUp	20	0.61326
+Game_Xixi	escalatorTiles	EscalatorUp	20	0.60351
+Game_Xixi	escalatorTiles	EscalatorDown	20	0.60351
+Game_Xixi	escalatorTiles	EscalatorUp	20	0.61326
+Game_Xixi	escalatorTiles	EscalatorUp	20	0.61326
+Game_Xixi	escalatorTiles	EscalatorUp	20	0.60351
+Game_Xixi	escalatorTiles	EscalatorDown	20	0.61327
+Game_Xixi	escalatorTiles	EscalatorUp	20	0.61326
+Game_Xixi	escalatorTiles	EscalatorUp	20	0.60351
+Game_Xixi	escalatorTiles	EscalatorUp	20	0.60351
+Game_Xixi	escalatorTiles	EscalatorDown	20	0.61327
+Game_Xixi	escalatorTiles	EscalatorUp	20	0.61326
+Game_Xixi	escalatorTiles	EscalatorDown	20	0.60351
+Game_Xixi	origin	(-11.80, -4.33, -38.00)
+Game_Xixi	stair	pass	(-14.00, 0.05, 27.20)	(-14.00, 5.05, 40.80)	(-14.00, 5.12, 40.85)
+Game_Xixi	downStair	pass	(-14.00, 0.14, 27.15)
+Game_Xixi	lip	guard	(-14.00, 5.15, 27.05)	(-14.00, 5.12, 27.43)
+Game_Xixi	sideGap	guard	(-11.88, 5.05, 40.80)	(-11.88, 5.12, 40.44)
+Game_Xixi	upEsc	pass	(-17.45, 0.05, 27.20)	(-17.45, 5.12, 40.85)
+Game_Xixi	stair	pass	(14.00, 0.05, 27.20)	(14.00, 5.05, 40.80)	(14.00, 5.12, 40.85)
+Game_Xixi	downStair	pass	(14.00, 0.14, 27.15)
+Game_Xixi	lip	guard	(14.00, 5.15, 27.05)	(14.00, 5.12, 27.43)
+Game_Xixi	sideGap	guard	(16.12, 5.05, 40.80)	(16.12, 5.12, 40.44)
+Game_Xixi	upEsc	pass	(10.55, 0.05, 27.20)	(10.55, 5.12, 40.85)
+Game_Xixi	stair	pass	(-11.80, -4.45, 7.20)	(-11.80, 0.05, 20.80)	(-11.80, 0.08, 20.85)
+Game_Xixi	downStair	pass	(-11.80, -4.36, 7.15)
+Game_Xixi	lip	guard	(-11.80, 0.15, 7.05)	(-11.80, 0.08, 7.43)
+Game_Xixi	sideGap	guard	(-9.68, 0.05, 20.80)	(-9.68, 0.08, 20.44)
+Game_Xixi	upEsc	pass	(-15.25, -4.45, 7.20)	(-15.25, 0.08, 20.85)
+Game_Xixi	stair	pass	(11.80, -4.45, -20.80)	(11.80, 0.05, -7.20)	(11.80, 0.08, -7.15)
+Game_Xixi	downStair	pass	(11.80, -4.36, -20.85)
+Game_Xixi	lip	guard	(11.80, 0.15, -20.95)	(11.80, 0.08, -20.57)
+Game_Xixi	sideGap	guard	(13.92, 0.05, -7.20)	(13.92, 0.08, -7.56)
+Game_Xixi	upEsc	pass	(8.35, -4.45, -20.80)	(8.35, 0.08, -7.15)
+Game_Xixi	stair	pass	(11.80, -4.45, 7.20)	(11.80, 0.05, 20.80)	(11.80, 0.08, 20.85)
+Game_Xixi	downStair	pass	(11.80, -4.36, 7.15)
+Game_Xixi	lip	guard	(11.80, 0.15, 7.05)	(11.80, 0.08, 7.43)
+Game_Xixi	sideGap	guard	(13.92, 0.05, 20.80)	(13.92, 0.08, 20.44)
+Game_Xixi	upEsc	pass	(8.35, -4.45, 7.20)	(8.35, 0.08, 20.85)
+Game_Xixi	stair	pass	(0.00, 0.05, 27.20)	(0.00, 5.05, 40.80)	(0.00, 5.12, 40.85)
+Game_Xixi	downStair	pass	(0.00, 0.14, 27.15)
+Game_Xixi	lip	guard	(0.00, 5.15, 27.05)	(0.00, 5.12, 27.43)
+Game_Xixi	sideGap	guard	(2.12, 5.05, 40.80)	(2.12, 5.12, 40.44)
+Game_Xixi	upEsc	pass	(-3.45, 0.05, 27.20)	(-3.45, 5.12, 40.85)
+Game_Xixi	stair	pass	(-8.00, 0.05, -27.20)	(-8.00, 5.05, -40.80)	(-8.00, 5.12, -40.85)
+Game_Xixi	downStair	pass	(-8.00, 0.14, -27.15)
+Game_Xixi	lip	guard	(-8.00, 5.15, -27.05)	(-8.00, 5.12, -27.43)
+Game_Xixi	sideGap	guard	(-10.12, 5.05, -40.80)	(-10.12, 5.12, -40.44)
+Game_Xixi	upEsc	pass	(-4.55, 0.05, -27.20)	(-4.55, 5.12, -40.85)
+Game_Xixi	stair	pass	(-11.80, -4.45, -20.80)	(-11.80, 0.05, -7.20)	(-11.80, 0.08, -7.15)
+Game_Xixi	downStair	pass	(-11.80, -4.36, -20.85)
+Game_Xixi	lip	guard	(-11.80, 0.15, -20.95)	(-11.80, 0.08, -20.57)
+Game_Xixi	sideGap	guard	(-9.68, 0.05, -7.20)	(-9.68, 0.08, -7.56)
+Game_Xixi	upEsc	pass	(-15.25, -4.45, -20.80)	(-15.25, 0.08, -7.15)
+Game_Xixi	stair	pass	(8.00, 0.05, -27.20)	(8.00, 5.05, -40.80)	(8.00, 5.12, -40.85)
+Game_Xixi	downStair	pass	(8.00, 0.14, -27.15)
+Game_Xixi	lip	guard	(8.00, 5.15, -27.05)	(8.00, 5.12, -27.43)
+Game_Xixi	sideGap	guard	(5.88, 5.05, -40.80)	(5.88, 5.12, -40.44)
+Game_Xixi	upEsc	pass	(11.45, 0.05, -27.20)	(11.45, 5.12, -40.85)
+Game_Xixi	screen	guard	(-5.50, -4.40, -45.25)	(-5.97, -4.42, -45.25)
+Game_Xixi	screen	guard	(-5.50, -4.40, 0.00)	(-5.97, -4.42, 0.00)
+Game_Xixi	screen	guard	(-5.50, -4.40, 45.25)	(-5.97, -4.42, 45.25)
+Game_Xixi	screen	guard	(-18.10, -4.40, -45.25)	(-17.64, -4.42, -45.25)
+Game_Xixi	screen	guard	(-18.10, -4.40, 0.00)	(-17.64, -4.42, 0.00)
+Game_Xixi	screen	guard	(-18.10, -4.40, 45.25)	(-17.64, -4.42, 45.25)
+Game_Xixi	screen	guard	(18.10, -4.40, -45.25)	(17.64, -4.42, -45.25)
+Game_Xixi	screen	guard	(18.10, -4.40, 0.00)	(17.64, -4.42, 0.00)
+Game_Xixi	screen	guard	(18.10, -4.40, 45.25)	(17.64, -4.42, 45.25)
+Game_Xixi	screen	guard	(5.50, -4.40, -45.25)	(5.97, -4.42, -45.25)
+Game_Xixi	screen	guard	(5.50, -4.40, 0.00)	(5.97, -4.42, 0.00)
+Game_Xixi	screen	guard	(5.50, -4.40, 45.25)	(5.97, -4.42, 45.25)
+Game_Xixi	spawn	80
+Game_Xixi	alarmLift	False	(10.50, -4.42, -0.20)	(10.50, -4.42, -0.20)
+Game_Xixi	fence	blocked
+Game_Xixi	topFence	blocked
+Game_Xixi	fence	blocked
+Game_Xixi	topFence	blocked
+Game_Xixi	fence	blocked
+Game_Xixi	topFence	blocked
+Game_Xixi	fence	blocked
+Game_Xixi	topFence	blocked
+Game_Xixi	fence	blocked
+Game_Xixi	topFence	blocked
+Game_Xixi	fence	blocked
+Game_Xixi	topFence	blocked
+Game_Xixi	fence	blocked
+Game_Xixi	topFence	blocked
+Game_Xixi	fence	blocked
+Game_Xixi	topFence	blocked
+Game_Xixi	fence	blocked
+Game_Xixi	topFence	blocked
+Game_Xixi	fence	blocked
+Game_Xixi	topFence	blocked
+Game_Xixi	fence	blocked
+Game_Xixi	topFence	blocked
+Game_Xixi	fence	blocked
+Game_Xixi	topFence	blocked
+Game_Xixi	fence	blocked
+Game_Xixi	topFence	blocked
+Game_Xixi	fence	blocked
+Game_Xixi	topFence	blocked
+Game_Xixi	fence	blocked
+Game_Xixi	topFence	blocked
+Game_Xixi	fence	blocked
+Game_Xixi	topFence	blocked
+Game_Xixi	fence	blocked
+Game_Xixi	topFence	blocked
+Game_Xixi	fence	blocked
+Game_Xixi	topFence	blocked
+Game_Xixi	arrived	80 / 80	56.0
+Game_Xixi	summary	walk.turnstiles.clear	24
+Game_Xixi	summary	walk.sliding-doors.clear	6
+Game_Xixi	summary	walk.bins.clear	1
+Game_Xixi	summary	walk.ticket-machines.clear	2
+Game_Xixi	summary	walk.Garden.clear	36
+Game_Xixi	summary	walk.benches.clear	2
+Game_Xixi	summary	walk.Pylon.clear	5
+Game_Xixi	summary	walk.Pavilion.clear	5
+Game_Xixi	summary	walk.MetroSeat.clear	4
+Game_Xixi	summary	points	21301
+Game_Xixi	COMPLETE	
+Game_Xixi	DONE	

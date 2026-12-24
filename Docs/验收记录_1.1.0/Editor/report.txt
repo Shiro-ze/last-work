@@ -1,0 +1,78 @@
+1.1.0
+OK keyword search
+RUN 0 40 ABC
+OK spawn 40
+OK Passenger_0 and configured animators 40/40
+OK settings pause
+OK moving with active animation 40/40
+OK alarm
+OK stopped escalators
+OK lift refused
+OK physical barriers
+OK guide reaches open exit
+OK pause
+OK observer
+t=30.2 arrived=13
+OK arrived 40 in 56.61
+OK export
+RUN 1 40 ABCDE
+OK spawn 40
+OK Passenger_0 and configured animators 40/40
+OK moving with active animation 28/40
+OK alarm
+OK stopped escalators
+OK lift refused
+OK physical barriers
+OK guide reaches open exit
+OK pause
+OK observer
+t=30.2 arrived=12
+OK arrived 40 in 56.52
+OK export
+RUN 2 40 ABCDEFGH
+OK spawn 40
+OK Passenger_0 and configured animators 40/40
+OK three interchange platforms
+OK moving with active animation 28/40
+OK alarm
+OK stopped escalators
+OK lift refused
+OK physical barriers
+OK guide reaches open exit
+OK pause
+OK observer
+t=30.1 arrived=0
+t=60.3 arrived=10
+t=90.3 arrived=21
+t=120.5 arrived=37
+OK arrived 40 in 126.08
+OK export
+RUN 0 40 B
+OK spawn 40
+OK Passenger_0 and configured animators 40/40
+OK moving with active animation 40/40
+OK alarm
+OK stopped escalators
+OK lift refused
+OK physical barriers
+OK guide reaches open exit
+OK pause
+OK walked stairs (0.00, 0.08, -7.70)
+OK closed A ignored
+OK player at B
+OK export
+RUN 1 80 B
+OK spawn 80
+OK Passenger_0 and configured animators 80/80
+OK moving with active animation 80/80
+OK alarm
+OK stopped escalators
+OK lift refused
+OK physical barriers
+OK pause
+OK observer
+t=30.2 arrived=7
+t=60.3 arrived=63
+OK arrived 80 in 69.00
+OK export
+DONE failures=0

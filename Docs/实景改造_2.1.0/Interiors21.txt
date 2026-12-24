@@ -1,0 +1,30 @@
+Station interior update 2.1
+Start Game_B1B2
+XHS replaced gate sections 72
+XHS SecurityTunnel 1 bounds (1.58, 1.75, 1.10) center (9.80, 0.87, 10.00)
+XHS GlassEntrance 3 bounds (10.17, 4.65, 12.68) center (6.00, 7.32, 34.25)
+XHS CustomerDesk 2 bounds (3.24, 4.20, 1.16) center (-11.50, 2.10, 15.00)
+XHS Wayfinder 1 bounds (1.60, 2.51, 0.19) center (-11.00, 1.25, 28.00)
+XHS FareReader 72 bounds (0.49, 1.15, 1.15) center (-12.68, 0.58, 23.40)
+XHS 8 batches, 124 legends; static colliders matched 881
+Pictures Game_B1B2
+Start Game_Xixi
+XX replaced gate sections 72
+XX SecurityTunnel 1 bounds (1.58, 1.75, 1.10) center (18.80, 0.87, 10.00)
+XX GlassEntrance 5 bounds (10.17, 4.65, 12.68) center (-14.00, 7.32, 34.25)
+XX CustomerDesk 2 bounds (3.24, 4.20, 1.16) center (-20.50, 2.10, 15.00)
+XX Wayfinder 1 bounds (1.60, 2.51, 0.19) center (-20.00, 1.25, 28.00)
+XX FareReader 72 bounds (0.49, 1.15, 1.15) center (-20.06, 0.58, 23.40)
+XX 9 batches, 214 legends; static colliders matched 1468
+Pictures Game_Xixi
+Start Game_WestLake
+WL replaced gate sections 108
+WL SecurityTunnel 1 bounds (1.58, 1.75, 1.10) center (24.80, 0.87, 10.00)
+WL GlassEntrance 8 bounds (10.17, 4.65, 12.68) center (-19.00, 7.32, -35.25)
+WL CustomerDesk 2 bounds (3.24, 4.20, 1.16) center (-26.50, 2.10, 15.00)
+WL Wayfinder 1 bounds (1.60, 2.51, 0.19) center (-26.00, 1.25, 30.00)
+WL FareReader 108 bounds (0.49, 1.15, 1.15) center (-25.20, 0.58, 23.40)
+WL 12 batches, 292 legends; static colliders matched 1937
+Pictures Game_WestLake
+Verified 640 routes
+Complete

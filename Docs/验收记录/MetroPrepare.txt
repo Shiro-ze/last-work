@@ -1,0 +1,5 @@
+Begin
+Game_B1B2 ExitPoint_A=40 ExitPoint_B=40 ExitPoint_C=40 Pavilion:(10.65, 4.85, 13.35) MetroSeat:(0.70, 1.05, 2.36) Linear:(1.26, 0.31, 6.90)
+Game_Xixi ExitPoint_A=40 ExitPoint_B=40 ExitPoint_C=40 ExitPoint_D=40 ExitPoint_E=40 Pavilion:(10.65, 4.85, 13.35) MetroSeat:(0.70, 1.05, 2.36) Linear:(1.26, 0.31, 6.90)
+Game_WestLake ExitPoint_A=40 ExitPoint_B=40 ExitPoint_C=40 ExitPoint_D=40 ExitPoint_E=40 ExitPoint_F=40 ExitPoint_G=40 ExitPoint_H=40 Pavilion:(10.65, 4.85, 13.35) MetroSeat:(0.70, 1.05, 2.36) Linear:(1.26, 0.31, 6.90)
+Complete

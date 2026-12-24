@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>站厅设施布局 · 杭州地铁疏散仿真</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff2f1;color:#092d34;font:15px/1.62 "Microsoft YaHei",sans-serif}main,header{max-width:1450px;margin:auto;padding:0 4vw}header{padding-top:24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px}small{font:600 11px/1.4 Arial;letter-spacing:.22em;color:#27726a}h1{margin:3px 0;font-size:clamp(22px,2.4vw,34px);letter-spacing:.035em}nav{display:flex;flex-wrap:wrap;gap:4px;background:#dfe7e5;border-radius:6px;padding:5px}button{border:0;background:none;font:inherit;cursor:pointer;color:inherit;border-radius:4px;padding:8px 16px;font-weight:600}nav button[aria-pressed=true]{background:#113b42;color:white}button:hover{background:#cee0de}main{margin-top:18px}section{display:grid;grid-template-columns:minmax(0,1fr) 245px;align-items:start;background:white;border-radius:8px;overflow:hidden;box-shadow:0 2px 16px #15312e10}figure{margin:0;background:#0f3239}figure img{width:100%;aspect-ratio:5/3;display:block;object-fit:contain}a{color:inherit}figcaption{padding:13px 20px;display:flex;gap:16px;align-items:center;color:white}#seq{color:#72dbc1;font:600 14px monospace;white-space:nowrap}aside{padding:20px 19px}aside button{display:block;width:100%;text-align:left;font-weight:500;padding:8px}aside button span{font:12px monospace;color:#518780;margin-right:14px}aside button[aria-pressed=true]{background:#daf1ec;color:#005d53;font-weight:bold}h2{font-size:16px;margin:0 0 11px 8px}#data{font-size:14px;padding:14px 8px 0;border-top:1px solid #dfe7e5;margin-top:16px;color:#335962}#gap{font-size:24px;color:#006758;font-weight:600}footer{font-size:13px;margin:18px auto;color:#456469;display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap}
+@media(max-width:950px){section{grid-template-columns:1fr}aside{padding:12px}aside button{display:inline-block;width:auto;padding:7px 9px}aside button span{margin-right:6px}#data{margin-top:10px}nav button{font-size:14px;padding:8px}h2{display:none}figcaption{padding:12px}}
+</style></head>
+<body><header><div><small>HANGZHOU · METRO　/　UNITY　2.1.1</small><h1>站厅设施布局</h1></div><nav aria-label="选择车站"></nav></header>
+<main><section><figure><a id="full" target="_blank" rel="noopener"><img id="photo" alt="车站场景"></a><figcaption aria-live="polite"><span id="seq"></span><span id="note"></span></figcaption></figure>
+<aside><h2>查看位置</h2><div id="views"></div><div id="data"><div>客服台与单侧安检机净距</div><div id="gap"></div><div id="where"></div></div></aside></section>
+<footer><span>Unity 场景截图　·　使用左右方向键切换视角，点击图片查看原图</span><span>图中尺寸取自教学模型，未作现场测绘。</span></footer></main>
+<script>
+const stops=[
+['XHS','小和山站','2.34','B1 站厅。站内直梯位于南侧扶梯组上端背后，闸外直梯靠近 B 口。'],
+['XX','西溪湿地南站','3.04','B2 站厅。双岛站台各设一部直梯，分别位于两组扶梯上端背后。闸外直梯靠近 A 口。'],
+['WL','西湖文化广场站','3.04','B1 站厅。站内直梯以 B2 的扶梯上端为基准，四个地下层共用一座井道。闸外直梯靠近 F 口。']];
+const items=[
+['service','站厅正面','两台行李安检机分置两侧，中央双面客服台与两台机器横向对齐。'],
+['layout','站厅俯视','深色长方形为客服台。白色矩形为行李机，最外侧的窄条为安检门横梁。'],
+['rear','从扶梯看直梯','从扶梯上端可看到直梯背面的入口提示，绕过侧墙即可到达梯门。'],
+['bank','楼扶梯俯视','图中黄色踏步线标出扶梯，灰色矩形为后方直梯，门前有点状提示砖。'],
+['lift','直梯门厅','查看双扇门、楼层标识、呼梯面板和门前提示砖。警报前可在门前按 E 换层。'],
+['outerLift','地面直梯','闸外直梯设在出入口扶梯上端的后侧，避开出口正前方的地垫。'],
+['desk','客服台近景','加宽后的双面客服台总宽约 5.45 米，标识面向站厅两个方向。'],
+['scanner','安检机近景','行李机与安检门成组，门下留有行人通道。']];
+let station=0,view=0;
+const el=id=>document.getElementById(id);
+function tabs(container,list,stationTab){
+ list.forEach((entry,n)=>{const b=document.createElement('button');
+ if(!stationTab){const span=document.createElement('span');span.textContent='0'+(n+1);b.append(span)}
+ b.append(entry[1]);b.addEventListener('click',()=>{if(stationTab)station=n;else view=n;show()});container.appendChild(b)})}
+const nav=document.querySelector('nav');
+function show(){
+ const [id,title,gap,where]=stops[station], [file,angle,note]=items[view];
+ [...nav.children].forEach((b,n)=>b.setAttribute('aria-pressed',String(n===station)));
+ [...el('views').children].forEach((b,n)=>b.setAttribute('aria-pressed',String(n===view)));
+ el('photo').alt=title+' · '+angle;el('full').href=el('photo').src='画面/'+id+'_'+file+'.jpg';
+ el('seq').textContent='0'+(view+1)+' / 08';el('note').textContent=note;el('gap').textContent=gap+' m';el('where').textContent=where;
+}
+tabs(nav,stops,true);tabs(el('views'),items,false);show();
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){view=(view+(e.key==='ArrowRight'?1:items.length-1))%items.length;show()}});
+</script></body></html>

@@ -1,0 +1,111 @@
+{
+  "editor": "m_EditorVersion: 2022.3.53f1c1",
+  "androidPlayer": "work/Release2/AndroidTools/Unity/Editor/Data/PlaybackEngines/AndroidPlayer",
+  "SDK": 34,
+  "NDK": "23.1.7779620",
+  "Java": "11.0.14.1",
+  "status": "仅核验本地文件，未打包或真机运行",
+  "files": [
+    {
+      "path": "work/Release2/AndroidTools/Unity/Editor/Data/PlaybackEngines/AndroidPlayer/UnityEditor.Android.Extensions.dll",
+      "bytes": 350720,
+      "sha256": "cd512a828ec7f988d776c24f5f6a9bc5fc34e7bd21c16f884d9f7894c2b0447d"
+    },
+    {
+      "path": "work/Release2/AndroidTools/Unity/Editor/Data/PlaybackEngines/AndroidPlayer/AndroidPlayerBuildProgram.exe",
+      "bytes": 130560,
+      "sha256": "c809fee3d9555e71abef4b6e0e958e92d7faf5fc4ccccdc79bed4540045b1e74"
+    },
+    {
+      "path": "work/Release2/AndroidTools/Unity/Editor/Data/PlaybackEngines/AndroidPlayer/OpenJDK/bin/java.exe",
+      "bytes": 47824,
+      "sha256": "0dc96d1f2dfb70d4fd1cbaa88e5c591ac0f1cd604c4eb98465ba1704eab19c0f"
+    },
+    {
+      "path": "work/Release2/AndroidTools/Unity/Editor/Data/PlaybackEngines/AndroidPlayer/OpenJDK/bin/javac.exe",
+      "bytes": 21712,
+      "sha256": "42e988ceff37c56a8c82039add308852004f586718c0076ee3163245b2267b5e"
+    },
+    {
+      "path": "work/Release2/AndroidTools/Unity/Editor/Data/PlaybackEngines/AndroidPlayer/SDK/build-tools/34.0.0/aapt2.exe",
+      "bytes": 4566296,
+      "sha256": "4c7300d84054aa5e970323166cd078c88cf653110e15a30fbe9f8fe55a6857c0"
+    },
+    {
+      "path": "work/Release2/AndroidTools/Unity/Editor/Data/PlaybackEngines/AndroidPlayer/SDK/platforms/android-34/android.jar",
+      "bytes": 26361808,
+      "sha256": "6cea1df3efb77103ac3e2beb9bf4718964b0e0869ab16d39d29d5cbae1c147ad"
+    },
+    {
+      "path": "work/Release2/AndroidTools/Unity/Editor/Data/PlaybackEngines/AndroidPlayer/SDK/platform-tools/adb.exe",
+      "bytes": 6303744,
+      "sha256": "e79dc8fc3c6385192bdccd7ff7eabe3d5c1ec292475a06b04d82759f07655982"
+    },
+    {
+      "path": "work/Release2/AndroidTools/Unity/Editor/Data/PlaybackEngines/AndroidPlayer/NDK/source.properties",
+      "bytes": 51,
+      "sha256": "dac0bfc5398868faa976ee348d04b67b5e9d75d5c7e19412404c5cfa09e9ed08"
+    },
+    {
+      "path": "work/Release2/AndroidTools/Unity/Editor/Data/PlaybackEngines/AndroidPlayer/NDK/toolchains/llvm/prebuilt/windows-x86_64/bin/clang.exe",
+      "bytes": 94344192,
+      "sha256": "114423f46d53e34a4762dd10a06343f930132dd62c89d9b1088fec782a114cb0"
+    },
+    {
+      "path": "work/Release2/AndroidTools/Unity/Editor/Data/PlaybackEngines/AndroidPlayer/SDK/cmdline-tools/6.0/bin/sdkmanager.bat",
+      "bytes": 2295,
+      "sha256": "14866e8b3ede1d90b633042748254bd264e0678f68b9390540e839588dbb47f4"
+    }
+  ],
+  "downloads": [
+    {
+      "path": "work/Release2/AndroidTools/android.exe",
+      "bytes": 475663216,
+      "sha256": "ea9e193a63f178d43b64f263c5b3ff9f486050cc5e7510c70029207f2f8f6d81",
+      "source": "https://download.unitychina.cn/download_unity/f16e16b78e06/TargetSupportInstaller/UnitySetup-Android-Support-for-Editor-2022.3.53f1c1.exe",
+      "catalog_md5": "0e756056ce8ad119659d28d2c924ff22"
+    },
+    {
+      "path": "work/Release2/AndroidTools/android-sdk-ndk-tools.zip",
+      "bytes": 156136858,
+      "sha256": "7e81d69c303e47a4f0e748a6352d85cd0c8fd90a5a95ae4e076b5e5f960d3c7a",
+      "source": "https://dl.google.com/android/repository/sdk-tools-windows-4333796.zip"
+    },
+    {
+      "path": "work/Release2/AndroidTools/android-sdk-platform-tools.zip",
+      "bytes": 12033552,
+      "sha256": "41f4c7512b32cbb3f8c624c20b56326abb692a6f169b03b4b63b6c5a6fdbb08c",
+      "source": "https://dl.google.com/android/repository/platform-tools_r32.0.0-windows.zip"
+    },
+    {
+      "path": "work/Release2/AndroidTools/android-sdk-build-tools.zip",
+      "bytes": 58253258,
+      "sha256": "9be665ad74ef22bf0e489b37db465074484df79b95f26d759945d5c25a47b326",
+      "source": "https://dl.google.com/android/repository/build-tools_r34-windows.zip"
+    },
+    {
+      "path": "work/Release2/AndroidTools/android-sdk-platforms-34.zip",
+      "bytes": 63180079,
+      "sha256": "5323311cc3e4ad614f0b8053c72b651726f3422448cedd39e48f00737cda8ad0",
+      "source": "https://dl.google.com/android/repository/platform-34-ext7_r02.zip"
+    },
+    {
+      "path": "work/Release2/AndroidTools/android-ndk.zip",
+      "bytes": 788638042,
+      "sha256": "36270f8b2cfdd940f410bd8ffe6ce86ffaa8e87ff1c4fd4a8be5130268357778",
+      "source": "https://dl.google.com/android/repository/android-ndk-r23b-windows.zip"
+    },
+    {
+      "path": "work/Release2/AndroidTools/android-sdk-command-line-tools.zip",
+      "bytes": 119629490,
+      "sha256": "5de99ed67cb2e30fe443baf8b282d1b0b6247d0c25c6d888a7e8657b3b35c281",
+      "source": "https://dl.google.com/android/repository/commandlinetools-win-8092744_latest.zip"
+    },
+    {
+      "path": "work/Release2/AndroidTools/android-open-jdk.zip",
+      "bytes": 120395628,
+      "sha256": "85218201fea144521d643808d167605d6d46cd4fe44ee4001991a3a4b76fdd64",
+      "source": "https://download.unitychina.cn/download_unity/open-jdk/open-jdk-win-x64/jdk11.0.14.1-1_85218201fea144521d643808d167605d6d46cd4fe44ee4001991a3a4b76fdd64.zip"
+    }
+  ]
+}

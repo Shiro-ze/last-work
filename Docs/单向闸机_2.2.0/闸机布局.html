@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>闸外服务区与单向闸机 · 杭州地铁疏散仿真</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff2f1;color:#092d34;font:15px/1.62 "Microsoft YaHei",sans-serif}main,header{max-width:1450px;margin:auto;padding:0 4vw}header{padding-top:24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px}small{font:600 11px/1.4 Arial;letter-spacing:.22em;color:#27726a}h1{margin:3px 0;font-size:clamp(22px,2.4vw,34px);letter-spacing:.035em}nav{display:flex;flex-wrap:wrap;gap:4px;background:#dfe7e5;border-radius:6px;padding:5px}button{border:0;background:none;font:inherit;cursor:pointer;color:inherit;border-radius:4px;padding:8px 16px;font-weight:600}nav button[aria-pressed=true]{background:#113b42;color:white}button:hover{background:#cee0de}main{margin-top:18px}section{display:grid;grid-template-columns:minmax(0,1fr) 245px;align-items:start;background:white;border-radius:8px;overflow:hidden;box-shadow:0 2px 16px #15312e10}figure{margin:0;background:#0f3239}figure img{width:100%;aspect-ratio:5/3;display:block;object-fit:contain}a{color:inherit}figcaption{padding:13px 20px;display:flex;gap:16px;align-items:center;color:white}#seq{color:#72dbc1;font:600 14px monospace;white-space:nowrap}aside{padding:20px 19px}aside button{display:block;width:100%;text-align:left;font-weight:500;padding:8px}aside button span{font:12px monospace;color:#518780;margin-right:14px}aside button[aria-pressed=true]{background:#daf1ec;color:#005d53;font-weight:bold}h2{font-size:16px;margin:0 0 11px 8px}#data{font-size:14px;padding:14px 8px 0;border-top:1px solid #dfe7e5;margin-top:16px;color:#335962}#gap{font-size:24px;color:#006758;font-weight:600}footer{font-size:13px;margin:18px auto;color:#456469;display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap}
+@media(max-width:950px){section{grid-template-columns:1fr}aside{padding:12px}aside button{display:inline-block;width:auto;padding:7px 9px}aside button span{margin-right:6px}#data{margin-top:10px}nav button{font-size:14px;padding:8px}h2{display:none}figcaption{padding:12px}}
+</style></head>
+<body><header><div><small>HANGZHOU · METRO　/　UNITY　2.2.0</small><h1>闸外服务区与单向闸机</h1></div><nav aria-label="选择车站"></nav></header>
+<main><section><figure><a id="full" target="_blank" rel="noopener"><img id="photo" alt="车站场景"></a><figcaption aria-live="polite"><span id="seq"></span><span id="note"></span></figcaption></figure>
+<aside><h2>查看位置</h2><div id="views"></div><div id="data"><div>客服台到闸机的净距</div><div id="gap"></div><div id="where"></div></div></aside></section>
+<footer><span>Unity 场景截图　·　使用左右方向键切换视角，点击图片查看原图</span><span>图中尺寸取自教学模型，未作现场测绘。</span></footer></main>
+<script>
+const stops=[
+['XHS','小和山站','2.94','B1 站厅。南北两端每端 6 条进站通道、7 条出站通道。'],
+['XX','西溪湿地南站','2.94','B2 站厅。南北两端每端 10 条进站通道、11 条出站通道。双岛各设一部站内直梯。'],
+['WL','西湖文化广场站','2.94','B1 站厅。南北两端每端 10 条进站通道、17 条出站通道。B2 站台换乘区保持连通。']];
+const items=[
+['service','闸外全景','从出入口一侧看向站内。先到行李检查和客服中心，再通过后方的进站闸机。'],
+['layout','北端俯视','图上方是通向地面的楼扶梯，下方是付费区。箭头指示每条闸道的允许方向。'],
+['southPlan','南端俯视','图下方为闸外安检与客服区，上方为付费区。与北端相比，箭头朝向相反。'],
+['entry','进站闸机','进站请认准 ENTRY 和绿色箭头。红叉一侧禁止通行。'],
+['gate','出站闸机','从付费区向外看，标有 EXIT 的闸道只允许出站。'],
+['south','南端进站','从南端闸外进入付费区，选择有绿色箭头的通道。'],
+['desk','客服台','双面客服台位于两侧安检机中间。台面宽 5.45 米，两侧各有 3.31 米净距。'],
+['scanner','行李检查','行李机与安检门成组，安检门对准进站通道。'],
+['rear','站内直梯','从扶梯上端可以看到直梯背面标识。绕过侧墙即可到达梯门。'],
+['outerLift','闸外直梯','地面的直梯在出口扶梯上端后方，避开出口正前方的地垫。']];
+let station=0,view=0;
+const el=id=>document.getElementById(id);
+function tabs(container,list,stationTab){
+ list.forEach((entry,n)=>{const b=document.createElement('button');
+ if(!stationTab){const span=document.createElement('span');span.textContent=String(n+1).padStart(2,'0');b.append(span)}
+ b.append(entry[1]);b.addEventListener('click',()=>{if(stationTab)station=n;else view=n;show()});container.appendChild(b)})}
+const nav=document.querySelector('nav');
+function show(){
+ const [id,title,gap,where]=stops[station], [file,angle,note]=items[view];
+ [...nav.children].forEach((b,n)=>b.setAttribute('aria-pressed',String(n===station)));
+ [...el('views').children].forEach((b,n)=>b.setAttribute('aria-pressed',String(n===view)));
+ el('photo').alt=title+' · '+angle;el('full').href=el('photo').src='画面/'+id+'_'+file+'.jpg';
+ el('seq').textContent=String(view+1).padStart(2,'0')+' / 10';el('note').textContent=note;el('gap').textContent=gap+' m';el('where').textContent=where;
+}
+tabs(nav,stops,true);tabs(el('views'),items,false);show();
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){view=(view+(e.key==='ArrowRight'?1:items.length-1))%items.length;show()}});
+</script></body></html>

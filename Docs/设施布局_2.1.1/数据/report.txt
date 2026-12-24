@@ -1,0 +1,229 @@
+2.1.1
+OK keyword search
+OK scenario fire_fixed_stairs
+RUN 0 40 ABC
+OK spawn 40
+OK Passenger_0 and configured animators 40/40
+OK await clearance
+OK incorrect response held
+OK requires staff clearance
+OK released
+OK settings pause
+OK moving with active animation 40/40
+OK zone active
+OK confirm before restart
+OK cancel restart
+OK alarm
+OK stopped escalators
+OK lift refused
+OK physical barriers
+OK guide reaches open exit
+OK pause
+OK observer
+t=30.0 arrived=14
+OK arrived 40 in 57.01
+OK export
+OK scenario fire_fixed_stairs
+RUN 1 40 ABCDE
+OK spawn 40
+OK Passenger_0 and configured animators 40/40
+OK await clearance
+OK incorrect response held
+OK requires staff clearance
+OK released
+OK moving with active animation 40/40
+OK zone active
+OK alarm
+OK stopped escalators
+OK lift refused
+OK physical barriers
+OK guide reaches open exit
+OK pause
+OK observer
+t=30.0 arrived=15
+OK arrived 40 in 55.43
+OK export
+OK scenario fire_fixed_stairs
+RUN 2 40 ABCDEFGH
+OK spawn 40
+OK Passenger_0 and configured animators 40/40
+OK three interchange platforms
+OK await clearance
+OK incorrect response held
+OK requires staff clearance
+OK released
+OK moving with active animation 40/40
+OK zone active
+OK alarm
+OK stopped escalators
+OK lift refused
+OK physical barriers
+OK guide reaches open exit
+OK pause
+OK observer
+t=30.0 arrived=0
+t=60.0 arrived=10
+t=90.1 arrived=22
+t=120.1 arrived=39
+OK arrived 40 in 121.16
+OK export
+OK scenario fire_fixed_stairs
+RUN 0 40 B
+OK spawn 40
+OK Passenger_0 and configured animators 40/40
+OK await clearance
+OK incorrect response held
+OK requires staff clearance
+OK released
+OK moving with active animation 40/40
+OK zone active
+OK alarm
+OK stopped escalators
+OK lift refused
+OK physical barriers
+OK guide reaches open exit
+OK pause
+OK walked stairs (0.00, 0.08, -7.67)
+OK closed A ignored
+OK player at B
+OK export
+OK scenario fire_fixed_stairs
+RUN 1 80 B
+OK spawn 80
+OK Passenger_0 and configured animators 80/80
+OK await clearance
+OK incorrect response held
+OK requires staff clearance
+OK released
+OK moving with active animation 80/80
+OK zone active
+OK alarm
+OK stopped escalators
+OK lift refused
+OK physical barriers
+OK pause
+OK observer
+t=30.0 arrived=6
+t=60.0 arrived=63
+OK arrived 80 in 70.62
+OK export
+OK scenario power_loss
+RUN 2 20 ABCDEFGH
+OK spawn 20
+OK Passenger_0 and configured animators 20/20
+OK await clearance
+OK incorrect response held
+OK requires staff clearance
+OK released
+OK moving with active animation 20/20
+OK alarm
+OK stopped escalators
+OK lift refused
+OK physical barriers
+OK pause
+OK observer
+t=30.0 arrived=0
+t=60.1 arrived=5
+t=90.1 arrived=11
+t=120.1 arrived=19
+OK arrived 20 in 120.57
+OK export
+OK scenario flooding
+OK flood blocks A
+RUN 0 20 BC
+OK spawn 20
+OK Passenger_0 and configured animators 20/20
+OK await clearance
+OK incorrect response held
+OK requires staff clearance
+OK released
+OK moving with active animation 20/20
+OK zone active
+OK alarm
+OK stopped escalators
+OK lift refused
+OK physical barriers
+OK pause
+OK observer
+t=30.0 arrived=3
+OK arrived 20 in 57.03
+OK export
+OK scenario violent_incident
+RUN 1 20 ABCDE
+OK spawn 20
+OK Passenger_0 and configured animators 20/20
+OK await clearance
+OK incorrect response held
+OK requires staff clearance
+OK released
+OK moving with active animation 20/20
+OK zone active
+OK alarm
+OK stopped escalators
+OK lift refused
+OK physical barriers
+OK pause
+OK observer
+t=30.0 arrived=5
+OK arrived 20 in 56.11
+OK export
+OK scenario blast_or_arson
+RUN 2 20 ABCDEFGH
+OK spawn 20
+OK Passenger_0 and configured animators 20/20
+OK await clearance
+OK incorrect response held
+OK requires staff clearance
+OK released
+OK moving with active animation 20/20
+OK zone active
+OK alarm
+OK stopped escalators
+OK lift refused
+OK physical barriers
+OK pause
+OK observer
+t=30.0 arrived=0
+t=60.0 arrived=5
+t=90.1 arrived=10
+t=120.1 arrived=19
+OK arrived 20 in 120.56
+OK export
+OK scenario suspected_chemical
+RUN 0 20 ABC
+OK spawn 20
+OK Passenger_0 and configured animators 20/20
+OK await clearance
+OK incorrect response held
+OK requires staff clearance
+OK released
+OK moving with active animation 20/20
+OK zone active
+OK alarm
+OK stopped escalators
+OK lift refused
+OK physical barriers
+OK pause
+OK observer
+t=30.0 arrived=3
+OK arrived 20 in 57.11
+OK export
+OK scenario hostage
+RUN 1 20 ABCDE
+OK spawn 20
+OK Passenger_0 and configured animators 20/20
+OK await clearance
+OK incorrect response held
+OK requires staff clearance
+OK released
+OK moving with active animation 20/20
+OK alarm
+OK stopped escalators
+OK lift refused
+OK physical barriers
+OK pause
+OK observer
+t=30.0 arrived=5
+OK arrived 20 in 56.13
+OK export
+DONE failures=0
