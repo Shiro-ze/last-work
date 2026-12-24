@@ -31,8 +31,11 @@ public class PlayerController : MonoBehaviour
     public bool InputLocked { get; set; }
     public bool CursorLocked { get; private set; }
 
+    // 窗口失焦时清除尚未消费的触屏输入。
     void OnApplicationFocus(bool focus){if(!focus){virtualMove=virtualLook=Vector2.zero;}}
+    // 移动端切到后台也可能中断触摸，清零后可避免恢复时继续移动。
     void OnApplicationPause(bool paused){if(paused){virtualMove=virtualLook=Vector2.zero;}}
+    // 初始化角色碰撞胶囊，以脚底为位置基准，并继承出生点的水平朝向。
     void Awake()
     {
         controller = GetComponent<CharacterController>();
@@ -43,18 +46,22 @@ public class PlayerController : MonoBehaviour
         yaw = transform.eulerAngles.y;
     }
 
+    EscalatorSystem escalators;
     FareGateRow[] gates;
     GameplayUI gateUI;
     float nextGateHint;
+    // 按控制方式决定初始光标状态，触屏需要保留界面操作。
     void Start()
     {
         gates=FindObjectsOfType<FareGateRow>();
+        escalators=FindObjectOfType<EscalatorSystem>();
         gateUI=FindObjectOfType<GameplayUI>();
         LockCursor(!touchMode);
         pitch = 0f;
         if (cameraPitch != null) cameraPitch.localRotation = Quaternion.identity;
     }
 
+    // 暂停或界面接管时跳过操作，键鼠模式仅在点击非界面区域时重新锁定。
     void Update()
     {
         if (InputLocked||MetroControl.Blocked||Time.timeScale==0)return;
@@ -75,8 +82,14 @@ public class PlayerController : MonoBehaviour
             if (lookWarmup <= 0f) HandleLook();
             HandleMove();
         }
+        else if(escalators&&escalators.Boarding(transform.position)){
+            // Releasing the mouse does not stop the belt under the passenger.
+            // 释放鼠标后仍要计算脚下扶梯的输送位移。
+            MoveChecked(Vector3.zero);
+        }
     }
 
+    // 玩家根节点控制水平转向，相机独立控制俯仰并限制上下视角。
     void HandleLook()
     {
         if (cameraPitch == null) return;
@@ -99,6 +112,7 @@ public class PlayerController : MonoBehaviour
         cameraPitch.localRotation = Quaternion.Euler(pitch, 0f, 0f);
     }
 
+    // 将键盘或摇杆输入转为世界位移，限制对角移动速度并叠加重力。
     void HandleMove()
     {
         float h = touchMode ? virtualMove.x : Input.GetAxisRaw("Horizontal");
@@ -114,9 +128,10 @@ public class PlayerController : MonoBehaviour
         move.y = verticalVelocity;
         MoveChecked(move * Time.deltaTime);
 
-        UpdateFootsteps(dir.sqrMagnitude > 0.01f);
+        UpdateFootsteps(dir.sqrMagnitude > 0.01f&&(!escalators||!escalators.Boarding(transform.position)));
     }
 
+    // 只在贴地步行时播放脚步声，按速度倍率调整间隔。
     void UpdateFootsteps(bool moving)
     {
         if (footstepSource == null || footstepClip == null) return;
@@ -135,9 +150,14 @@ public class PlayerController : MonoBehaviour
         }
     }
 
+    // 扶梯输送优先接管本帧位移，正常步行则逐段核对闸机与碰撞。
     public void MoveChecked(Vector3 step)
     {
+        if(escalators&&escalators.Ride(transform.position,ref step)){
+            verticalVelocity=0;controller.Move(step);return;
+        }
         // Subdivide fast movement so sliding along a cabinet cannot change lanes in one step.
+        // 将水平位移拆成不超过 0.18 米的小步，降低低帧率下跳过闸机的风险。
         int chunks=Mathf.Max(1,Mathf.CeilToInt(new Vector2(step.x,step.z).magnitude/.18f));
         for(int i=0;i<chunks;i++)
         {
@@ -145,6 +165,7 @@ public class PlayerController : MonoBehaviour
             if(gates!=null)foreach(var gate in gates)
             {
                 if(!gate||!gate.Limit(transform.position,ref delta,out bool entering))continue;
+                // 逆向提示按真实时间限频，持续顶住闸机时避免每帧刷新提示。
                 if(gateUI&&Time.unscaledTime>=nextGateHint)
                 {
                     nextGateHint=Time.unscaledTime+2;
@@ -155,6 +176,7 @@ public class PlayerController : MonoBehaviour
         }
     }
 
+    // 传送时暂时关闭控制器，恢复原启用状态后重置朝向和下落速度。
     public void Teleport(Vector3 worldPosition, float newYaw)
     {
         if (controller == null) controller = GetComponent<CharacterController>();
@@ -167,6 +189,7 @@ public class PlayerController : MonoBehaviour
         verticalVelocity = 0f;
     }
 
+    // 同步系统光标和内部锁定状态，刚锁定时留出短暂的视角缓冲。
     public void LockCursor(bool lockCursor)
     {
         if(GameSettings.Testing)lockCursor=false;
@@ -176,6 +199,7 @@ public class PlayerController : MonoBehaviour
         if (lockCursor) lookWarmup = 0.25f;
     }
 
+    // 检查指针是否位于界面上，避免点击按钮时同时转入视角控制。
     static bool IsPointerOverUI()
     {
         return EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();

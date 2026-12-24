@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.AI;
 
+// 管理单名乘客从反应等待到离站的状态，出口评分由 RoutePolicy 统一计算。
 // Each passenger selects the shortest complete route among the open exits.
 // The walkable navmesh continues across the stair flights.
 public class EvacueeAgent:MonoBehaviour
@@ -12,9 +13,11 @@ public class EvacueeAgent:MonoBehaviour
     int exit=-1;
     float delay,retry;
     public int Id{get;private set;}
+    // 保存运行时导航体和反应延迟，用初始位置作为累计路程与停滞检测的起点。
     public void Setup(CrowdManager c,Animator a,NavMeshAgent n,int id,float reaction)
     {
         crowd=c;nav=n;Id=id;delay=reaction;previous=checkpoint=transform.position;InitialSpeed=n.speed;
+        // 仅在控制器含有浮点 Speed 参数时驱动动画，导航仍可独立运行。
         // A model with a missing or incompatible controller can still evacuate.
         if(a && a.runtimeAnimatorController)
         {
@@ -28,11 +31,13 @@ public class EvacueeAgent:MonoBehaviour
         }
         Debug.LogWarning($"{name} 缺少带 Speed 浮点参数的动画控制器，继续使用导航移动。",this);
     }
+    // 模型或控制器被禁用时跳过动画写入。
     void SetSpeed(float value)
     {
         if(anim && anim.isActiveAndEnabled && anim.runtimeAnimatorController)
             anim.SetFloat(SpeedId,value);
     }
+    // Target 为 -1 表示尚未选定出口，行程和等待时间随采样一起导出。
     public int Target => exit;
     public string State {get;private set;}="waiting";
     public int Changes{get;private set;}
@@ -42,6 +47,7 @@ public class EvacueeAgent:MonoBehaviour
     Vector3 previous,checkpoint;
     float idle;
     int failed;
+    // 重新评估开放出口，只有成功提交新目的地才记录有效换口。
     void Plan()
     {
         int selected=RoutePolicy.Choose(crowd,transform.position,nav,exit,Id,out var dest,out _,true);
@@ -53,28 +59,71 @@ public class EvacueeAgent:MonoBehaviour
                 }else selected=-1;
             }
         }
+        // 路径失效后清掉旧目标，防止继续向已不可达的出口移动。
         if(selected<0){
             failed++;State="no_path";exit=-1;
             if(nav.hasPath)nav.ResetPath();
         }else failed=0;
+        // 失败次数越多重试间隔越长，编号偏移使乘客错开寻路帧。
         retry=(failed>0?Mathf.Min(15,2+failed):5)+(Id%11)*.11f;
     }
+    // 将乘梯拆成水平入口、倾斜梯段和水平出口，避免沿直线穿过平台。
+    // Unity's default straight link interpolation cuts through the lower landing.
+    // Follow the level approach, the moving flight and the level departure in order.
+    bool riding;
+    float slot;
+    Vector3 lower,upper,finish;
+    // 只接管与开放上行梯段匹配的跨网格连接，闸机连接仍交给导航代理。
+    bool Convey(){
+        if(!riding){
+            if(crowd.OpenEscalators==0||!nav.isOnOffMeshLink)return false;
+            var link=nav.currentOffMeshLinkData;
+            if(!crowd.Escalators.Flight(link.startPos,link.endPos,out lower,out upper))return false;
+            riding=true;nav.autoTraverseOffMeshLink=false;
+            finish=link.endPos;
+            // 每位乘客只预订一次登梯时刻，尚未轮到时在入口累计排队时间。
+            slot=crowd.Escalators.Reserve(link.startPos);
+            crowd.EscalatorTrips++;
+        }
+        var p=nav.transform.position;
+        State="escalator";SetSpeed(0);
+        if(Time.time<slot){Wait+=Time.deltaTime;State="queue";return true;}
+        // A Unity off-mesh link accepts only one automatic rider at a time.
+        // Release its reservation on boarding and follow the belt until disembarking.
+        // 登梯后暂时关闭代理，由分段位移接管，抵达出口后重新计算路径。
+        if(nav.enabled){nav.enabled=false;nav.transform.rotation=Quaternion.LookRotation(Vector3.forward);}
+        Vector3 target=p.z<lower.z-.001f?lower:p.z<upper.z-.001f?upper:finish;
+        float v=target==upper?crowd.Escalators.stepSpeed:InitialSpeed;
+        nav.transform.position=Vector3.MoveTowards(p,target,v*Time.deltaTime);
+        if((nav.transform.position-finish).sqrMagnitude<.0005f){
+            nav.enabled=true;nav.autoTraverseOffMeshLink=true;riding=false;
+            retry=0;
+            if(nav.isOnNavMesh)Plan();
+            checkpoint=nav.transform.position;idle=0;
+        }
+        return true;
+    }
+    // 放行和个人反应时间都满足后才更新步行、乘梯或到达状态。
     void Update()
     {
         if(!crowd.AlarmTriggered||crowd.Flow.IsFinished||Time.timeScale==0||crowd.Seconds<delay)return;
-        if(!nav.isOnNavMesh){State="off_mesh";SetSpeed(0);return;}
+        if(!riding&&!nav.isOnNavMesh){State="off_mesh";SetSpeed(0);return;}
         var p=transform.position;
         float delta=Time.deltaTime;
+        // 按实际位置变化累计路程，乘梯期间也计入移动距离。
         Travel+=Vector3.Distance(previous,p);previous=p;
+        if(Convey())return;
         float speed=nav.velocity.magnitude;
         SetSpeed(speed);
         if(exit>=0 && RoutePolicy.Arrived(p,crowd.Destinations[exit].position)){
             State="arrived"; crowd.OnEvacuated(this,exit);return;
         }
+        // 离开半米检查范围后重置停滞时间，低速等待与原地停滞分别统计。
         if((p-checkpoint).sqrMagnitude>.25f){checkpoint=p;idle=0;}else idle+=delta;
         if(speed<.12f&&exit>=0)Wait+=delta;
         State=exit<0?"planning":idle>10?"stalled":speed<.12f?"queue":"moving";
         if(failed>0)State="no_path";
+        // 等待异步寻路或过连接时暂不重算，均衡模式仅在离终点较远时主动改道。
         if(nav.pathPending||nav.isOnOffMeshLink)return;
         retry-=delta;
         if(retry<=0&&(exit<0||!nav.hasPath||nav.pathStatus!=NavMeshPathStatus.PathComplete||idle>3||

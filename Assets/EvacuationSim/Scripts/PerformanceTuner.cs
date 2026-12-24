@@ -12,12 +12,14 @@ public class PerformanceTuner : MonoBehaviour
     public int mobileTargetFps = 45;
     public bool disableShadowsOnMobile = true;
 
+    // 进入场景时按平台和用户画质选项统一设置渲染开销。
     void Awake()
     {
         bool mobile = Application.isMobilePlatform;
         Application.targetFrameRate = mobile ? mobileTargetFps : desktopTargetFps;
         QualitySettings.vSyncCount = 0;
 
+        // 移动端或低画质减少逐像素光源并限制阴影和抗锯齿开销。
         if (mobile||GameSettings.Low)
         {
             QualitySettings.pixelLightCount = 2;
@@ -27,6 +29,7 @@ public class PerformanceTuner : MonoBehaviour
         }
         else
         {
+            // 常规画质保留硬阴影和两倍抗锯齿，限制远处阴影绘制距离。
             QualitySettings.pixelLightCount = 4;
             QualitySettings.shadows = ShadowQuality.HardOnly;QualitySettings.antiAliasing=2;
             QualitySettings.shadowDistance = 30f;

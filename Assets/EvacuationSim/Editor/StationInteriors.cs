@@ -9,6 +9,7 @@ using System.Linq;
 using System.Collections.Generic;
 using Object = UnityEngine.Object;
 
+// 编辑器内饰生成器以已建场景为定位基准，单独生成可见饰面、模型和标牌。
 // Rebuild visual finishes directly from the actual level, platform and fixture transforms.
 // Existing collision bodies, off-mesh links, baked navigation and player markers stay in place.
 public static class StationInteriors
@@ -16,8 +17,8 @@ public static class StationInteriors
     const string Folder="Assets/EvacuationSim/Interiors/";
     const string Output=Folder+"Generated/";
     const string Root="StationInteriors_21";
-    const string Log="Logs/Interiors220.txt";
-    const string Pics="Docs/单向闸机_2.2.0/画面/";
+    const string Log="Logs/Interiors230.txt";
+    const string Pics="Docs/应急换层_2.3.0/画面/";
     const string Ink="19232B", Metal="8698A4", Tile="F0F0EE", Snow="FAFAF5", Gold="FFCD3B", Steel="BDCAD0", Dark="303940", Jade="52ECB5";
     static int station;
     static string code,accent,title,en;
@@ -32,11 +33,15 @@ public static class StationInteriors
     static int serial;
     static Quaternion facing=Quaternion.identity;
     static Vector3 offset;
+    // 布置坐标使用米，按水平位置、高度和纵深的顺序构造位置向量。
     static Vector3 V(float x,float y,float z){return new Vector3(x,y,z);}
+    // 按十六进制色值缓存解析结果，遇到无效颜色时抛出对应的输入值。
     static Color C(string h){
         if(!palette.TryGetValue(h,out Color c)){if(!ColorUtility.TryParseHtmlString("#"+h,out c))throw new Exception(h);palette.Add(h,c);}return c;
     }
+    // 将各站的构建进度和异常追加到同一检查日志。
     static void Note(string line){File.AppendAllText(Log,line+"\n");}
+    // 按材质标识复用资源，透明度决定使用玻璃或实体着色器。
     static Material Mat(string id,string h,int kind=0,float glow=0,float alpha=1){
         if(cache.TryGetValue(id,out var old))return old;
         string path=Output+id+".mat";
@@ -48,20 +53,26 @@ public static class StationInteriors
         var c=C(h);c.a=alpha;
         m.SetColor("_Tint",c);
         if(alpha==1){m.SetFloat("_Kind",kind);m.SetFloat("_Glow",glow);}
+        // 类型 5 使用当前站点的平面图作为贴图，其他类型由材质参数控制外观。
         if(kind==5)m.SetTexture("_MainTex",AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/EvacuationSim/Resources/Metro/Plan"+station+".png"));
         EditorUtility.SetDirty(m);cache.Add(id,m);return m;
     }
+    // 改变共享材质或隐藏渲染器时保留原有层级与碰撞体。
     static void Paint(Transform t,Material m){var r=t.GetComponent<MeshRenderer>();if(r)r.sharedMaterial=m;}
+    // 只关闭原模型的渲染器，保留其碰撞与定位信息。
     static void Hide(Transform t){foreach(var r in t.GetComponentsInChildren<MeshRenderer>(true))r.enabled=false;}
+    // 将本次生成的可见构件集中到内饰根节点，便于下次整体重建。
     static Transform Part(string name){
         var t=new GameObject(name).transform;t.SetParent(root,false);return t;
     }
+    // 为独立表面绑定网格与共享材质，避免加入额外碰撞。
     static void Surface(string name,Mesh m,Material mat,Vector3 pos,Vector3 scale,Quaternion rot){
         var t=Part(name);t.position=pos;t.localScale=scale;t.rotation=rot;
         t.gameObject.AddComponent<MeshFilter>().sharedMesh=m;
         var r=t.gameObject.AddComponent<MeshRenderer>();r.sharedMaterial=mat;
         r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;r.receiveShadows=false;
     }
+    // 把积累的规则构件合并为一个网格批次，按站点与序号复用已有资源。
     static void Finish(string name){
         if(solids.Count==0)return;
         string id=code+"_"+serial.ToString("D2")+"_"+name;
@@ -70,6 +81,7 @@ public static class StationInteriors
         bool isNew=!saved;
         if(isNew)saved=new Mesh{name=id};
         else saved.Clear(false);
+        // 合并后顶点数可能超过 16 位索引范围，使用 32 位索引并保留逐顶点配色。
         saved.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
         saved.CombineMeshes(solids.ToArray(),true,true);
         saved.SetColors(tones);
@@ -79,21 +91,26 @@ public static class StationInteriors
         Surface(name,saved,Mat("Finishes","FFFFFF",4),Vector3.zero,Vector3.one,Quaternion.identity);
         solids.Clear();tones.Clear();serial++;
     }
+    // 小型装饰使用同一立方体网格，顶点颜色的透明通道携带发光权重。
     static void Box(string h,float x,float y,float z,float w,float tall,float depth,float glow=0,float pitch=0,float yaw=0,float roll=0){
         if(w<=.0001f||tall<=.0001f||depth<=.0001f)return;
         var c=C(h).linear;c.a=glow;
         solids.Add(new CombineInstance{mesh=cube,transform=Matrix4x4.TRS(offset+facing*V(x,y,z),facing*Quaternion.Euler(pitch,yaw,roll),V(w,tall,depth))});
         Color32 cc=c;for(int j=0;j<cube.vertexCount;j++)tones.Add(cc);
     }
+    // 标牌的坐标和水平朝向随当前构件基准一起变换。
     static void Label(string s,float x,float y,float z,float yaw,float height,string h=Snow){
         text.Add(new FacilitySigns.SignDef{text=s,position=offset+facing*V(x,y,z),yaw=yaw+facing.eulerAngles.y,
             color=C(h),textWorldHeight=height,canvasWidth=1750,canvasHeight=150});
     }
+    // 切换到某个梯组的局部基准，无参数时回到世界坐标系。
     static void Origin(Transform t=null){
         offset=t?t.position:Vector3.zero;facing=t?t.rotation:Quaternion.identity;
     }
+    // 材质名称与色值按下标配对，用于导入模型的材质槽映射。
     static readonly string[] finishes={"Basalt","Enamel","Gasket","Silver","Glass","Amber","Mint","Signal","Lamp","Pewter","Display","Trim","Rubber","Blue","Ground"};
     static readonly string[] tints={"222B32","F6F4EC","101A21","B9C4CA","77B7CC","FFBD28","25E9A2","FF4B38","FFFCF0","667782","103747","327C81","344046","37B4DB","4D555A"};
+    // 保留模型的多材质槽，根据 FBX 的 HZ_ 前缀匹配项目内统一的饰面。
     static Transform Model(string key,Vector3 point,float yaw=0){
         var proto=AssetDatabase.LoadAssetAtPath<GameObject>(Folder+key+".fbx");
         if(!proto)throw new Exception(key);
@@ -103,6 +120,7 @@ public static class StationInteriors
             Material[] m=r.sharedMaterials;
             for(int i=0;i<m.Length;i++){
                 string src=m[i].name;
+                // 无法识别的材质直接报告名称，便于发现模型导出时的命名变化。
                 int k=Array.FindIndex(finishes,x=>src.StartsWith("HZ_"+x,StringComparison.Ordinal));
                 if(k<0)throw new Exception("FBX material "+src);
                 m[i]=k==4?(key=="CustomerDesk"?Mat("Glazing","83AEB6",0,0,.19f):Mat("Laminated","4686A3",0,0,.49f)):Mat("Imported"+k,tints[k],k==3||k==9?10:0,k>=5&&k<=8?1:0);
@@ -111,6 +129,7 @@ public static class StationInteriors
         }
         return ob.transform;
     }
+    // 根据图片宽高比缩放展示面，避免站内平面图被强制拉伸。
     static void MapArt(Vector3 center,int front,int scale){
         var tex=AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/EvacuationSim/Resources/Metro/Plan"+station+".png");
         float w=scale==1?1.413f:3.65f,h=scale==1?1.145f:1.67f;
@@ -118,6 +137,7 @@ public static class StationInteriors
         if(w/h>a)w=h*a;else h=w/a;
         Surface("StationPlan",Resources.GetBuiltinResource<Mesh>("Quad.fbx"),Mat("Plan_"+station,"FFFFFF",5),center,V(w,h,1),Quaternion.Euler(0,front,0));
     }
+    // 按已有结构的节点名称更新饰面，并隐藏将由精细模型替代的旧外观。
     static void Cladding(Transform[] all){
         foreach(var t in all){
             string n=t.name;
@@ -151,6 +171,7 @@ public static class StationInteriors
             if(n=="Floor"&&t.parent&&t.parent.name.StartsWith("Exit_"))Paint(t,Mat("Threshold","878F90",6));
             if(n=="GateSign"||n=="Sign"&&t.parent&&t.parent.name.StartsWith("Exit_"))Paint(t,Mat("Guidance","142626"));
             if(n=="Pillar_L"||n=="Pillar_R")Paint(t,Mat("EntrancePost","35434A",10));
+            // 用入口最高顶点判断雨棚朝向，必要时旋转半圈以适配车站两端。
             if(n=="Pavilion"){
                 Hide(t);
                 var t2=Model("GlassEntrance",t.position);
@@ -166,6 +187,7 @@ public static class StationInteriors
         Finish("Columns");
     }
 
+    // 读取实际梯组的位置和朝向，让栏板、扶手与踏步边线随梯组转动。
     static void Flights(Transform bank){
         Origin(bank);
         Vector3 low=bank.Find("StairBottomLanding").localPosition,high=bank.Find("StairTopLanding").localPosition;
@@ -180,6 +202,7 @@ public static class StationInteriors
         }
         foreach(float sign in new[]{-1f,1f}){
             float ax=sign*3.45f;
+            // 连续底板承托可动梯级，两侧沿坡面布置玻璃裙板和扶手。
             // Treads have a continuous backing, glass skirts and a rubber handrail.
             Box(Dark,ax,y-.20f,z,1.18f,.29f,len,0,slope);
             Box(Metal,ax,y0+.067f,z0-.46f,1.15f,.025f,.89f);
@@ -203,6 +226,7 @@ public static class StationInteriors
                     }
                 }
             }
+            // 在固定楼梯与扶梯的间隙布置中间扶手和设备封板。
             // Central stair rail and the enclosed machinery chase between stair and escalator.
             float rx=1.36f*sign;
             Box(Steel,rx,y+1.03f,z,.068f,.068f,len+.32f,0,slope);
@@ -235,6 +259,7 @@ public static class StationInteriors
             Label(sign<0?"→   STAIRS":"STAIRS   ←",px,y0+1.332f,z0-.03f,0,.069f,Ink);
         }
         Box("455158",0,y0+1.06f,z1+.025f,8.32f,2.12f,.109f);
+        // 梯底吊牌朝向进入通道的一侧，位置跟随当前梯组基准。
         // The sign on the underside faces the approaching passengers.
         if(bank.name.StartsWith("StairBank")){
             Box(Ink,0,y0+2.885f,z0-.91f,3.125f,.505f,.114f);
@@ -242,9 +267,11 @@ public static class StationInteriors
             for(int d=-1;d<=1;d+=2)Box(Metal,1.15f*d,y0+3.32f,z0-.91f,.035f,.395f,.04f);
             Label("↑    站厅     /     出口    EXIT",0,y0+2.884f,z0-.978f,0,.186f,Jade);
         }
+        // 恢复世界坐标，防止后续楼层继承当前楼梯的朝向。
         Origin();
     }
 
+    // 从上一层实际楼板切片推算吊顶覆盖范围，避免封住上下层的楼梯洞口。
     static void Ceiling(Transform[] all,MiniMapLevel level,int floor,bool platform){
         float y=level.y;
         float deck=map.levels[floor-1].y;
@@ -261,6 +288,7 @@ public static class StationInteriors
             if(x1-x0<.05f||z1-z0<.05f)continue;
             float w=x1-x0,x=(x0+x1)*.5f,z=(z0+z1)*.5f;
             Box(deep?"1F252A":"798489",x,baseY+.066f,z,w,.08f,z1-z0);
+            // 在单块有效区域内布置格栅，灯条按统一间距排列并在边界处截短。
             for(int j=Mathf.CeilToInt((z0+.055f)/.236f);j*.236f<z1-.053f;j++)
                 Box(panel,x,baseY-.017f,j*.236f,w,.109f,.109f,.34f);
             for(float k=Mathf.Ceil((z0+.19f)/6)*6;k<z1-.20f;k+=6){
@@ -279,6 +307,7 @@ public static class StationInteriors
         Finish("Baffles_L"+(floor+1));
     }
 
+    // 以站台中心和半宽为基准，对称布置两侧门框、安全标线和乘车标识。
     static void Platform(float cx,float span,float y,int level){
         bool deep=station==2&&level>=3;
         float cap=deep?3.18f:3.62f;
@@ -294,6 +323,7 @@ public static class StationInteriors
             Box("FFFFFF",edge-s*.187f,y+cap-.069f,0,.067f,.068f,91.64f,1);
             Box(Ink,edge-s*.072f,y+.132f,0,.137f,.246f,91.62f);
             Box("FAD044",edge-s*.272f,y+.012f,0,.079f,.017f,91.51f,.5f);
+            // 每个门位按重复间隔布置细部，并在指定位置添加候车引导。
             for(int j=-11;j<=11;j++){
                 float z=j*4;
                 Box(Ink,edge-s*.076f,y+1.298f,z,.079f,2.386f,.055f);
@@ -317,6 +347,7 @@ public static class StationInteriors
                     Box("FEC531",edge-s*.244f,y+2.53f,z,.022f,.025f,.201f,1);
                 }
             }
+            // 将乘车方向牌和屏幕放在梯段竖向投影之外，保留通行净高。
             // Screens and directional boards are outside the vertical footprint of all flights.
             foreach(float z in new[]{-29.36f,32.9f}){
                 float dx=cx+s*(span-1.533f),cy=y+(deep?2.658f:2.76f);
@@ -342,10 +373,12 @@ public static class StationInteriors
         }
         Finish("Platform_L"+(level+1));
     }
+    // 根据每层直梯入口位置布置层门、呼叫面板和触觉提示带。
     // Stainless landing doors, tactile threshold and a flush call panel, facing the rear concourse.
     static void Landing(Transform t){
         var p=t.position;
         float x=p.x,y=p.y-2.84f,z=p.z-.946f;
+        // 从实际高度和车站编号推算门楣楼层名，同样的标高可对应不同地下层号。
         string id=y>4?"1F":y>-.5f?(station==1?"B2":"B1"):y>-6?(station==1?"B3":"B2"):y>-11?"B3":"B5";
         Paint(t,Mat("LiftHeader","182632"));
         Box(accent,x,y+3.135f,z+.948f,3.6f,.048f,.11f,.48f);
@@ -386,6 +419,7 @@ public static class StationInteriors
         for(int i=-8;i<=8;i++)for(int j=-1;j<=1;j++)
             Box("9EA8AA",x+i*.114f,y+.04f,z+1.751f+j*.117f,.068f,.017f,.068f);
         if(y>4)y-=.045f;
+        // 在背面补设识别信息，便于从扶梯上端辨认直梯位置。
         // Rear identification is visible immediately on reaching the top landing.
         Box(Ink,x,y+2.84f,z-1.27f,3.41f,.54f,.051f);
         Label("电梯入口在背面     LIFT",x,y+2.84f,z-1.31f,0,.182f);
@@ -395,6 +429,7 @@ public static class StationInteriors
         }
     }
 
+    // 站厅墙面按半宽定位，室内设施则读取现有场景的实际位置。
     static void Hall(float width,Transform[] all){
         for(int s=-1;s<=1;s+=2){
             float wall=(width-.20f)*s;
@@ -415,6 +450,7 @@ public static class StationInteriors
                 }
             }
         }
+        // 逐项替换设施外观，保留原有物体作为通行检查和交互基准。
         foreach(var t in all){
             var p=t.position;
             switch(t.name){
@@ -462,15 +498,17 @@ public static class StationInteriors
         Finish("Concourse");
     }
 
-    static void GateSignals(FareGateRow row){
+    // 为每条通道生成双面指示，平时沿指定方向，放行后统一朝向站外。
+    static void GateSignals(FareGateRow row,bool released){
         float z=row.transform.position.z;
         const string go="36F0AE",stop="FF5249";
         for(int i=-row.halfCount;i<=row.halfCount;i++){
-            float x=row.Center(i).x,d=row.Direction(i);
+            float x=row.Center(i).x,d=released?row.Side:row.Direction(i);
             foreach(int side in new[]{-1,1}){
                 // One unambiguous indication per lane on the suspended rail.
                 float face=z+side*.137f;
                 Box("112329",x,2.46f,z,1.89f,.438f,.24f);
+                // 观察面与通行方向相对时显示绿色箭头，另一面显示红色叉号。
                 if(side*d<0){
                     Box(go,x,2.45f,face,.042f,.232f,.024f,1);
                     foreach(int t in new[]{-1,1})
@@ -487,17 +525,19 @@ public static class StationInteriors
                     Box(Snow,x+t*.099f,.028f,q+.117f*d,.331f,.009f,.085f,.71f,0,t*d*45f);
             }
         }
+        // 将连续的同类通道合并成一组吊牌，宽度随通道数变化。
         int start=-row.halfCount;
         while(start<=row.halfCount){
             int last=start;
             while(last<row.halfCount&&FareGateRow.Entry(last+1)==FareGateRow.Entry(start))last++;
             float x=(start+last)*FareGateRow.Pitch*.5f;
             float w=(last-start+1)*FareGateRow.Pitch-.024f;
-            float d=row.Direction(start);
+            float d=released?row.Side:row.Direction(start);
             Box("202B34",x,2.983f,z,w,.61f,.23f);
             foreach(int side in new[]{-1,1}){
                 bool allowed=side*d<0;
                 string caption=allowed?(FareGateRow.Entry(start)?"进站   ENTRY":"出站   EXIT"):(w<2?"禁行":"禁止通行    NO ENTRY");
+                if(released)caption=allowed?(w<2?"疏散":"疏散出口    EXIT"):(w<2?"勿入":"请勿进站    NO ENTRY");
                 Box(allowed?go:stop,x,3.317f,z+side*.01f,w,.055f,.233f,.87f);
                 Label(caption,x,2.994f,z+side*.142f,side<0?0:180,w<2?.185f:.229f,allowed?Snow:"FF9182");
                 Box(Metal,x+side*w*.38f,3.75f,z,.044f,.846f,.044f);
@@ -505,6 +545,7 @@ public static class StationInteriors
             start=last+1;
         }
     }
+    // 用现有机柜碰撞范围校准读卡机尺寸，同时补齐两端玻璃隔断的框架。
     static void Gates(Transform[] all){
         int count=0;
         foreach(var t in all){
@@ -521,6 +562,7 @@ public static class StationInteriors
             var item=Model("FareReader",V(p.x,0,p.z));
             var size=StationProtection.Extents(item).size;
             item.localScale=Vector3.Scale(item.localScale,V((bounds.size.x-.006f)/size.x,1,(bounds.size.z-.017f)/size.z));
+            // 覆盖模型自带的双面绿色图案，避免与动态方向指示冲突。
             // Replace the stock two-sided green chevrons with a neutral reader panel.
             foreach(int side in new[]{-1,1}){
                 float face=p.z+side*.585f;
@@ -529,11 +571,24 @@ public static class StationInteriors
             }
             count++;
         }
-        foreach(var row in Object.FindObjectsOfType<FareGateRow>())GateSignals(row);
+        Finish("GateCabinets");
+        var rows=Object.FindObjectsOfType<FareGateRow>();
+        // 普通通行与疏散放行各生成一套节点，文字随各自的灯牌一起切换。
+        foreach(bool released in new[]{false,true}){
+            int first=text.Count;
+            string id=released?"ReleasedGateSignals":"NormalGateSignals";
+            foreach(var row in rows)GateSignals(row,released);
+            Finish(id);
+            var panel=root.Find(id).gameObject;
+            panel.AddComponent<FacilitySigns>().signs=text.Skip(first).ToArray();
+            text.RemoveRange(first,text.Count-first);
+            panel.SetActive(!released);
+        }
         if(count==0)throw new Exception("Missing gate cabinet footprints");
         Note(code+" cabinets "+count);
     }
 
+    // 将接触阴影的覆盖范围和深浅写入四边形顶点颜色，供 Contact 着色器读取。
     static void Shade(float x,float y,float z,float w,float d,float f=.47f,float strength=.5f){
         var quad=Resources.GetBuiltinResource<Mesh>("Quad.fbx");
         solids.Add(new CombineInstance{mesh=quad,transform=Matrix4x4.TRS(V(x,y+.005f,z),Quaternion.Euler(90,0,0),V(w+2*f,d+2*f,1))});
@@ -541,6 +596,7 @@ public static class StationInteriors
         for(int k=0;k<quad.vertexCount;k++)tones.Add(val);
     }
 
+    // 依据设备底部位置放置柔边暗部，增强设施与地面的接触感。
     static void GroundContact(Transform[] all){
         foreach(var t in all){
             var p=t.position;
@@ -566,10 +622,12 @@ public static class StationInteriors
         var mat=Mat("NearShadow","FFFFFF");mat.shader=Shader.Find("Hangzhou/Contact");EditorUtility.SetDirty(mat);
         root.Find("ContactShading").GetComponent<MeshRenderer>().sharedMaterial=mat;
     }
+    // 在触觉引导线需要停步或转向的位置铺设点状提示块。
     static void TactileStop(float x,float z){
         Box("656A68",x,.02f,z,.63f,.019f,.63f);
         for(int i=-2;i<=2;i++)for(int j=-2;j<=2;j++)Box("A3A69F",x+.117f*i,.034f,z+.117f*j,.07f,.011f,.07f);
     }
+    // 沿闸外安检与问询区域铺设引导带，并为地面出入口补充铺装细节。
     static void Passage(Transform[] all){
         // On the unpaid side, guide customers towards an inbound lane at each end.
         foreach(var desk in all.Where(q=>q.name=="ServiceCenter")){
@@ -601,6 +659,7 @@ public static class StationInteriors
         Finish("TactilePath");
     }
 
+    // 重建单站内饰前清除旧装饰，保留原场景中的功能节点。
     static void UpdateStation(){
         code=new[]{"XHS","XX","WL"}[station];title=GameSettings.Stops[station];
         accent=new[]{"E7A930","C27939","CA292B"}[station];
@@ -608,12 +667,14 @@ public static class StationInteriors
         var main=GameObject.Find("Station").transform;
         var all=main.GetComponentsInChildren<Transform>(true);
         map=Object.FindObjectOfType<MiniMapUI>();
+        // 保存更新前的碰撞体边界，完成后逐个比较位置与尺寸。
         var col=main.GetComponentsInChildren<Collider>(true).Where(t=>t.enabled&&t.gameObject.activeInHierarchy).ToDictionary(t=>t,t=>t.bounds);
         root=new GameObject(Root).transform;
         serial=0;text.Clear();solids.Clear();tones.Clear();Origin();
         Cladding(all);
         foreach(var t in all.Where(t=>t.name.StartsWith("ExitShaft_")||t.name.StartsWith("StairBank_")))Flights(t);
         Finish("StairsAndEscalators");
+        // 按楼层构建吊顶和站台，双岛站分别以左右站台中心定位。
         for(int k=1;k<map.levels.Length;k++){
             var level=map.levels[k];bool platform=level.name.Contains("站台");
             Ceiling(all,level,k,platform);
@@ -624,9 +685,11 @@ public static class StationInteriors
         }
         Hall(map.levels[1].halfX,all);Gates(all);Passage(all);GroundContact(all);
         root.gameObject.AddComponent<FacilitySigns>().signs=text.ToArray();
+        // 装饰组不得增加实体碰撞，刷新物理变换后再核对原碰撞边界。
         if(root.GetComponentsInChildren<Collider>(true).Length!=0)throw new Exception("Unexpected solid in decorative group");
         Physics.SyncTransforms();
         foreach(var item in col)if(item.Value!=item.Key.bounds)throw new Exception("Collider shifted "+item.Key.name);
+        // 核对关键设施是否生成，并检查地面入口数量与地图出口数一致。
         foreach(string n in new[]{"SecurityTunnel","GlassEntrance","CustomerDesk","Wayfinder","FareReader"}){
             var items=root.GetComponentsInChildren<Transform>().Where(a=>a.name==n).ToArray();
             if(items.Length==0||n=="GlassEntrance"&&items.Length!=map.exits.Length)throw new Exception("Model count "+n+" "+items.Length);
@@ -640,6 +703,7 @@ public static class StationInteriors
         RenderSettings.fogStartDistance=32;RenderSettings.fogEndDistance=124;
         RenderSettings.fogColor=new Color(.79f,.84f,.86f);
     }
+    // 用指定视点、注视点和视场角生成用于目视复核的站内截图。
     static void Shot(Camera c,string name,Vector3 eye,Vector3 point,float fov=63f){
         c.fieldOfView=fov;c.transform.position=eye;c.transform.LookAt(point);
         const int width=1440,height=864;
@@ -653,6 +717,7 @@ public static class StationInteriors
         Object.DestroyImmediate(t);
         c.targetTexture=null; RenderTexture.active=saved;RenderTexture.ReleaseTemporary(rt);
     }
+    // 先实例化标牌，再按站点尺寸选择安检、闸机、直梯和站台的检查机位。
     static void Views(){
         foreach(var s in Object.FindObjectsOfType<FacilitySigns>().Where(x=>x.enabled))s.PlaceSigns();
         var cam=Camera.main;
@@ -673,6 +738,7 @@ public static class StationInteriors
         Shot(cam,"rear",back+V(6.12f,2.12f,-6.04f),back+V(0,1.36f,-2.76f),70);
         var street=GameObject.Find("ElevatorStop_0_Elevator_Out").transform.position;
         Shot(cam,"outerLift",street+V(.16f,1.72f,4.58f),street+V(2.06f,1.6f,-2.4f),74);
+        // 顶视检查时使用正交投影和裁剪面绕开吊顶遮挡。
         // Orthographic sections cut the ceiling just above the fascia.
         bool fog=RenderSettings.fog;RenderSettings.fog=false;
         cam.orthographic=true;cam.orthographicSize=station==1?11.3f:8.65f;
@@ -697,10 +763,12 @@ public static class StationInteriors
         Shot(cam,"street",V(e.x+(e.x<0?6.55f:-6.55f),6.57f,e.z+sign*6.18f),V(e.x,6.86f,e.z-sign*3.15f),69);
         Shot(cam,"exit",V(e.x,1.63f,e.z-sign*16.12f),V(e.x,2.95f,e.z-sign*8.2f),69);
     }
+    // 重建和发布都会切换场景，先检查播放状态与未保存的更改。
     static void Check(){
         if(EditorApplication.isPlayingOrWillChangePlaymode||Enumerable.Range(0,SceneManager.sceneCount).Any(k=>SceneManager.GetSceneAt(k).isDirty))
             throw new Exception("Finish Play Mode and save manually edited scenes before rebuilding.");
     }
+    // 两个编辑器菜单入口共用先重建车站布局、再更新内饰的流程。
     [MenuItem("Tools/Evacuation/Build All Station Scenes")]
     [MenuItem("Tools/Evacuation/Rebuild Service Layout")]
     public static void RebuildLayout(){
@@ -712,10 +780,11 @@ public static class StationInteriors
         finally{EditorSceneManager.RestoreSceneManagerSetup(setup);}
         Apply();
     }
+    // 三站依次更新、保存并重开验证，结束时恢复原来的场景组合。
     [MenuItem("Tools/Evacuation/Apply Station Interiors")]
     public static void Apply(){
         Check();Directory.CreateDirectory(Pics);Directory.CreateDirectory("Logs");
-        File.WriteAllText(Log,"Station interior update 2.2.0\n");
+        File.WriteAllText(Log,"Station interior update 2.3.0\n");
         var setup=EditorSceneManager.GetSceneManagerSetup();
         try{
             if(!AssetDatabase.IsValidFolder(Output.TrimEnd('/')))AssetDatabase.CreateFolder(Folder.TrimEnd('/'),"Generated");
@@ -727,6 +796,7 @@ public static class StationInteriors
                 UpdateStation();AssetDatabase.SaveAssets();
                 EditorSceneManager.MarkSceneDirty(sc);
                 if(!EditorSceneManager.SaveScene(sc))throw new Exception("Save failed "+sc.name);
+                // 从磁盘重新载入后再截图和检查，确保复核的是已保存的布局。
                 sc=EditorSceneManager.OpenScene(sc.path);
                 map=Object.FindObjectOfType<MiniMapUI>();
                 Views();Note("Pictures "+sc.name);
@@ -735,11 +805,12 @@ public static class StationInteriors
             EditorSceneManager.RestoreSceneManagerSetup(setup);
             BuildCheck.Verify();
             Note("Verified 640 routes");
-            PlayerSettings.bundleVersion="2.2.0";AssetDatabase.SaveAssets();
+            PlayerSettings.bundleVersion="2.3.0";AssetDatabase.SaveAssets();
             Note("Complete");
         }catch(Exception e){Note(e.ToString());throw;}
         finally{EditorSceneManager.RestoreSceneManagerSetup(setup);}
     }
+    // 发布前检查路径验证记录，随后刷新封面并调用 Windows 构建入口。
     [MenuItem("Tools/Evacuation/Publish Station Interiors")]
     public static void Publish(){
         Check();
@@ -747,6 +818,7 @@ public static class StationInteriors
         RefreshCovers();
         MetroRelease.Build();
     }
+    // 把各站平台图和选定的设施截图同步到菜单、图册使用的资源目录。
     public static void RefreshCovers(){
         string dir="Assets/EvacuationSim/Resources/Metro/";
         for(int k=0;k<3;k++)File.Copy(Pics+new[]{"XHS","XX","WL"}[k]+"_platform.jpg",dir+"Cover"+k+".jpg",true);

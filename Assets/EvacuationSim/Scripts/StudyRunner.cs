@@ -5,6 +5,7 @@ using System.Linq;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
+// 独立运行版的批量实验入口，通过命令行指定实验组合并隔离输出目录。
 // Runs only with an explicit player argument. Participant settings and data stay separate.
 public class StudyRunner : MonoBehaviour
 {
@@ -12,13 +13,14 @@ public class StudyRunner : MonoBehaviour
     int problems;
     float rate;
     readonly List<int[]> jobs=new List<int[]>();
+    // 在首个场景加载前检查参数，只有匹配支持的模式才创建跨场景执行器。
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void Install(){
         if(Application.isEditor)return;
         var args=System.Environment.GetCommandLineArgs();
         int i=System.Array.IndexOf(args,"-metroStudy");if(i<0||i+1>=args.Length)return;
         string m=args[i+1];
-        if(!new[]{"matrix","paired","diagnosis","walk","quick","boundary"}.Contains(m))return;
+        if(!new[]{"matrix","paired","diagnosis","walk","quick","boundary","up"}.Contains(m))return;
         GameSettings.SetTesting(true);Application.runInBackground=true;
         var go=new GameObject("Study");DontDestroyOnLoad(go);
         var r=go.AddComponent<StudyRunner>();r.mode=m;
@@ -27,11 +29,15 @@ public class StudyRunner : MonoBehaviour
         Directory.CreateDirectory(r.dir);
         r.rate=m=="walk"||m=="paired"||m=="diagnosis"?1:3;
     }
+    // 每次追加进度，便于从报告中定位未通过的轮次。
     void Report(string msg){File.AppendAllText(Path.Combine(dir,"study.txt"),msg+"\n");}
+    // 每项任务按固定顺序保存车站、灾情、人数、出口、种子、策略和分布参数。
     void Queue(int station,int scenario,int count,int exit,int seed=42,int policy=0,int spread=0){
         jobs.Add(new[]{station,scenario,count,exit,seed,policy,spread});
     }
+    // 按模式展开实验组合，配对实验用相同种子比较不同出口配置。
     void Plan(){
+        if(mode=="up")for(int i=0;i<3;i++)for(int j=0;j<2;j++)Queue(i,0,j==0?40:80,j==0?-1:1,42,j,j);
         if(mode=="matrix")for(int i=0;i<3;i++)for(int j=0;j<7;j++)Queue(i,j,20,-1,42,j%2,j%2);
         if(mode=="paired")for(int i=0;i<10;i++)for(int j=0;j<2;j++)Queue(1,0,80,(i+j)%2==0?-1:1,42+i);
         if(mode=="diagnosis")for(int z=0;z<2;z++)for(int p=0;p<2;p++)for(int s=0;s<2;s++)Queue(2,0,40,-1,42,p,s+2*z);
@@ -39,18 +45,21 @@ public class StudyRunner : MonoBehaviour
         if(mode=="quick"){Queue(0,0,40,-1);Queue(1,2,80,1);Queue(2,5,80,-1,42,1,1);}
         if(mode=="boundary"){Queue(0,0,10,1);Queue(1,1,80,-1,999,1,1);Queue(2,2,80,1,1,1,1);}
     }
+    // 按队列逐场加载，每轮先重置配置，再写入本轮变量。
     IEnumerator Start(){
         Plan();yield return null;Report(mode+" v"+Application.version+" x"+rate+" "+jobs.Count);
         foreach(int[] j in jobs){
             GameSettings.Preset(-1);
             GameSettings.StationIndex=j[0];GameSettings.Scenario=j[1];GameSettings.Count=j[2];GameSettings.Exit=j[3];
             GameSettings.Seed=j[4];GameSettings.Balanced=j[5]>0;GameSettings.Spread=j[6]%2==1;GameSettings.Baseline=j[6]>=2;
+            GameSettings.AllowUp=mode=="up";
             GameSettings.Manual=true;GameSettings.Observer=mode!="walk";GameSettings.Trace=true;
             if(mode=="boundary"&&j[0]==1){GameSettings.Toggle(0);GameSettings.Toggle(2);GameSettings.Toggle(4);}
             Report("RUN "+string.Join(" ",j)+" "+GameSettings.OpenExits);
             yield return SceneManager.LoadSceneAsync(GameSettings.SceneName);
             yield return null;yield return null;
             var f=FindObjectOfType<GameFlowManager>();var c=f.crowd;
+            // 通过正式问答接口确认放行，使实验与手动操作共用计时起点。
             c.Trigger();var quiz=c.GetComponent<IncidentExercise>();quiz.Respond(quiz.CorrectFirst);quiz.Release();
             Time.timeScale=rate;
             if(mode!="walk"){Application.targetFrameRate=-1;QualitySettings.vSyncCount=0;Time.captureDeltaTime=1f/60;}
@@ -61,14 +70,22 @@ public class StudyRunner : MonoBehaviour
                 while(!f.IsFinished&&c.Seconds<RoutePolicy.Limit+1)yield return null;
             }
             if(!f.IsFinished)f.EndObservation();
+            // 同时检查生成数量、日志落盘、到达条件和实际出口是否合法。
             bool pass=c.TotalCrowd==GameSettings.Count&&ExperimentLog.Written&&
                 (mode=="walk"?f.UsedExit>=0:c.RemainingCrowd==0)&&c.ArrivalExits.All(GameSettings.IsOpen);
+            // 上行组还需验证有可用扶梯且确有乘客登梯。
+            if(mode=="up"){
+                Report("open="+c.OpenEscalators+" boardings="+c.EscalatorTrips);
+                if(c.OpenEscalators==0||c.EscalatorTrips==0)pass=false;
+                foreach(var a in c.ActiveAgents.Take(4))Report(a.State+" "+a.transform.position);
+            }
             if(!pass)problems++;
             Report((pass?"OK ":"FAIL ")+ExperimentLog.LastStem+" "+ExperimentLog.Reason+" "+c.EvacuatedCrowd+"/"+c.TotalCrowd+" "+c.Seconds);
             yield return null;
         }
         Report("DONE failures="+problems);Application.Quit(problems);
     }
+    // 行走测试使用玩家控制器沿蓝线前进，检查导航提示与实际碰撞是否相容。
     // Follow the moving blue guide with the same CharacterController as a user.
     IEnumerator Walk(GameFlowManager f){
         var player=f.player;player.touchMode=true;var last=player.transform.position;
@@ -79,11 +96,13 @@ public class StudyRunner : MonoBehaviour
             if((last-p).sqrMagnitude>.12f){last=p;stagnant=0;}else stagnant+=Time.deltaTime;
             if(stagnant>7){Report("BLOCKED "+p);break;}
             Vector3 look=Vector3.zero;
+            // 从最近的路线顶点向前找一个足够远的点，避免在当前点原地转向。
             int nearest=0;float d=999;
             for(int k=0;k<route.positionCount;k++){var delta=route.GetPosition(k)-p;if(delta.sqrMagnitude<d){d=delta.sqrMagnitude;nearest=k;}}
             for(int k=nearest;k<route.positionCount;k++){
                 look=route.GetPosition(k)-p;look.y=0;if(look.magnitude>.63f)break;
             }
+            // 世界方向换算成玩家局部摇杆输入，短暂停滞时加入横向摆动尝试绕开。
             var dir=player.transform.InverseTransformDirection(look.normalized);
             player.virtualMove=new Vector2(dir.x,dir.z)*.55f;
             if(stagnant>1)player.virtualMove+=new Vector2(Mathf.Sin(stagnant*4),0)*.45f;

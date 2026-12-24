@@ -11,11 +11,14 @@ public class GameplayUI : MonoBehaviour
     Canvas canvas;
     Text stationText;
     Text help;
+    // 紧凑模式整组隐藏车站信息，给观察视图留出空间。
     public void Compact(bool hide){if(stationText)stationText.transform.parent.gameObject.SetActive(!hide);}
+    // 随第一人称与俯视模式切换操作提示。
     public void ViewHint(bool overview){
         if(!help)return;
         help.text=overview?"滚轮缩放    右键平移    H 热图    I 信息    V 返回":"WASD 移动    Tab 设置    空格 暂停    M 地图    R 重来    Esc 释放鼠标";
     }
+    // 进入险情后撤下漫游时的交互提示，避免继续引导使用直梯。
     public void FireMode(){
         ClearPrompt();
         ViewHint(MetroControl.IsWatching);
@@ -40,11 +43,13 @@ public class GameplayUI : MonoBehaviour
 
     public bool IsFinishedShown { get; private set; }
 
+    // 在其他组件首次设置站名和楼层前创建显示控件。
     void Awake()
     {
         Build();
     }
 
+    // 分别创建常驻状态、临时消息和过渡遮罩，便于各自控制显示时机。
     void Build()
     {
         canvas = UIUtility.CreateCanvas("GameHUD", 20);
@@ -103,6 +108,7 @@ public class GameplayUI : MonoBehaviour
         BuildFinishPanel();
     }
 
+    // 预先创建结算界面，结束时再根据本轮结果填充文字与图表。
     void BuildFinishPanel()
     {
         var result=UIUtility.CreateCanvas("Result",90);
@@ -136,6 +142,7 @@ public class GameplayUI : MonoBehaviour
         finishPanel.SetActive(false);
     }
 
+    // 站名由场景流程传入，可包含本轮灾情名称。
     public void SetStation(string name)
     {
         stationText.text = name;
@@ -144,6 +151,7 @@ public class GameplayUI : MonoBehaviour
     /// <summary>各层显示名（由场景构建器写入；为空时退回旧版两层文案）。</summary>
     public string[] floorLabels = new string[0];
 
+    // 按楼层号显示车站特有的名称，兼容缺少楼层表的早期场景。
     public void SetFloor(int level)
     {
         if (floorLabels != null && level >= 1 && level <= floorLabels.Length && !string.IsNullOrEmpty(floorLabels[level - 1]))
@@ -154,11 +162,13 @@ public class GameplayUI : MonoBehaviour
         floorText.text = level == 2 ? "当前楼层：地下二层（乘车层）" : "当前楼层：地下一层（检票层）";
     }
 
+    // 目标栏由当前楼层和放行状态共同决定。
     public void SetObjective(string text)
     {
         objectiveText.text = "目标：" + text;
     }
 
+    // 显示流程管理器传入的秒数，界面本身不累积时间。
     public void SetTime(float seconds)
     {
         timeText.text = "疏散用时：" + seconds.ToString("0.0") + " 秒";
@@ -171,23 +181,27 @@ public class GameplayUI : MonoBehaviour
         crowdText.text = "站内乘客：剩余 " + remaining + " 人 · 已疏散 " + evacuated + " / " + total + " 人";
     }
 
+    // 在玩家可操作设施附近显示上下文提示。
     public void SetPrompt(string text)
     {
         promptText.text = text;
         promptText.gameObject.SetActive(!string.IsNullOrEmpty(text));
     }
 
+    // 退出交互范围或切换阶段时撤下旧提示。
     public void ClearPrompt()
     {
         promptText.gameObject.SetActive(false);
     }
 
+    // 新警告替换旧计时协程，避免旧协程提前隐藏新内容。
     public void FlashWarning(string message, float duration)
     {
         if (warningRoutine != null) StopCoroutine(warningRoutine);
         warningRoutine = StartCoroutine(WarningRoutine(message, duration));
     }
 
+    // 警告持续时长按模拟时间计算，暂停期间保留当前消息。
     IEnumerator WarningRoutine(string message, float duration)
     {
         warningText.text = message;
@@ -197,6 +211,7 @@ public class GameplayUI : MonoBehaviour
         warningRoutine = null;
     }
 
+    // 从当前透明度向目标过渡，供电梯换层等场景使用。
     public void FadeTo(float alpha, float duration)
     {
         if (fadeRoutine != null) StopCoroutine(fadeRoutine);
@@ -210,6 +225,7 @@ public class GameplayUI : MonoBehaviour
         grayRoutine = StartCoroutine(GrayRoutine(maxAlpha, duration));
     }
 
+    // 灰屏反馈独立控制，结束时将透明度复位。
     IEnumerator GrayRoutine(float maxAlpha, float duration)
     {
         Color c = grayOverlay.color;
@@ -233,6 +249,7 @@ public class GameplayUI : MonoBehaviour
         grayRoutine = null;
     }
 
+    // 逐帧插值遮罩透明度，结束时写入目标值，消除最后一帧的误差。
     IEnumerator FadeRoutine(float targetAlpha, float duration)
     {
         Color c = fadeImage.color;
@@ -250,6 +267,7 @@ public class GameplayUI : MonoBehaviour
         fadeRoutine = null;
     }
 
+    // 直接设置遮罩前先停止未完成的渐变，防止后续帧覆盖设置。
     public void SetFadeAlpha(float alpha)
     {
         if (fadeRoutine != null) StopCoroutine(fadeRoutine);
@@ -259,6 +277,7 @@ public class GameplayUI : MonoBehaviour
         fadeImage.color = c;
     }
 
+    // 结算按观察结束或玩家出站区分标题、用时与人群完成情况。
     public void ShowFinish(float seconds, string crowdInfo = null, string statsInfo = null,bool observation=false,int used=-1,bool all=false)
     {
         IsFinishedShown = true;
@@ -270,6 +289,7 @@ public class GameplayUI : MonoBehaviour
             finishCrowd.text = string.IsNullOrEmpty(crowdInfo) ? "" : crowdInfo;
         }
         var f=FindObjectOfType<GameFlowManager>();
+        // 终止原因可以覆盖常规标题，避免把异常中止显示为正常完成。
         if(f&&f.crowd&&f.Stats){
             if(ExperimentLog.Reason=="timeout")finishTitle.text="达到观察上限";
             if(ExperimentLog.Reason=="invalid_spawn")finishTitle.text="生成数量不足";
@@ -281,6 +301,7 @@ public class GameplayUI : MonoBehaviour
         }
     }
 
+    // 使用当前场景名重开，保留所选车站。
     void RestartScene()
     {
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);

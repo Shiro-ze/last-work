@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>答题与通行 · 杭州地铁应急演练</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c1d29;color:#f3f9fa;font:16px/1.55 "Microsoft YaHei",sans-serif}
+main{max-width:1460px;margin:0 auto;padding:2.3vw 3vw}
+header,footer,.tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+small{color:#88dec9;letter-spacing:.08em}h1{font-size:clamp(21px,2.2vw,34px);font-weight:600;letter-spacing:.02em;margin:5px 0 17px}
+section{display:grid;grid-template-columns:228px minmax(0,1fr);gap:23px}
+button,a{color:inherit;background:none;text-decoration:none;border:1px solid #3b5868;padding:10px 17px;font:inherit;cursor:pointer;border-radius:4px}
+nav{display:flex;flex-direction:column;gap:7px}
+nav button{border:0;text-align:left;background:#162f3d;padding:12px}
+button:hover,a:hover{border-color:#72d6c1;color:#94f3dd}
+button[aria-pressed="true"]{background:#6be6ca;color:#102530;font-weight:600}
+:focus-visible{outline:3px solid #edbf62}
+img{width:100%;height:auto;aspect-ratio:16/9;display:block;margin:0 auto;object-fit:contain;background:#0a1720}
+figure{margin:0;min-width:0}.tools{margin:0 0 10px;min-height:48px}.tools button{padding:7px 14px}
+footer,figcaption{font-size:15px;color:#b5cbd5;margin-top:15px}
+footer{border-top:1px solid #395566;padding-top:14px}footer a{padding:5px 13px}
+@media(max-width:840px){main{padding:14px}section{display:block}nav{flex-direction:row;overflow:auto;margin-bottom:14px}nav button{white-space:nowrap;font-size:14px}}
+</style>
+<main><header><div><small>杭州地铁应急演练　 /　 2.3.0</small><h1>答题提示与现场通行</h1></div><span>三站实机画面　·　仅供教学</span></header>
+<section><nav id="tabs" aria-label="情境"></nav>
+<figure><div class="tools"><b id="name"></b><div id="phase"></div></div>
+<img id="view" alt="演练截图"><figcaption aria-live="polite" id="note"></figcaption></figure></section>
+<footer><span>左右键切换情境，上下键切换阶段。真实车站请听从广播和工作人员指引。</span>
+<div><a id="full" target="_blank" rel="noopener">打开原图</a>　<a href="改造与验收.md">查看验收记录</a></div></footer></main>
+<script>
+const q=id=>document.getElementById(id), sections=[
+ ["火灾 · 指定扶梯","模拟站务先确认指定上行扶梯符合火灾疏散条件。答对后显示“限上行”，普通直梯仍停用。",["答题前","quizUp"],["收到指令","releaseUp"],["方案选择","select0"]],
+ ...["火灾 · 仅楼梯","停电","暴雨内涝","枪击与突发暴力","爆炸或纵火","疑似化学危害","人质劫持"].map((title,i)=>[title,[
+ "默认方案未放行扶梯。按指引避开烟区，使用开放的固定楼梯。",
+ "停运扶梯不可自行当楼梯。等候广播明确指令，留意应急照明。",
+ "本轮 A 口倒灌。避开进水区域，按指引向未受淹的高处转移。",
+ "本轮两类设备均未放行。现场情况不明时先保护自己，听从警方指令。",
+ "设备可能受损。避开封控区和可疑物，按指令转移。",
+ "勿根据气味自行判断路线，按救援人员指定方向转移。",
+ "获救并获准转移后才进入疏散阶段。行动不便时请向工作人员求助。"][i],["答题前","quiz"+i],["收到指令","release"+i],...(i===1?[["方案选择","select4"]]:[])]),
+ ["站内上行扶梯","绿色“疏散上行”标识只出现于已放行的梯段。三站均保留固定楼梯。",["小和山","boarding0"],["西溪湿地南","boarding1"],["西湖文化广场","boarding2"]],
+ ["应急闸机","平时分进、出站。紧急疏散时释放全部通道，按绿色箭头有序向外通行。",["站厅","gates"]]
+];
+let page=0,step=0;
+function button(parent,title,on,click){const b=document.createElement("button");b.textContent=title;b.setAttribute("aria-pressed",String(on));b.onclick=click;parent.append(b);return b}
+sections.forEach(([t],i)=>button(q("tabs"),String(i+1).padStart(2,"0")+"　"+t,false,()=>show(i,0)));
+function show(i,k){
+ page=(i+sections.length)%sections.length;
+ const [title,info,...list]=sections[page];step=(k+list.length)%list.length;
+ Array.from(q("tabs").children).forEach((b,n)=>b.setAttribute("aria-pressed",String(n===page)));
+ q("name").textContent=title;q("note").textContent=info;
+ q("phase").replaceChildren();
+ list.forEach(([t],n)=>button(q("phase"),t,n===step,()=>show(page,n)));
+ q("view").src=q("full").href="答题与设备/"+list[step][1]+".jpg";q("view").alt=title+" · "+list[step][0]
+}
+document.onkeydown=e=>{
+ if(e.altKey||e.ctrlKey||!["ArrowLeft","ArrowRight","ArrowDown","ArrowUp"].includes(e.key))return;
+ e.preventDefault();
+ if(e.key==="ArrowLeft"||e.key==="ArrowRight")show(page+(e.key==="ArrowLeft"?-1:1),0);
+ else show(page,step+(e.key==="ArrowDown"?1:-1));
+ q("tabs").children[page].scrollIntoView({block:"nearest",inline:"nearest"})
+};
+show(0,0);
+</script></html>

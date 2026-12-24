@@ -26,14 +26,26 @@ public class ElevatorInteract : MonoBehaviour
     public float labelOffsetZB2 = -1.10f;
     public float labelYaw = 180f;
 
+    // busy 表示本次换层仍在进行，Closed 表示本轮已停止受理普通直梯请求。
     bool busy;
     CrowdManager crowd;
-    bool Closed => crowd && crowd.AlarmTriggered;
+    public bool Closed {get;private set;}
+    // 险情触发时中止淡入淡出过程，保留玩家所在楼层并解除黑屏与操作锁。
+    public void Suspend(){
+        Closed=true;
+        // A simulated lift ride is a fade and a discrete floor change. End it at the
+        // last occupied landing, without leaving the question panel under a black mask.
+        if(!busy)return;
+        StopAllCoroutines();busy=false;
+        if(player)player.InputLocked=false;
+        if(ui)ui.FadeTo(0f,.01f);
+    }
     bool wasNear;
     bool nearElevator;
     bool onB2Floor;
     int nearIndex = -1;
 
+    // 优先使用精装场景已有的标识，旧场景按停靠点补建文字。
     void Start()
     {
         crowd=FindObjectOfType<CrowdManager>();
@@ -60,6 +72,7 @@ public class ElevatorInteract : MonoBehaviour
             UIUtility.CreateWorldLabel("ElevatorLabel_B2", "电梯  ELEVATOR", pointB2.position + new Vector3(0f, labelHeight, labelOffsetZB2), faceCamera, 0.36f, labelColor, 560f, 150f);
     }
 
+    // 靠近时更新目的层提示，离开范围后只清除一次交互文字。
     void Update()
     {
         if (player == null || ui == null || busy || player.InputLocked || MetroControl.Blocked) return;
@@ -73,7 +86,7 @@ public class ElevatorInteract : MonoBehaviour
             wasNear = true;
             int next = NextStopIndex(idx);
             string levelWord = next < idx ? "上一层" : "下一层";
-            if(Closed){ui.SetPrompt("直梯已停用    /    请走蓝色楼梯路线");return;}
+            if(Closed){ui.SetPrompt("普通直梯停用    /    请按引导撤离，需要协助请联系站务");return;}
             ui.SetPrompt("按 E 乘坐电梯前往" + levelWord);
             if (Input.GetKeyDown(KeyCode.E))
             {
@@ -87,6 +100,7 @@ public class ElevatorInteract : MonoBehaviour
         }
     }
 
+    // 顶层向下一站移动，其余停靠点向上一站移动，单站配置保持原位。
     int NextStopIndex(int index)
     {
         int count = StopCount;
@@ -95,6 +109,7 @@ public class ElevatorInteract : MonoBehaviour
         return index - 1;
     }
 
+    // 优先使用多层停靠点数组，只有旧版双层配置完整时才回退到两个点位。
     int StopCount
     {
         get
@@ -104,18 +119,21 @@ public class ElevatorInteract : MonoBehaviour
         }
     }
 
+    // 将停靠索引映射成传送目标的世界坐标。
     Vector3 StopPosition(int index)
     {
         if (stops != null && stops.Length > 0) return stops[index] != null ? stops[index].position : Vector3.zero;
         return index == 0 ? pointB1.position : pointB2.position;
     }
 
+    // 读取目标层出梯朝向，防止传送后仍面对原楼层的方向。
     float StopYaw(int index)
     {
         if (stops != null && stops.Length > 0 && stopYaws != null && index < stopYaws.Length) return stopYaws[index];
         return index == 0 ? yawToB1 : yawToB2;
     }
 
+    // 先筛选高度相近的停靠点，再按水平距离选取最近的一处。
     int FindNearStop()
     {
         int count = StopCount;
@@ -127,6 +145,7 @@ public class ElevatorInteract : MonoBehaviour
             Vector3 sp = StopPosition(i);
             if (Mathf.Abs(p.y - sp.y) > 3.2f) continue;
             // 井道门朝向停靠点的正前方，隔着侧墙和后墙不弹出乘梯提示。
+            // 门前限定使用停靠点局部坐标，避免从背面或隔壁通道触发乘梯。
             if (frontAccessOnly && stops != null && i < stops.Length && stops[i])
             {
                 Vector3 local = stops[i].InverseTransformPoint(p);
@@ -145,12 +164,14 @@ public class ElevatorInteract : MonoBehaviour
     /// <summary>供脚本/测试调用：站得近时使用电梯。</summary>
     public bool TryUseElevator()
     {
+        // 脚本调用也要检查停用状态、当前交互权限和实际距离。
         if (Closed || busy || !player || player.InputLocked || MetroControl.Blocked) return false;
         nearIndex=FindNearStop(); if(nearIndex<0)return false;
         StartCoroutine(Ride(nearIndex, NextStopIndex(nearIndex)));
         return true;
     }
 
+    // 用遮罩过渡模拟换层，等待期间可能发生险情，传送前再次检查停用标志。
     IEnumerator Ride(int fromIndex, int toIndex)
     {
         busy = true;
@@ -174,6 +195,7 @@ public class ElevatorInteract : MonoBehaviour
         busy = false;
     }
 
+    // 高度已单独筛选，交互半径仅比较水平面的距离。
     static float FlatDistance(Vector3 a, Vector3 b)
     {
         return Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z));

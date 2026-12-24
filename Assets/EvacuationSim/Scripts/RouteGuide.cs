@@ -47,11 +47,13 @@ public class RouteGuide : MonoBehaviour
     float deviationTimer;
     float cooldownTimer;
 
+    // 主路线只创建一次，换层和放行时更新其顶点。
     void Awake()
     {
         mainLine = CreateLine("EscapeRouteLine", mainColor, lineWidth);
     }
 
+    // 用世界坐标保存折线，关闭投影与受影以保证地面引导颜色稳定。
     LineRenderer CreateLine(string name, Color color, float width)
     {
         GameObject go = new GameObject(name);
@@ -74,6 +76,7 @@ public class RouteGuide : MonoBehaviour
         return lr;
     }
 
+    // 仅在楼层变化时重建当前层的路线集合。
     public void SetLevel(int level)
     {
         if (level == currentLevel) return;
@@ -86,6 +89,7 @@ public class RouteGuide : MonoBehaviour
         get { return currentLevel; }
     }
 
+    // 把从 1 开始的楼层号换成数组索引，缺少该层数据时返回空值。
     LevelRouteData DataFor(int level)
     {
         if (levels == null || level < 1 || level > levels.Length) return null;
@@ -95,14 +99,19 @@ public class RouteGuide : MonoBehaviour
     GameFlowManager drill;
     float nextGuide,notice;int selected=-1;
     public int SelectedExit=>selected;
+    // 放行后保存流程引用，从预设引导切换到按玩家位置求路。
     public void Alarm(GameFlowManager flow){
         drill=flow;
         Rebuild();
     }
     // Use a complete route to an open exit, not a straight line through a wall.
+    // 用当前开放出口重新规划，乘梯途中保留上一次有效路线。
     void GuideToExit(){
         if(!player||!drill.crowd||drill.crowd.Destinations==null){mainLine.positionCount=0;return;}
+        var equipment=drill.crowd.Escalators;
+        if(equipment&&equipment.Boarding(player.transform.position))return;
         selected=RoutePolicy.Choose(drill.crowd,player.transform.position,null,selected,-1,out _,out var best,false);
+        // 无可达路线时定时提醒，清除失效折线，避免继续指向关闭通道。
         if(selected<0 && Time.time>=notice){
             notice=Time.time+4;if(ui)ui.FlashWarning("暂时无法规划路线，请返回可通行区域",3);
         }
@@ -111,6 +120,11 @@ public class RouteGuide : MonoBehaviour
         // Corners alone can bridge a level change, so follow the baked surface.
         for(int j=1;j<best.Length;j++){
             var prev=best[j-1];var goal=best[j];
+            // 遇到扶梯连接时插入上下平台拐点，避免一条直线穿过梯段。
+            if(equipment&&equipment.Flight(prev,goal,out var bottom,out var top)){
+                line.Add(bottom);line.Add(top);line.Add(goal);continue;
+            }
+            // 沿路径加密取样，让折线贴合坡面，平地的小间隙用插值补齐。
             int steps=Mathf.Max(1,Mathf.CeilToInt(Vector3.Distance(prev,goal)/.42f));
             for(int k=1;k<steps;k++){
                 var p=Vector3.Lerp(prev,goal,(float)k/steps);
@@ -126,6 +140,7 @@ public class RouteGuide : MonoBehaviour
         mainLine.material.color=mainLine.startColor;
         ApplyLine(mainLine,line.ToArray(),.21f);
     }
+    // 漫游使用分层预设，演练期间只展示实时求得的疏散路线。
     void Rebuild()
     {
         if(drill){
@@ -142,6 +157,7 @@ public class RouteGuide : MonoBehaviour
         cooldownTimer = 0.6f;
     }
 
+    // 按需扩充线段对象池，切换楼层后隐藏多余的引导线。
     void ApplyPaths(List<LineRenderer> pool, GuidePath[] paths, string name, Color color, float yOffset)
     {
         int count = paths != null ? paths.Length : 0;
@@ -162,6 +178,7 @@ public class RouteGuide : MonoBehaviour
         }
     }
 
+    // 用统一的竖直偏移抬高整条折线，减少与地面的重叠闪烁。
     void ApplyLine(LineRenderer lr, Vector3[] points, float yOffset)
     {
         if (lr == null) return;
@@ -173,6 +190,7 @@ public class RouteGuide : MonoBehaviour
         }
     }
 
+    // 演练期间定时更新动态路线，漫游期间则累计偏离预设路线的时间。
     void Update()
     {
         if (player == null || MetroControl.Blocked || Time.timeScale==0) return;
@@ -183,6 +201,7 @@ public class RouteGuide : MonoBehaviour
         if (cooldownTimer > 0f) cooldownTimer -= Time.deltaTime;
 
         float distance = DistanceToGuides(player.transform.position);
+        // 偏离超过宽限时间才提示，回到路径附近后逐步消退偏离计时。
         if (distance > deviationLimit)
         {
             deviationTimer += Time.deltaTime;
@@ -211,6 +230,7 @@ public class RouteGuide : MonoBehaviour
         return best;
     }
 
+    // 对每段做水平投影，取玩家到全部有限线段的最短距离。
     float MinDistanceToPaths(GuidePath[] paths, Vector3 position)
     {
         if (paths == null || paths.Length == 0) return float.MaxValue;
@@ -231,6 +251,7 @@ public class RouteGuide : MonoBehaviour
                 Vector3 b = Flat(pts[j + 1]);
                 Vector3 ab = b - a;
                 float lenSq = ab.sqrMagnitude;
+                // 投影比例限制在两端点之间，重合端点按单点处理。
                 float t = lenSq > 0.0001f ? Mathf.Clamp01(Vector3.Dot(flat - a, ab) / lenSq) : 0f;
                 best = Mathf.Min(best, Vector3.Distance(flat, a + ab * t));
             }
@@ -238,12 +259,14 @@ public class RouteGuide : MonoBehaviour
         return best;
     }
 
+    // 计算相对当前楼层主路线的水平偏离量。
     float DistanceToRoute(Vector3 position)
     {
         Vector3 point = ClosestPointOnRoute(position);
         return Vector3.Distance(Flat(position), Flat(point));
     }
 
+    // 在主折线上寻找最近位置，空路线回退到当前位置，单点路线直接返回该点。
     public Vector3 ClosestPointOnRoute(Vector3 position)
     {
         LevelRouteData data = DataFor(currentLevel);
@@ -272,6 +295,7 @@ public class RouteGuide : MonoBehaviour
         return bestPoint;
     }
 
+    // 忽略高度分量，使楼梯坡度不影响平面距离判断。
     static Vector3 Flat(Vector3 v)
     {
         return new Vector3(v.x, 0f, v.z);

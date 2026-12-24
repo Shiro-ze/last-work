@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.AI;
 
 /// <summary>
 /// 自动扶梯系统：
@@ -15,6 +16,7 @@ public class EscalatorSystem : MonoBehaviour
     public float rideSpeed = 0.55f;
     public string stepNamePrefix = "EscalatorStep";
 
+    // 每部扶梯单独保存梯级轨迹、触发区、上下平台和乘客排队时刻。
     class Group
     {
         public Vector3 origin;      // 坡面低端基准点（沿分向投影最小处）
@@ -24,34 +26,147 @@ public class EscalatorSystem : MonoBehaviour
         public List<float> t = new List<float>();
         public List<Vector3> basePos = new List<Vector3>();
         public float offset;
+        public BoxCollider zone;
+        public NavMeshLinkInstance link;
+        public bool open;
+        public Vector3 lower,upper,entry,exit;
+        public float nextSlot;
+        public Transform Run=>steps[0].parent;
     }
 
     readonly List<Group> groups = new List<Group>();
 
-    public bool Stopped{get;private set;}
-    public void Suspend(PlayerController player)
+    public bool Stopped=>prepared&&OpenCount==0;
+    public bool Released {get;private set;}
+    public int OpenCount {get;private set;}
+    bool prepared;
+    // Real certification, backup supply and operational authorization are represented
+    // by the instructor's scenario option. Never infer them from a moving step.
+    // 从梳齿板向外逐步寻找同层导航点，排除横向偏移过大或落入封控范围的位置。
+    static bool Accessible(Vector3 comb,int direction,StationEnvironment env,out Vector3 endpoint){
+        endpoint=comb;
+        for(int i=0;i<7;i++){
+            var p=comb+Vector3.forward*direction*(1.12f+i*.14f);
+            if(!NavMesh.SamplePosition(p,out var hit,.30f,NavMesh.AllAreas))continue;
+            if(Mathf.Abs(hit.position.x-comb.x)>.155f||Mathf.Abs(hit.position.y-comb.y)>.19f)continue;
+            if(env.Restricted&&Mathf.Abs(env.Zone.y-p.y)<1f&&
+                Mathf.Abs(env.Zone.x-p.x)<2f&&Mathf.Abs(env.Zone.z-comb.z)<4.0f)return false;
+            endpoint=hit.position;return true;
+        }
+        return false;
+    }
+    // 沿梯段纵向插值求当前位置的理论高度，再检查宽度和端部余量。
+    static bool Along(Group g,Vector3 p,float slack){
+        if(Mathf.Abs(p.x-g.lower.x)>.69f)return false;
+        float dz=g.upper.z-g.lower.z;
+        float u=(p.z-g.lower.z)/dz;
+        return u>=-slack&&u<=1f+slack&&Mathf.Abs(p.y-Mathf.Lerp(g.lower.y,g.upper.y,u))<.96f;
+    }
+    // 问答前逐部判定扶梯资格，暂时停用漫游触发器，等指令确认后再开放。
+    public void PrepareEvacuation(PlayerController player,StationEnvironment env)
     {
-        if(Stopped)return;
-        Stopped=true;
-        // Finish an interrupted ride on the nearer landing before deploying barriers.
+        if(prepared)return;
+        prepared=true;
         foreach(var g in groups){
-            if(player && g.steps.Count>0){
-                var t=g.steps[0].parent;
-                var lower=t.Find("EscBottomLanding");
-                var upper=t.Find("EscTopLanding");
-                if(lower&&upper){
-                    Vector3 p=player.transform.position, a=lower.position,b=upper.position;
-                    float u=(p.z-a.z)/(b.z-a.z);
-                    if(Mathf.Abs(p.x-a.x)<.76f && u>-.035f&&u<1.035f && Mathf.Abs(p.y-Mathf.Lerp(a.y,b.y,u))<.94f)
-                        player.Teleport((u<.5f?a:b)+Vector3.up*.16f+Vector3.forward*Mathf.Sign(b.z-a.z)*(u<.5f?-.86f:.86f),player.transform.eulerAngles.y);
-                }
+            var run=g.Run;
+            var lower=run.Find("EscBottomLanding");
+            var upper=run.Find("EscTopLanding");
+            g.zone.enabled=false;
+            if(!lower||!upper)continue;
+            var forward=run.forward;
+            g.lower=lower.position+forward*.60f-Vector3.up*.03f;
+            g.upper=upper.position-forward*.55f+Vector3.up*.05f;
+            // Only pre-designated interior runs, already ascending and clear at both ends.
+            // Surface shafts, down runs, stopped equipment and all other incidents stay closed.
+            // 实验开关、设备运行方向、内部梯段和两端通行检查须同时满足。
+            g.open=GameSettings.AllowUp && env && env.Restricted && isActiveAndEnabled &&
+                stepSpeed>0 && rideSpeed>0 && run.gameObject.activeInHierarchy &&
+                run.name=="EscalatorUp" && run.parent.name.StartsWith("StairBank_") &&
+                g.axis.y>.1f && g.axis.z>0 && g.upper.y<=.1f &&
+                Accessible(g.lower,-1,env,out g.entry)&&Accessible(g.upper,1,env,out g.exit);
+            if(g.open){
+                // Reserve the uphill connection during the instructional pause. Navigation
+                // and player movement are held until the explicit clearance action.
+                // 只建立从低处到高处的连接，注册成功后才计入可用数量。
+                g.link=NavMesh.AddLink(new NavMeshLinkData{startPosition=g.entry,endPosition=g.exit,
+                    agentTypeID=0,area=0,costModifier=1,width=0,bidirectional=false});
+                g.open=g.link.valid;
             }
+            if(g.open){OpenCount++;continue;}
+            // 关闭梯段时将已在上面的玩家送到较近平台，再恢复挡板和静止梯级。
+            if(player&&Along(g,player.transform.position,.074f)){
+                float u=(player.transform.position.z-g.lower.z)/(g.upper.z-g.lower.z);
+                player.Teleport((u<.5f?g.lower:g.upper)+Vector3.up*.13f+forward*(u<.5f?-1.46f:1.46f),player.transform.eulerAngles.y);
+            }
+            foreach(Transform t in run)if(t.name=="EmergencyBarrier")t.gameObject.SetActive(true);
             for(int j=0;j<g.steps.Count;j++)g.steps[j].position=g.basePos[j];
         }
-        foreach(var t in FindObjectsOfType<Transform>(true))
-            if(t.name=="EmergencyBarrier")t.gameObject.SetActive(true);
-        foreach(var zone in FindObjectsOfType<EscalatorRideZone>())zone.GetComponent<Collider>().enabled=false;
     }
+    // 确认放行后启用合格梯段的引导模式，在入口挂上疏散上行标识。
+    public void ClearForBoarding(){
+        if(!prepared||Released)return;
+        Released=true;
+        foreach(var g in groups)if(g.open){
+            g.zone.enabled=true;
+            g.zone.GetComponent<EscalatorRideZone>().guided=true;
+            var sign=UIUtility.CreateWorldLabel("UpClearance","↑  疏散上行",g.lower+new Vector3(0,2.43f,-.32f),
+                Quaternion.identity,.186f,new Color(.27f,1,.79f),960,140);
+            sign.transform.SetParent(g.Run,true);
+            var back=GameObject.CreatePrimitive(PrimitiveType.Cube);
+            back.name="UpBoard";back.GetComponent<Collider>().enabled=false;
+            back.transform.SetParent(g.Run,true);
+            back.transform.position=sign.transform.position+Vector3.forward*.066f;
+            back.transform.localScale=new Vector3(1.53f,.409f,.091f);
+            var r=back.GetComponent<Renderer>();
+            r.sharedMaterial=g.steps[0].GetComponent<Renderer>().sharedMaterial;
+            var mp=new MaterialPropertyBlock();mp.SetColor("_Color",new Color(.012f,.1f,.09f));r.SetPropertyBlock(mp);
+        }
+    }
+    // 销毁系统时注销运行中创建的导航连接。
+    void OnDestroy(){
+        foreach(var g in groups)if(g.link.valid)g.link.Remove();
+    }
+    // 判断当前位置是否随已放行的梯段输送，供脚步声和引导线共用。
+    public bool Boarding(Vector3 position){
+        if(Released)foreach(var g in groups)if(g.open&&Along(g,position,.085f))return true;
+        return false;
+    }
+    // 在上平台限制逆向进入，梯段内由梯级速度和斜面高度决定玩家位移。
+    // Convey the player at step speed. A landing cannot be entered against the belt.
+    public bool Ride(Vector3 p,ref Vector3 step){
+        if(!Released)return false;
+        foreach(var g in groups){
+            if(!g.open||!Along(g,p,.106f))continue;
+            if(p.z>g.upper.z+.81f){
+                step.z=Mathf.Max(step.z,g.upper.z+.82f-p.z);return false;
+            }
+            if(p.z<g.lower.z-.59f)return false;
+            // 按纵向进度求高度，同时平缓地把站位向梯段中线校正。
+            float z=p.z+g.axis.z*stepSpeed*Time.deltaTime;
+            float y=Mathf.Lerp(g.lower.y,g.upper.y,Mathf.InverseLerp(g.lower.z,g.upper.z,z));
+            step=new Vector3(Mathf.MoveTowards(p.x,g.lower.x,.46f*Time.deltaTime)-p.x,y+.043f-p.y,z-p.z);
+            return true;
+        }
+        return false;
+    }
+    // 用路径两端和高度差识别扶梯连接，向乘客和引导线返回真实坡面端点。
+    public bool Flight(Vector3 a,Vector3 b,out Vector3 low,out Vector3 high){
+        low=a;high=b;
+        if(Released&&b.y-a.y>2f)foreach(var g in groups){
+            if(!g.open||(a-g.entry).sqrMagnitude>.38f||(b-g.exit).sqrMagnitude>.38f)continue;
+            low=g.lower;high=g.upper;return true;
+        }
+        return false;
+    }
+    // 按梯速把相邻乘客的目标间距换算为登梯时间间隔，每部扶梯分别排队。
+    public float Reserve(Vector3 origin){
+        foreach(var g in groups)if(g.open&&(origin-g.entry).sqrMagnitude<.38f){
+            float slot=Mathf.Max(Time.time,g.nextSlot);
+            g.nextSlot=slot+1.12f/stepSpeed;return slot;
+        }
+        return Time.time;
+    }
+    // 按共同父节点归组梯级，使相邻的上行梯和下行梯独立运动。
     void Start()
     {
         var all = FindObjectsOfType<Transform>();
@@ -107,6 +222,7 @@ public class EscalatorSystem : MonoBehaviour
             Group g = new Group();
             g.origin = origin;
             g.axis = axis;
+            // 两端梯级之间只有数量减一段间隔，循环长度还要补上首尾间距。
             g.length = length * list.Count/(list.Count-1f);
             for (int i = 0; i < list.Count; i++)
             {
@@ -120,6 +236,7 @@ public class EscalatorSystem : MonoBehaviour
         }
     }
 
+    // 沿坡面方向放置触发盒，两端略收短以减少站在平台时误触。
     void MakeRideZone(Group g)
     {
         Vector3 mid = g.origin + g.axis * (g.length * 0.5f);
@@ -129,6 +246,7 @@ public class EscalatorSystem : MonoBehaviour
         zone.transform.position = mid;
         zone.transform.rotation = Quaternion.LookRotation(g.axis, Vector3.up);
         BoxCollider bc = zone.AddComponent<BoxCollider>();
+        g.zone=bc;
         bc.isTrigger = true;
         bc.size = new Vector3(width, 1.8f, g.length * 0.92f);
         EscalatorRideZone rz = zone.AddComponent<EscalatorRideZone>();
@@ -136,6 +254,7 @@ public class EscalatorSystem : MonoBehaviour
         rz.speed = rideSpeed;
     }
 
+    // 梯级在各自的循环区间内移动，疏散准备后跳过已关闭的梯段。
     void Update()
     {
         if(Stopped)return;
@@ -143,6 +262,7 @@ public class EscalatorSystem : MonoBehaviour
         for (int gi = 0; gi < groups.Count; gi++)
         {
             Group g = groups[gi];
+            if(prepared&&!g.open)continue;
             g.offset = Mathf.Repeat(g.offset + stepSpeed * dt, g.length + g.length / Mathf.Max(1, g.steps.Count - 1));
             for (int i = 0; i < g.steps.Count; i++)
             {

@@ -14,11 +14,13 @@ public class MobileUIAdapter : MonoBehaviour
 
     int lastW, lastH;
 
+    // 首次进入场景时根据当前设备和窗口尺寸调整画布。
     void Start()
     {
         Apply();
     }
 
+    // 仅在分辨率发生变化时重新计算布局，避免逐帧遍历画布。
     void Update()
     {
         if (Screen.width != lastW || Screen.height != lastH)
@@ -27,6 +29,7 @@ public class MobileUIAdapter : MonoBehaviour
         }
     }
 
+    // 宽高比和移动平台标记共同决定是否采用紧凑布局。
     public void Apply()
     {
         lastW = Screen.width;
@@ -41,6 +44,7 @@ public class MobileUIAdapter : MonoBehaviour
         for (int i = 0; i < scalers.Length; i++)
         {
             CanvasScaler sc = scalers[i];
+            // 场内实物标识按世界尺寸显示，独立布局的图册和结果页保留自己的缩放规则。
             if (sc == null || sc.GetComponent<Canvas>().renderMode==RenderMode.WorldSpace || sc.name=="StationLibrary" || sc.name=="Result") continue;
             sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             sc.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
@@ -56,6 +60,7 @@ public class MobileUIAdapter : MonoBehaviour
             }
         }
 
+        // 在窄屏上等比缩小小地图，为触摸操作保留更多画面。
         GameObject small = GameObject.Find("MiniMapSmall");
         if (small != null)
         {

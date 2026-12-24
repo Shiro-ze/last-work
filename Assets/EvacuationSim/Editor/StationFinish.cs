@@ -3,8 +3,10 @@ using UnityEditor;
 using System.Collections.Generic;
 
 // Additional visual elements live outside the baked walking mesh.
+// 为车站结构补充地面街景、地下饰面、照明、座椅和导向标牌。
 public static class StationFinish
 {
+    // 复用同名材质资源并更新颜色和发光强度，减少重复构建产生的材质副本。
     static Material Finish(string name, Color color,float glow=0)
     {
         string path="Assets/EvacuationSim/Materials/"+name+".mat";
@@ -16,6 +18,7 @@ public static class StationFinish
         EditorUtility.SetDirty(mat);
         return mat;
     }
+    // 从工程内的模型目录创建实例，以所属楼层的局部坐标布置。
     static GameObject Model(Transform root,string name,Vector3 pos,float yaw=0)
     {
         var prefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/EvacuationSim/Resources/Metro/"+name+".fbx");
@@ -26,6 +29,7 @@ public static class StationFinish
         model.transform.localRotation=Quaternion.Euler(0,yaw,0);
         return model;
     }
+    // 用给定宽高深创建规则装饰条，供灯带、边框和墙面分格复用。
     static void Bar(Transform root,Material mat,float x,float y,float z,float w,float h,float d)
     {
         var ob=GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -37,12 +41,14 @@ public static class StationFinish
         ob.GetComponent<Renderer>().sharedMaterial=mat;
         GameObjectUtility.SetStaticEditorFlags(ob, StaticEditorFlags.BatchingStatic);
     }
+    // 将站名等文字放在指定位置，按观看方向调整朝向。
     static void Label(Transform parent,string text, Vector3 pos,float yaw,float size)
     {
         var sign=new GameObject("Sign").AddComponent<FacilitySigns>();
         sign.transform.SetParent(parent,false);
         sign.signs=new[]{new FacilitySigns.SignDef{text=text,position=pos,yaw=yaw,color=Color.white,textWorldHeight=size,canvasWidth=1400,canvasHeight=140}};
     }
+    // 按车站和站台形式选择装饰配色与布置中心。
     public static void Dress(Transform station,GameFlowManager flow,MiniMapUI map,bool twin)
     {
         int index=twin?1:flow.FloorCount==5?2:0;
@@ -61,6 +67,7 @@ public static class StationFinish
         RenderSettings.fog=true; RenderSettings.fogMode=FogMode.Linear;
         RenderSettings.fogStartDistance=46;RenderSettings.fogEndDistance=140;
         RenderSettings.fogColor=new Color(.72f,.81f,.88f);
+        // 楼层范围与地图数据共用半宽、半长和标高，首层单独布置室外设施。
         for(int i=0;i<map.levels.Length;i++)
         {
             var lv=map.levels[i];
@@ -69,6 +76,7 @@ public static class StationFinish
             float y=lv.y, w=lv.halfX;
             if(i==0)
             {
+                // 根据出口所在端的正负方向放置出入口顶棚和字母标识。
                 foreach(var ex in map.exits)
                 {
                     int dir=ex.z>0?1:-1;
@@ -77,6 +85,7 @@ public static class StationFinish
                     Label(deck,ex.name.Substring(0,1),new Vector3(ex.x+4.95f,y+2.55f,ex.z+dir*.96f),dir<0?180:0,.4f);
                     Label(deck,stationName+"    "+ex.name,new Vector3(ex.x,y+3.63f,ex.z+dir*.27f),dir<0?0:180,.33f);
                 }
+                // 沿地面区域外围布置建筑立面和绿化，留出中间的步行空间。
                 for(int side=-1;side<=1;side+=2)
                 {
                     for(int n=-6;n<=6;n++)
@@ -98,6 +107,7 @@ public static class StationFinish
                 continue;
             }
             bool platform=lv.name.Contains("站台");
+            // 用上一层楼板高度推算本层吊顶位置，适配不同层高。
             float ceiling=map.levels[i-1].y-.54f;
             float[] centers=twin&&platform ? new[]{-11.8f,11.8f}:new[]{0f};
             float edge=twin&&platform?6.3f:platform?w-6.2f:w-.2f;
@@ -117,6 +127,7 @@ public static class StationFinish
                         Model(deck,"Linear",new Vector3(lx,ceiling-.29f,z));
                         Bar(deck,light,lx,ceiling-.37f,z,.17f,.05f,6.8f);
                     }
+                    // 站厅侧墙设置导向图面，站台侧改用靠近屏蔽门的构件。
                     if(!platform)
                     {
                         for(int k=-2;k<=2;k++)
@@ -136,6 +147,7 @@ public static class StationFinish
                         }
                     }
                 }
+                // 座椅的物理碰撞和导航障碍共用尺寸，保证角色与乘客按同一轮廓绕行。
                 if(platform)
                 {
                     foreach(float z in new[]{-31f,31f})
@@ -147,6 +159,7 @@ public static class StationFinish
                         obs.shape=UnityEngine.AI.NavMeshObstacleShape.Box;
                         obs.size=col.size; obs.center=col.center; obs.carving=true;
                     }
+                    // 在站台两端布置双面吊牌，使相反方向的乘客均能看到站名。
                     foreach(float z in new[]{-24f,24f})
                     {
                         Bar(deck,ink,cx,y+3.05f,z,5.35f,.74f,.14f);

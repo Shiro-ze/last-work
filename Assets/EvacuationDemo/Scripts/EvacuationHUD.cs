@@ -18,6 +18,7 @@ public class EvacuationHUD : MonoBehaviour
     GUIStyle centerTitleStyle;
     bool ready;
 
+    // 功能键与屏幕按钮共用管理器和镜头接口，避免维护两套演示状态。
     void Update()
     {
         if (manager == null) return;
@@ -27,6 +28,7 @@ public class EvacuationHUD : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.F4)) CycleSpeed();
     }
 
+    // 循环修改旧版演示的速度倍率，供行人位移和疏散计时使用。
     void CycleSpeed()
     {
         if (manager == null) return;
@@ -35,6 +37,7 @@ public class EvacuationHUD : MonoBehaviour
         else manager.SpeedMultiplier = 1f;
     }
 
+    // 首次绘制时准备界面样式，后续重绘复用字体和颜色设置。
     void EnsureStyles()
     {
         if (ready) return;
@@ -67,6 +70,7 @@ public class EvacuationHUD : MonoBehaviour
         ready = true;
     }
 
+    // 即时模式面板读取当前演练状态，并把按钮操作交给管理器。
     void OnGUI()
     {
         if (manager == null) return;
@@ -132,6 +136,7 @@ public class EvacuationHUD : MonoBehaviour
         GUILayout.Label("自由视角：WASD 移动，右键拖动旋转，滚轮前后", hintStyle);
         GUILayout.EndArea();
 
+        // 本轮结束后再显示最终结果及下一轮操作入口。
         if (manager.CurrentState == EvacuationManager.SimState.Finished)
         {
             Rect box = new Rect(Screen.width * 0.5f - 260f, Screen.height * 0.5f - 90f, 520f, 160f);

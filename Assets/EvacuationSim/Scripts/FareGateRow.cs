@@ -1,28 +1,44 @@
 using UnityEngine;
 using UnityEngine.AI;
 
+// 同一排闸机同时约束玩家位移和乘客导航，方向以站厅中心为参照。
 // One continuous paid/unpaid boundary. Each crossing link follows the direction on the signs.
 [ExecuteAlways]
 public sealed class FareGateRow : MonoBehaviour
 {
+    // 相邻通道中心距、机体尺寸和连接端点偏移均以米为单位。
     public const float Pitch = 1.90f, Width = .49f, Depth = 1.17f, Approach = .99f;
     public int halfCount;
     public float halfHall;
     public float Side => Mathf.Sign(transform.position.z);
     public int Count => 2 * halfCount + 1;
     public float Edge => (halfCount + .5f) * Pitch;
+    // 以中间通道为零，左右使用对称的进站通道编号。
     public static bool Entry(int lane)
     {
         int a = Mathf.Abs(lane);
         return (a >= 3 && a <= 5) || a == 9 || a == 10;
     }
-    public float Direction(int lane) => Entry(lane) ? -Side : Side;
+    public bool Released {get;private set;}
+    // During a drill all flaps are free. Arrows describe organized outward flow.
+    public float Direction(int lane) => !Released && Entry(lane) ? -Side : Side;
+    // 放行后重建双向导航连接，标识仍引导乘客向站外移动。
+    public void ReleaseForEvacuation(){
+        if(Released)return;
+        Released=true;
+        Unregister();EnsureLinks();
+    }
+    // 由通道中心和通行方向推算导航连接的起止点。
     public Vector3 Center(int lane) => transform.position + Vector3.right * (lane * Pitch);
+    // 沿通行方向向后退一段距离，得到通道入口侧的导航起点。
     public Vector3 From(int lane) => Center(lane) - Vector3.forward * (Direction(lane) * Approach);
+    // 沿相同方向越过中心线，使导航终点落在闸机另一侧。
     public Vector3 To(int lane) => Center(lane) + Vector3.forward * (Direction(lane) * Approach);
 
     NavMeshLinkInstance[] links;
+    // 仅在播放时自动注册，构建和检查工具也可以显式创建连接。
     void OnEnable() { if(Application.isPlaying)EnsureLinks(); }
+    // 每条通道对应一条连接，有效连接已经存在时避免重复注册。
     public void EnsureLinks()
     {
         if(links != null && links.Length == Count && links[0].valid)return;
@@ -31,13 +47,15 @@ public sealed class FareGateRow : MonoBehaviour
         for(int i=-halfCount;i<=halfCount;i++)
         {
             var data = new NavMeshLinkData {
-                agentTypeID=0,area=0,costModifier=1f,width=0,bidirectional=false,
+                agentTypeID=0,area=0,costModifier=1f,width=0,bidirectional=Released,
                 startPosition=From(i),endPosition=To(i)
             };
             links[i+halfCount]=NavMesh.AddLink(data);
         }
     }
+    // 禁用或重建前移除已注册的连接，避免遗留旧通行方向。
     void OnDisable(){ Unregister(); }
+    // 只移除仍有效的连接，清空数组后允许下次按新方向注册。
     public void Unregister()
     {
         if(links==null)return;
@@ -45,20 +63,24 @@ public sealed class FareGateRow : MonoBehaviour
         links=null;
     }
 
+    // 计算本帧移动线段穿过闸机的位置，避免大步长越过单向限制。
     // Treat the reader centre as a one-way plane. Test the whole movement segment,
     // so a large frame step cannot skip the plane. Lateral movement stays available.
     public bool Limit(Vector3 start, ref Vector3 step, out bool entering)
     {
         entering=false;
+        if(Released)return false;
         Vector3 p=start-transform.position;
         if(p.y < -.38f || p.y > 1.65f || Mathf.Abs(step.z)<.000001f)return false;
         float sign=Mathf.Sign(step.z);
         float a=p.z*sign;
         if(a>.001f || a+Mathf.Abs(step.z)<-.28f)return false;
+        // 在拦截平面处插值得到横坐标，再按通道间距确定对应闸机。
         float t=Mathf.Clamp01((-.28f-a)/Mathf.Abs(step.z));
         float x=p.x+t*step.x;
         int lane=Mathf.RoundToInt(x/Pitch);
         if(Mathf.Abs(lane)<=halfCount && Direction(lane)*sign>0)return false;
+        // 逆向时只截短纵向位移，保留横移以便走向正确通道。
         entering=sign!=Side;
         step.z=sign*Mathf.Max(0,-.28f-a);
         return true;

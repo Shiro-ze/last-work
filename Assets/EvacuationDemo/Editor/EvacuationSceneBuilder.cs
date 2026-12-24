@@ -23,17 +23,20 @@ namespace EvacuationDemo
         const string AnimDir = DemoRoot + "/Animators";
         const string AudioDir = DemoRoot + "/Audio";
 
+        // 菜单与批处理入口共用下方的演示场景构建流程。
         [MenuItem("Tools/Evacuation/Build Demo Scene")]
         public static void BuildDemoSceneFromMenu()
         {
             Build();
         }
 
+        // 提供无界面的静态调用入口，便于批处理调用同一构建方法。
         public static void BuildDemoScene()
         {
             Build();
         }
 
+        // 从源场景另建演示关卡，生成相机、人群管理器、报警设施和控制面板。
         static void Build()
         {
             if (!File.Exists(SourceScenePath))
@@ -46,6 +49,7 @@ namespace EvacuationDemo
             EnsureFolder(AnimDir);
             EnsureFolder(AudioDir);
 
+            // 清理源场景中会与演示相机等对象冲突的根节点。
             Scene scene = EditorSceneManager.OpenScene(SourceScenePath, OpenSceneMode.Single);
 
             // 1) 清理旧场景里的预览相机与静态人物（含 Animator 的根节点）
@@ -74,6 +78,7 @@ namespace EvacuationDemo
             sun.color = new Color(1f, 0.96f, 0.9f);
 
             // 3) 相机 + 多视角导演 + AudioListener
+            // 创建统一的演示相机，供总览、站台、跟随和自由视角共用。
             GameObject camGo = new GameObject("Main Camera");
             camGo.tag = "MainCamera";
             Camera cam = camGo.AddComponent<Camera>();
@@ -87,6 +92,7 @@ namespace EvacuationDemo
             camGo.transform.LookAt(new Vector3(0f, 1.5f, -8f));
 
             // 4) 仿真管理器
+            // 将管理器与乘客容器分开，重置时可以单独销毁乘客实例。
             GameObject simGo = new GameObject("EvacuationSimulation");
             EvacuationManager manager = simGo.AddComponent<EvacuationManager>();
             GameObject pedRootGo = new GameObject("Pedestrians");
@@ -99,6 +105,7 @@ namespace EvacuationDemo
             manager.exitDoors[1] = CreateExit(new Vector3(5f, 0f, -33.4f), "Exit_R");
 
             // 6) 警报灯
+            // 分别配置警灯和声源，由演示管理器在触发险情时统一启停。
             GameObject alarmGo = new GameObject("AlarmLight");
             alarmGo.transform.position = new Vector3(0f, 5.2f, -17f);
             Light alarm = alarmGo.AddComponent<Light>();
@@ -134,6 +141,7 @@ namespace EvacuationDemo
 
             // 10) 加入 Build Settings，便于打包
             List<EditorBuildSettingsScene> buildScenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
+            // 构建列表仅补充缺少的场景条目，最终场景保存到目标路径。
             if (!buildScenes.Exists(s => s.path == TargetScenePath))
             {
                 buildScenes.Add(new EditorBuildSettingsScene(TargetScenePath, true));
@@ -146,6 +154,7 @@ namespace EvacuationDemo
             Debug.Log("[EvacBuilder] 场景已生成: " + TargetScenePath + "，行人预制体 " + prefabs.Count + " 个。");
         }
 
+        // 在模拟出口处生成标志物，返回位置引用供管理器统一控制。
         static Transform CreateExit(Vector3 pos, string name)
         {
             GameObject go = new GameObject(name);
@@ -165,6 +174,7 @@ namespace EvacuationDemo
             return go.transform;
         }
 
+        // 在角色资源目录按模型类型查找可实例化的乘客。
         static List<GameObject> LoadCharacterPrefabs()
         {
             List<GameObject> list = new List<GameObject>();
@@ -178,6 +188,7 @@ namespace EvacuationDemo
             return list;
         }
 
+        // 从各模型的子资源中提取动作片段，按速度参数组合待机、步行与跑步。
         static RuntimeAnimatorController[] BuildControllers(List<GameObject> prefabs)
         {
             List<RuntimeAnimatorController> list = new List<RuntimeAnimatorController>();
@@ -195,6 +206,7 @@ namespace EvacuationDemo
                     else if (n.EndsWith("_Walk")) walk = c;
                     else if (n.EndsWith("_Run")) run = c;
                 }
+                // 缺少待机片段时尝试复用步行片段，无法建立基础状态则跳过该模型。
                 if (idle == null) idle = walk;
                 if (idle == null) continue;
 
@@ -227,6 +239,7 @@ namespace EvacuationDemo
             return list.ToArray();
         }
 
+        // 首次生成时用正弦波和音量包络合成警报，后续构建复用音频资源。
         static AudioClip CreateAlarmClip()
         {
             string assetPath = "Assets/EvacuationDemo/Audio/alarm_loop.wav";
@@ -250,6 +263,7 @@ namespace EvacuationDemo
             return AssetDatabase.LoadAssetAtPath<AudioClip>(assetPath);
         }
 
+        // 按 WAV 格式写入文件头和采样数据，浮点振幅先限幅再量化为有符号短整数。
         static void WriteWav(string path, float[] data, int sampleRate)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path));
@@ -277,6 +291,7 @@ namespace EvacuationDemo
             }
         }
 
+        // 按资源目录层级补齐缺失文件夹。
         static void EnsureFolder(string path)
         {
             if (AssetDatabase.IsValidFolder(path)) return;

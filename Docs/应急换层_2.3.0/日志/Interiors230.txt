@@ -1,0 +1,80 @@
+Station interior update 2.3.0
+Start Game_B1B2
+XHS cabinets 28
+XHS SecurityTunnel 4 bounds (1.58, 1.75, 1.10) center (-6.82, 0.87, -26.75)
+XHS GlassEntrance 3 bounds (10.17, 4.65, 12.68) center (6.00, 7.32, 37.85)
+XHS CustomerDesk 2 bounds (5.45, 4.20, 1.16) center (0.00, 2.10, -26.75)
+XHS Wayfinder 1 bounds (1.60, 2.51, 0.19) center (-12.50, 1.25, 29.25)
+XHS FareReader 28 bounds (0.48, 1.15, 1.15) center (-12.35, 0.58, -22.65)
+XHS 11 batches, 155 legends; static colliders matched 857
+Pictures Game_B1B2
+XHS FareLine_South z=-22.65 entry=6 exit=7 direct, reverse detour, no bypass
+XHS Unpaid hall clear gap to readers 2.94 m
+XHS desk z=-26.75 scanner x=-6.82 z=-26.75 gap=3.31 m
+XHS desk z=-26.75 scanner x=6.82 z=-26.75 gap=3.31 m
+XHS FareLine_North z=22.65 entry=6 exit=7 direct, reverse detour, no bypass
+XHS Unpaid hall clear gap to readers 2.94 m
+XHS desk z=26.75 scanner x=-6.82 z=26.75 gap=3.31 m
+XHS desk z=26.75 scanner x=6.82 z=26.75 gap=3.31 m
+XHS Elevator_In behind StairBank_-14 x=0.00 landing gap=1.40 m
+XHS ElevatorStop_0_Elevator_In (0.00, 0.10, -2.50) clear
+XHS ElevatorStop_1_Elevator_In (0.00, -4.40, -2.50) clear
+XHS Elevator_Out behind ExitShaft_38_-6 x=-10.90 landing gap=0.70 m
+XHS ElevatorStop_0_Elevator_Out (-10.90, 5.10, 48.40) clear
+XHS ElevatorStop_1_Elevator_Out (-10.90, 0.10, 48.40) clear
+XHS Verified service + lift paths=48 stops=4
+Start Game_Xixi
+XX cabinets 44
+XX SecurityTunnel 4 bounds (1.58, 1.75, 1.10) center (-6.82, 0.87, -26.75)
+XX GlassEntrance 5 bounds (10.17, 4.65, 12.68) center (-14.00, 7.32, 37.85)
+XX CustomerDesk 2 bounds (5.45, 4.20, 1.16) center (0.00, 2.10, -26.75)
+XX Wayfinder 1 bounds (1.60, 2.51, 0.19) center (-21.50, 1.25, 29.25)
+XX FareReader 44 bounds (0.48, 1.15, 1.15) center (-19.95, 0.58, -22.65)
+XX 12 batches, 259 legends; static colliders matched 1460
+Pictures Game_Xixi
+XX FareLine_South z=-22.65 entry=10 exit=11 direct, reverse detour, no bypass
+XX Unpaid hall clear gap to readers 2.94 m
+XX desk z=-26.75 scanner x=-6.82 z=-26.75 gap=3.31 m
+XX desk z=-26.75 scanner x=6.82 z=-26.75 gap=3.31 m
+XX FareLine_North z=22.65 entry=10 exit=11 direct, reverse detour, no bypass
+XX Unpaid hall clear gap to readers 2.94 m
+XX desk z=26.75 scanner x=-6.82 z=26.75 gap=3.31 m
+XX desk z=26.75 scanner x=6.82 z=26.75 gap=3.31 m
+XX Elevator_East behind StairBank_-14_12 x=11.80 landing gap=1.40 m
+XX ElevatorStop_0_Elevator_East (11.80, 0.10, -2.50) clear
+XX ElevatorStop_1_Elevator_East (11.80, -4.40, -2.50) clear
+XX Elevator_In behind StairBank_-14_-12 x=-11.80 landing gap=1.40 m
+XX ElevatorStop_0_Elevator_In (-11.80, 0.10, -2.50) clear
+XX ElevatorStop_1_Elevator_In (-11.80, -4.40, -2.50) clear
+XX Elevator_Out behind ExitShaft_38_-14 x=-18.90 landing gap=0.70 m
+XX ElevatorStop_0_Elevator_Out (-18.90, 5.10, 48.40) clear
+XX ElevatorStop_1_Elevator_Out (-18.90, 0.10, 48.40) clear
+XX Verified service + lift paths=90 stops=6
+Start Game_WestLake
+WL cabinets 56
+WL SecurityTunnel 4 bounds (1.58, 1.75, 1.10) center (-6.82, 0.87, -26.75)
+WL GlassEntrance 8 bounds (10.17, 4.65, 12.68) center (-19.00, 7.32, -38.85)
+WL CustomerDesk 2 bounds (5.45, 4.20, 1.16) center (0.00, 2.10, -26.75)
+WL Wayfinder 1 bounds (1.60, 2.51, 0.19) center (-27.50, 1.25, 29.25)
+WL FareReader 56 bounds (0.48, 1.15, 1.15) center (-25.65, 0.58, -22.65)
+WL 15 batches, 340 legends; static colliders matched 1903
+Pictures Game_WestLake
+WL FareLine_North z=22.65 entry=10 exit=17 direct, reverse detour, no bypass
+WL Unpaid hall clear gap to readers 2.94 m
+WL desk z=26.75 scanner x=-6.82 z=26.75 gap=3.31 m
+WL desk z=26.75 scanner x=6.82 z=26.75 gap=3.31 m
+WL FareLine_South z=-22.65 entry=10 exit=17 direct, reverse detour, no bypass
+WL Unpaid hall clear gap to readers 2.94 m
+WL desk z=-26.75 scanner x=-6.82 z=-26.75 gap=3.31 m
+WL desk z=-26.75 scanner x=6.82 z=-26.75 gap=3.31 m
+WL Elevator_In behind StairBank_8 x=0.00 landing gap=1.40 m
+WL ElevatorStop_0_Elevator_In (0.00, 0.10, 19.50) clear
+WL ElevatorStop_1_Elevator_In (0.00, -4.90, 19.50) clear
+WL ElevatorStop_2_Elevator_In (0.00, -9.90, 19.50) clear
+WL ElevatorStop_3_Elevator_In (0.00, -14.90, 19.50) clear
+WL Elevator_Out behind ExitShaft_39_-19 x=-23.90 landing gap=0.70 m
+WL ElevatorStop_0_Elevator_Out (-23.90, 5.10, 49.40) clear
+WL ElevatorStop_1_Elevator_Out (-23.90, 0.10, 49.40) clear
+WL Verified service + lift paths=144 stops=6
+Verified 640 routes
+Complete

@@ -5,6 +5,7 @@ using System.Collections.Generic;
 
 // Runtime controls shared by the three stations. Observation uses a horizontal
 // slice through the 3D scene so the upper decks never cover the selected floor.
+// 协调玩家视角和按楼层观察的俯视相机，管理演练倍速、暂停与数据叠加。
 public class MetroControl:MonoBehaviour
 {
     static MetroControl current;
@@ -26,19 +27,23 @@ public class MetroControl:MonoBehaviour
     Text heatLabel;
     GameObject[] badges;
     bool minimal;
+    // 紧凑模式减少常驻信息，让俯视图留出更多可观察区域。
     public void Compact(){
         minimal=!minimal;flow.ui.Compact(minimal);
         status.transform.parent.gameObject.SetActive(!minimal);
     }
+    // 热力显示只切换绘制方式，统计模块仍按原来的间隔采样。
     void Heat(){heat=!heat;heatLabel.text=heat?"H 热力图 开":"H 热力图 关";}
     float rate=1;
     bool paused;
     readonly List<Image> dots=new List<Image>();
+    // 其他输入组件通过这些状态判断当前是否由观察视图或弹窗接管。
     public bool Observing{get;private set;}
     public static bool IsWatching=>current&&current.Observing;
     public static bool Blocked=>GameFlowManager.Confirming||IncidentExercise.Pending||MetroAtlas.Visible||(current&&(current.paused||current.Observing||current.settings&&current.settings.IsOpen||current.flow.IsFinished));
     static Color teal=new Color32(92,237,204,255);
     static Color navy=new Color32(11,36,47,248);
+    // 创建工具栏按钮并关闭自动焦点导航，避免游戏方向键切换按钮。
     Button Tool(Transform parent,string msg,float x,float y,float w,UnityEngine.Events.UnityAction act)
     {
         var btn=UIUtility.CreateButton(parent,msg,msg,new Vector2(w,50),Vector2.zero,21,act);
@@ -47,12 +52,14 @@ public class MetroControl:MonoBehaviour
         var n=btn.navigation;n.mode=Navigation.Mode.None;btn.navigation=n;
         return btn;
     }
+    // 同一播报通道按索引播放提示音，新提示到来时结束上一次播报。
     public static void Say(int i)
     {
         if(!current||!current.speaker)return;
         var clip=Resources.Load<AudioClip>("Metro/Voice"+i);
         if(clip){current.speaker.Stop();current.speaker.clip=clip;current.speaker.Play();}
     }
+    // 初始化相机、声音、操作栏和观察视图的标记层。
     void Awake()
     {
         current=this;flow=GetComponent<GameFlowManager>();
@@ -91,6 +98,7 @@ public class MetroControl:MonoBehaviour
         Tool(floors.transform,"＋",-26,-222,65,()=>zoom=Mathf.Min(2.4f,zoom+.25f));
         Tool(floors.transform,"－",-99,-222,65,()=>zoom=Mathf.Max(1,zoom-.25f));
         badges=new GameObject[flow.exitPoints.Length];
+        // 为每个出口预建编号与开放状态标记，随俯视相机更新屏幕位置。
         for(int i=0;i<badges.Length;i++){
             var mark=UIUtility.CreateText(overlay,"Gate"+i,((char)(65+i)).ToString()+(GameSettings.IsOpen(i)?"":"×"),22,GameSettings.IsOpen(i)?Color.yellow:Color.white,TextAnchor.MiddleCenter,new Vector2(58,30),Vector2.zero);
             mark.gameObject.AddComponent<Outline>().effectColor=Color.black;badges[i]=mark.gameObject;
@@ -99,6 +107,7 @@ public class MetroControl:MonoBehaviour
         UIUtility.AnchorBottomCenter(legend.rectTransform,0,88);
         summary=UIUtility.CreateText(legend.transform,"Summary","",21,Color.white,TextAnchor.MiddleCenter,new Vector2(950,56),Vector2.zero);
         floors.SetActive(false);
+        // 在场景内补充关闭出口的提示，便于从站厅和出口层识别。
         for(int i=0;i<flow.exitPoints.Length;i++)
         {
             if(GameSettings.IsOpen(i))continue;
@@ -111,16 +120,19 @@ public class MetroControl:MonoBehaviour
             }
         }
     }
+    // 等场景组件完成初始化后再应用开局观察选项。
     void Start()
     {
         if(GameSettings.Observer)ToggleView();
         else flow.player.LockCursor(GameSettings.ControlMode==0);
     }
+    // 限制观察楼层范围，同步楼层名和观察提示。
     public void ChangeFloor(int by)
     {
         floor=Mathf.Clamp(floor+by,1,flow.FloorCount);
         if(Observing){if((floor==1)!=minimal)Compact();flow.ui.SetFloor(floor); flow.ui.SetObjective("俯视观察    /    开放出口 "+GameSettings.OpenExits);}
     }
+    // 切换视角时同时转交相机、光标、触控层和玩家移动权限。
     public void ToggleView()
     {
         if(GameFlowManager.Confirming||IncidentExercise.Pending||flow.IsFinished||MetroAtlas.Visible||settings&&settings.IsOpen||!Observing&&flow.player.InputLocked)return;
@@ -133,6 +145,7 @@ public class MetroControl:MonoBehaviour
         flow.player.LockCursor(!Observing&&!paused&&GameSettings.ControlMode==0);
         if(flow.ui)flow.ui.ViewHint(Observing);
         viewText.text=Observing?"V  漫游":"V  俯视";
+        // 俯视期间使用独立的楼层标记，返回第一人称后恢复玩家所在层的路线。
         if(map){if(map.IsExpanded)map.ToggleExpanded();map.enabled=!Observing;}
         if(Observing)
         {
@@ -144,13 +157,16 @@ public class MetroControl:MonoBehaviour
         }
         else {if(flow.routeGuide)flow.routeGuide.gameObject.SetActive(true);flow.RestoreFloor();}
     }
+    // 暂停同步冻结模拟时钟和音频，恢复时沿用手动选择的倍速。
     public void Pause()
     {
         paused=!paused;Time.timeScale=paused?0:rate; AudioListener.pause=paused;
         pauseLabel.text=paused?"继续":"暂停";
         flow.player.LockCursor(!paused&&!Observing&&GameSettings.ControlMode==0);
     }
+    // 在一倍、两倍和四倍间循环，暂停时只更新待恢复的倍率。
     public void Speed(){rate=rate==1?2:rate==2?4:1;speedLabel.text=rate+" ×";if(!paused)Time.timeScale=rate;}
+    // 弹窗优先处理输入，正常演练时再响应视角、暂停、倍速和警报快捷键。
     void Update()
     {
         if(GameFlowManager.Confirming||IncidentExercise.Pending||flow.IsFinished||MetroAtlas.Visible||settings&&settings.IsOpen)return;
@@ -165,6 +181,7 @@ public class MetroControl:MonoBehaviour
             if(Input.GetKeyDown(KeyCode.I))Compact();
             if(Input.GetKeyDown(KeyCode.H))Heat();
             zoom=Mathf.Clamp(zoom+Input.mouseScrollDelta.y*.2f,1,2.4f);
+            // 放大后可拖动观察中心，平移范围和移动灵敏度随缩放比例调整。
             if(Input.GetMouseButton(1))focus+=new Vector2(Input.GetAxis("Mouse Y"),-Input.GetAxis("Mouse X"))*(2/zoom);
             float pan=1-1/zoom;
             focus=new Vector2(Mathf.Clamp(focus.x,-30*pan,30*pan),Mathf.Clamp(focus.y,-54*pan,54*pan));
@@ -176,8 +193,10 @@ public class MetroControl:MonoBehaviour
         int level=Observing?floor:flow.FloorOf(flow.player.transform.position.y);
         status.text=c.AlarmTriggered?"本层当前 "+flow.Stats.Current(level).ToString("F2")+"    峰值 "+flow.Stats.PeakDensity(level).ToString("F2")+" 人/m²    累计拥堵格 "+flow.Stats.CongestionCount:
             (GameSettings.Manual?"漫游中    /    按 G 启动演练":"准备演练    /    先完成避险判断");
+        // 仅观察模式在全员到达或达到模拟时限时自动结算。
         if(Observing && c.AlarmTriggered && (c.RemainingCrowd==0||c.Seconds>=RoutePolicy.Limit))flow.EndObservation();
     }
+    // 复用标记对象，把世界位置投影到归一化视口坐标后设置界面锚点。
     void Dot(int i,Vector3 pos,Color color,float size)
     {
         if(i>=dots.Count)
@@ -190,6 +209,7 @@ public class MetroControl:MonoBehaviour
         d.rectTransform.anchorMin=d.rectTransform.anchorMax=new Vector2(p.x,p.y);
         d.rectTransform.sizeDelta=Vector2.one*size;
     }
+    // 在人物移动后更新正交相机，用近远裁剪面隔离当前观察层。
     void LateUpdate()
     {
         if(!Observing||flow.IsFinished)return;
@@ -198,6 +218,7 @@ public class MetroControl:MonoBehaviour
         overhead.orthographicSize=Mathf.Max(60f/overhead.aspect,(map?map.levels[floor-1].halfX:30)+5)/zoom;
         overhead.nearClipPlane=7.6f;overhead.farClipPlane=12.2f;
         int used=0,total=0;
+        // 将本次采样的网格人数映射成颜色，独立于下方的历史拥堵标记。
         if(heat){
             foreach(var cell in flow.Stats.Live){
                 if(cell.Key.y!=floor)continue;
@@ -217,15 +238,18 @@ public class MetroControl:MonoBehaviour
             rect.anchoredPosition=new Vector2(0,24);
             rect.SetAsLastSibling();
         }
+        // 只画当前楼层的热点和在途乘客，出口层另标出开放出口。
         for(int i=0;i<flow.Stats.CongestionCount;i++)
             if(flow.Stats.HotFloor(i)==floor)Dot(used++,flow.Stats.HotPoint(i),new Color(1,.18f,.11f,.76f),28);
         foreach(var a in flow.crowd.ActiveAgents)
             if(a&&flow.FloorOf(a.transform.position.y)==floor){Dot(used++,a.transform.position,teal,11);total++;}
         if(floor==1)for(int i=0;i<flow.exitPoints.Length;i++)
             if(GameSettings.IsOpen(i))Dot(used++,flow.exitPoints[i].position,Color.yellow,20);
+        // 隐藏本帧没有复用的标记，防止切层后残留上一层的人群。
         for(int k=used;k<dots.Count;k++)dots[k].enabled=false;
         summary.text="本层在途 "+total+" 人    /    青点 乘客   蓝黄红 当前密度   红点 历史拥堵   黄点 出口";
     }
+    // 结算时冻结模拟并收起游戏操作层，为结果面板让出输入。
     public void Finish()
     {
         Time.timeScale=0; AudioListener.pause=false;

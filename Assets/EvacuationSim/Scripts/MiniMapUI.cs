@@ -69,6 +69,7 @@ public class MiniMapUI : MonoBehaviour
     static readonly Color ExitColor = new Color(0.25f, 0.95f, 0.45f);
     static readonly Color PlayerColor = new Color(1f, 0.85f, 0.2f);
 
+    // 启动时创建单层小地图和多层总览，首次强制同步当前位置。
     void Start()
     {
         if (player == null) player = FindObjectOfType<PlayerController>();
@@ -82,6 +83,7 @@ public class MiniMapUI : MonoBehaviour
         RefreshBig();
     }
 
+    // 用锚点、轴心和偏移共同定义地图元素在父区域内的定位方式。
     RectTransform NewRect(string name, Transform parent, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot,
         Vector2 pos, Vector2 size, Color color, bool raycast)
     {
@@ -99,6 +101,7 @@ public class MiniMapUI : MonoBehaviour
         return rt;
     }
 
+    // 为楼层名、图例和操作说明创建统一字体的文字节点。
     Text NewText(string name, Transform parent, Vector2 anchor, Vector2 pos, Vector2 size, int fontSize, Color color)
     {
         GameObject go = new GameObject(name);
@@ -120,6 +123,7 @@ public class MiniMapUI : MonoBehaviour
         return t;
     }
 
+    // 小地图只显示当前楼层，底图、出口点和玩家点独立更新。
     void BuildSmallPanel()
     {
         smallMapW = smallWidth - 20f;
@@ -162,6 +166,7 @@ public class MiniMapUI : MonoBehaviour
     }
 
     RectTransform bigZone;
+    // 总览为各层保留独立底图和标签，方便对照楼层间的位置。
     void BuildBigPanel()
     {
         bigWidth=1170;bigHeight=828;
@@ -198,10 +203,12 @@ public class MiniMapUI : MonoBehaviour
         bigZone.gameObject.SetActive(false);
         bigPlayerDot=NewRect("BigPlayerDot",bigMap,center,center,center,Vector2.zero,Vector2.one*13,PlayerColor,false).GetComponent<Image>();
     }
+    // 总览将纵向映射到屏幕横轴，横向取反映射到纵轴，与旋转后的底图一致。
     Vector2 Project(int lv,Vector3 p){
         var r=bigLevelRects[lv-1].rectTransform;
         return r.anchoredPosition+new Vector2(p.z/GetHalfZ(lv)*r.sizeDelta.y*.5f,-p.x/GetHalfX(lv)*r.sizeDelta.x*.5f);
     }
+    // 两张地图互斥显示，展开时立即刷新玩家与封控区的位置。
     public void ToggleExpanded()
     {
         expanded = !expanded;
@@ -212,6 +219,7 @@ public class MiniMapUI : MonoBehaviour
 
     public bool IsExpanded { get { return expanded; } }
 
+    // 根据玩家的世界高度归层，缺少场景引用时先使用第一层。
     int CurrentFloor
     {
         get
@@ -221,6 +229,7 @@ public class MiniMapUI : MonoBehaviour
         }
     }
 
+    // 取宽高缩放比中的较小值，让完整楼层等比放入地图窗口。
     float SmallScale(int floor)
     {
         float halfX = GetHalfX(floor);
@@ -230,6 +239,7 @@ public class MiniMapUI : MonoBehaviour
 
     // Rasterize the baked walkable surface once per level, including separate islands.
     readonly Dictionary<int,Sprite> plans=new Dictionary<int,Sprite>();
+    // 按楼层缓存由导航网格绘制的底图，减少逐帧生成纹理的开销。
     Sprite Plan(int floor){
         if(plans.TryGetValue(floor,out var cached))return cached;
         int width=164,height=256;
@@ -239,8 +249,10 @@ public class MiniMapUI : MonoBehaviour
         for(int i=0;i<pixels.Length;i++)pixels[i]=new Color32(14,32,46,255);
         var mesh=UnityEngine.AI.NavMesh.CalculateTriangulation();
         float hx=GetHalfX(floor),hz=GetHalfZ(floor),y=flow.FloorHeight(floor);
+        // 将世界坐标转换到纹理像素空间，用二维叉积求三角形内的相对位置。
         Vector2 project(Vector3 v)=>new Vector2((.5f+v.x/(2*hx))*width,(.5f+v.z/(2*hz))*height);
         float cross(Vector2 u,Vector2 v)=>u.x*v.y-u.y*v.x;
+        // 按三角形平均高度筛选楼层，避免将其他层的通道画到当前底图。
         for(int i=0;i<mesh.indices.Length;i+=3){
             var a=mesh.vertices[mesh.indices[i]];var b=mesh.vertices[mesh.indices[i+1]];var c=mesh.vertices[mesh.indices[i+2]];
             if(Mathf.Abs((a.y+b.y+c.y)/3-y)>2.4f)continue;
@@ -250,6 +262,7 @@ public class MiniMapUI : MonoBehaviour
             float denom=cross(u,v);if(Mathf.Abs(denom)<.001f)continue;
             bool stair=Mathf.Max(Mathf.Abs(a.y-b.y),Mathf.Abs(a.y-c.y))>.16f;
             if(!stair&&Mathf.Abs(a.y-y)>.33f)continue;
+            // 仅遍历三角形包围盒内的像素中心，用重心坐标判定覆盖范围。
             for(int row=Mathf.Max(0,(int)left.y);row<=Mathf.Min(height-1,(int)right.y);row++)
             for(int col=Mathf.Max(0,(int)left.x);col<=Mathf.Min(width-1,(int)right.x);col++){
                 Vector2 q=new Vector2(col+.5f,row+.5f)-o;
@@ -258,12 +271,13 @@ public class MiniMapUI : MonoBehaviour
             }
         }
         // Arrow orientation and location come from the same rows as the one-way links.
+        // 在可行走区域上叠加本层闸机的通行方向，方向与导航连接一致。
         foreach(var gate in FindObjectsOfType<FareGateRow>()){
             if(Mathf.Abs(gate.transform.position.y-y)>.1f)continue;
             for(int lane=-gate.halfCount;lane<=gate.halfCount;lane++){
                 var uv=project(gate.Center(lane));
                 int x=Mathf.RoundToInt(uv.x),z=Mathf.RoundToInt(uv.y),dir=(int)gate.Direction(lane);
-                var color=FareGateRow.Entry(lane)?new Color32(112,211,255,255):new Color32(255,226,141,255);
+                var color=!gate.Released&&FareGateRow.Entry(lane)?new Color32(112,211,255,255):new Color32(255,226,141,255);
                 for(int j=-2;j<=2;j++)pixels[(z+j)*width+x]=color;
                 pixels[(z+dir)*width+x-1]=pixels[(z+dir)*width+x+1]=color;
             }
@@ -272,8 +286,18 @@ public class MiniMapUI : MonoBehaviour
         var sprite=Sprite.Create(texture,new Rect(0,0,width,height),Vector2.one*.5f,100,0,SpriteMeshType.FullRect);
         plans.Add(floor,sprite);return sprite;
     }
+    // 放行改变了站厅闸机方向，只重建受影响的第二层缓存并释放旧底图。
+    public void RefreshAfterRelease(){
+        if(!flow||!plans.TryGetValue(2,out var old))return;
+        plans.Remove(2);
+        if(bigLevelRects.Count>=2)bigLevelRects[1].sprite=Plan(2);
+        if(smallFloorFill)RefreshSmall(true);
+        if(old){Destroy(old.texture);Destroy(old);}
+    }
+    // 运行时生成的精灵与纹理都需随地图销毁。
     void OnDestroy(){foreach(var e in plans.Values)if(e){Destroy(e.texture);Destroy(e);}}
     RectTransform zoneMark,heading;
+    // 换层时更新底图大小、当前楼层标题和可用出口，平时只移动动态标记。
     void RefreshSmall(bool force)
     {
         int floor = CurrentFloor;
@@ -292,6 +316,7 @@ public class MiniMapUI : MonoBehaviour
         }
 
         int used = 0;
+        // 仅保留当前层的开放出口，复用后多出的标点暂时隐藏。
         if (exits != null)
         {
             for (int i = 0; i < exits.Length; i++)
@@ -309,6 +334,7 @@ public class MiniMapUI : MonoBehaviour
         else smallTitle.text = "小地图";
     }
 
+    // 出口标记按需创建，后续楼层切换优先复用已有对象。
     Image GetSmallDot(int i)
     {
         while (smallExitDots.Count <= i)
@@ -321,18 +347,21 @@ public class MiniMapUI : MonoBehaviour
         return smallExitDots[i];
     }
 
+    // 为横向投影提供非零的楼层半宽，防止无效尺寸导致除零。
     float GetHalfX(int floor)
     {
         if (levels != null && floor >= 1 && floor <= levels.Length) return Mathf.Max(1f, levels[floor - 1].halfX);
         return 11f;
     }
 
+    // 纵向半长与横向半宽分别读取，支持不同长宽比例的站厅。
     float GetHalfZ(int floor)
     {
         if (levels != null && floor >= 1 && floor <= levels.Length) return Mathf.Max(1f, levels[floor - 1].halfZ);
         return 46f;
     }
 
+    // 总览中高亮玩家所在层，并将玩家与封控区投影到各自楼层。
     void RefreshBig()
     {
         int floor = CurrentFloor;
@@ -359,8 +388,11 @@ public class MiniMapUI : MonoBehaviour
         }
     }
 
+    // 观察模式切换时同步启停独立画布，保留底图缓存。
     void OnDisable(){if(canvas)canvas.enabled=false;}
+    // 退出观察视角时重新启用已有地图画布。
     void OnEnable(){if(canvas)canvas.enabled=true;}
+    // 等玩家本帧移动完成后更新位置、朝向和封控标记。
     void LateUpdate()
     {
         if(MetroControl.Blocked)return;
@@ -381,6 +413,7 @@ public class MiniMapUI : MonoBehaviour
                 Mathf.Clamp(p.z * scale, -hz, hz));
         }
 
+        // 朝向和封控标记只需创建一次，之后跟随玩家所在层刷新。
         if(flow&&flow.crowd&&smallPlayerDot){
             if(!zoneMark){
                 zoneMark=UIUtility.CreateBoxImage(smallMap,"Zone",Vector2.one*10,Vector2.zero,Color.red).rectTransform;

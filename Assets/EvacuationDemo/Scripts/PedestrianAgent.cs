@@ -24,17 +24,20 @@ public class PedestrianAgent : MonoBehaviour
 
     public Vector3 Velocity { get { return velocity; } }
 
+    // 缓存自身变换，供后续朝向和位移计算使用。
     void Awake()
     {
         cached = transform;
     }
 
+    // 绑定负责本轮演示的管理器和角色动画组件。
     public void Initialize(EvacuationManager m, Animator anim)
     {
         manager = m;
         animator = anim;
     }
 
+    // 接收世界坐标序列，从首个路径点重新开始跟随。
     public void SetRoute(Vector3[] pts)
     {
         route = pts;
@@ -42,6 +45,7 @@ public class PedestrianAgent : MonoBehaviour
         velocity = Vector3.zero;
     }
 
+    // 只调整水平朝向，目标与当前位置重合时保持原角度。
     public void FaceTowards(Vector3 worldPoint)
     {
         Vector3 d = worldPoint - cached.position;
@@ -52,6 +56,7 @@ public class PedestrianAgent : MonoBehaviour
         }
     }
 
+    // 准备阶段保持待机，疏散时按顺序向下一个平面路径点移动。
     void Update()
     {
         if (Evacuated || manager == null) return;
@@ -72,6 +77,7 @@ public class PedestrianAgent : MonoBehaviour
         target.y = pos.y;
         Vector3 to = target - pos;
         float dist = to.magnitude;
+        // 进入路径点容差范围即推进索引，最后一点完成后登记离场。
         if (dist < 0.30f)
         {
             routeIndex++;
@@ -86,6 +92,7 @@ public class PedestrianAgent : MonoBehaviour
         float speed = running ? runSpeed : walkSpeed;
         Vector3 newPos=Vector3.MoveTowards(pos,target,Time.deltaTime*manager.SpeedMultiplier*speed);
         newPos.y=Mathf.Lerp(.02f,.18f,Mathf.InverseLerp(-14.65f,-14.4f,newPos.z));
+        // 先询问管理器前方是否有空间，受阻时暂停位移并切回待机动画。
         if(!manager.HasSpace(this,newPos)){velocity=Vector3.zero;SetAnimSpeed(0f);return;}
         velocity=dir*speed;
         cached.position = newPos;
@@ -100,12 +107,14 @@ public class PedestrianAgent : MonoBehaviour
         SetAnimSpeed(normalized * (running ? 2f : 1f));
 
         // 到达出口区域或跑出边界 → 判定疏散成功
+        // 对越过出口线或偏出场景边界的行人执行离场处理。
         if (cached.position.z < -33.0f || Mathf.Abs(cached.position.x) > 40f)
         {
             Evacuate();
         }
     }
 
+    // 仅在动画组件和控制器均有效时写入速度参数。
     void SetAnimSpeed(float value)
     {
         if (animator && animator.runtimeAnimatorController)
@@ -114,6 +123,7 @@ public class PedestrianAgent : MonoBehaviour
         }
     }
 
+    // 忽略竖直方向差异，比较行人与指定点的平面距离。
     public float DistanceTo(Vector3 p)
     {
         Vector3 d = cached.position - p;
@@ -121,6 +131,7 @@ public class PedestrianAgent : MonoBehaviour
         return d.magnitude;
     }
 
+    // 离场标记避免重复通知管理器，并结束该行人的动画和移动。
     void Evacuate()
     {
         if (Evacuated) return;

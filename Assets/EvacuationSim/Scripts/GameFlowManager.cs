@@ -30,21 +30,26 @@ public class GameFlowManager : MonoBehaviour
     public string exitLabelText = "出口  EXIT";
 
     public EvacStats Stats=>stats;
+    // 区分观察结束与玩家到达，未记录玩家出口时 UsedExit 保持 -1。
     public bool Observed { get; private set; }
     public int UsedExit { get; private set; }=-1;
     MetroControl control;
     float elapsed;
+    // 进入场景时清除上一轮退出确认、时间暂停和音频暂停状态。
     void Awake()
     {
         GameSettings.SyncScene();
         Confirming=false;Time.timeScale=1;
         AudioListener.pause=false;
     }
+    // 返回第一人称或放行时，即使层号未变也要重新生成目标文案。
     public void RestoreFloor(){UpdateFloor(true);}
+    // 观察模式以人群时钟结算，结束时仍可能有乘客在途。
     public void EndObservation(){if(!finished){Observed=true;elapsed=crowd.Seconds;Finish();}}
     bool finished;
     int currentFloor;
 
+    // 连接场景中预置的玩家、出口和统计组件，并为缺少统计组件的场景补齐引用。
     void Start()
     {
         AudioListener.volume = GameSettings.Testing?0:GameSettings.Volume;
@@ -55,6 +60,7 @@ public class GameFlowManager : MonoBehaviour
         stats.crowd = crowd;
         if(crowd!=null && player!=null && exitPoints.Length>0)
         {
+            // 指定单一出口时只保留对应引导点，清空可能指向其他出口的旧主路线。
             if(routeGuide!=null&&routeGuide.levels.Length>=2 && GameSettings.Exit>=0)
             {
                 var r=routeGuide.levels[1];
@@ -70,6 +76,7 @@ public class GameFlowManager : MonoBehaviour
         UpdateFloor(true);
     }
 
+    // 结算后仍允许重新开始，暂停或查阅地图时暂缓更新游戏流程。
     void Update()
     {
         if (finished)
@@ -79,6 +86,7 @@ public class GameFlowManager : MonoBehaviour
         }
 
         if(MetroAtlas.Visible||Time.timeScale==0)return;
+        // 有人群管理器时统一从放行时刻计时，旧场景沿用逐帧累加。
         if(crowd!=null)elapsed=crowd.Seconds;
         else elapsed+=Time.deltaTime;
         if (ui != null) ui.SetTime(elapsed);
@@ -91,6 +99,7 @@ public class GameFlowManager : MonoBehaviour
             return;
         }
 
+        // 观察模式和放行前的自由漫游都不会触发玩家到达结算。
         if(MetroControl.IsWatching||crowd&&!crowd.AlarmTriggered)return;
         if (player != null && FloorOf(player.transform.position.y) == exitFloor)
         {
@@ -102,6 +111,7 @@ public class GameFlowManager : MonoBehaviour
                 {
                     if (exitPoints[i] == null) continue;
                     Vector2 b = new Vector2(exitPoints[i].position.x, exitPoints[i].position.z);
+                    // 先用平面距离筛选附近出口，再核对开放状态和实际过门位置。
                     if (Vector2.Distance(a,b)<=exitRadius)
                     {
                         if(GameSettings.IsOpen(i)){ if(RoutePolicy.Arrived(player.transform.position,exitPoints[i].position)){ UsedExit=i; reached=true; break; } continue; }
@@ -126,6 +136,7 @@ public class GameFlowManager : MonoBehaviour
             return y < -2.25f ? 2 : 1;
         }
 
+        // 用最近的楼面高度归层，楼梯上的位置也能映射到相邻楼层之一。
         int best = 1;
         float bestDist = float.MaxValue;
         for (int i = 0; i < floorHeights.Length; i++)
@@ -145,6 +156,7 @@ public class GameFlowManager : MonoBehaviour
         get { return (floorHeights != null && floorHeights.Length > 0) ? floorHeights.Length : 2; }
     }
 
+    // 对外层号从 1 开始，访问高度表前先换算为从 0 开始的数组下标。
     public float FloorHeight(int floor)
     {
         if (floorHeights != null && floorHeights.Length > 0)
@@ -155,12 +167,14 @@ public class GameFlowManager : MonoBehaviour
         return floor >= 2 ? -4.5f : 0f;
     }
 
+    // 优先显示构建场景时写入的楼层名，缺少配置时提供旧版双层名称。
     public string FloorName(int floor)
     {
         if (floorNames != null && floor > 0 && floor <= floorNames.Length) return floorNames[floor - 1];
         return floor >= 2 ? "地下二层（乘车层）" : "地下一层（检票层）";
     }
 
+    // 仅在换层或强制刷新时同步路线、楼层标签和当前目标。
     void UpdateFloor(bool force)
     {
         if (player == null) return;
@@ -183,13 +197,16 @@ public class GameFlowManager : MonoBehaviour
                         ? "沿蓝色路线走固定楼梯前往站厅"
                         : "跟随颜色线条穿过闸机，从车站出口撤离";
                 }
-                if(crowd && crowd.AlarmTriggered)goal=floor==exitFloor?"前往开放出口":GameSettings.Baseline?"对照组 · 仅走固定楼梯":IncidentExercise.Current.goal;
+                // 放行后按出口层、实验组别和实际可用扶梯数覆盖常规漫游提示。
+                if(crowd && crowd.AlarmTriggered)goal=floor==exitFloor?"前往开放出口":GameSettings.Baseline?"对照组 · 仅走固定楼梯":
+                    crowd.OpenEscalators>0?(floor==2?"沿指引过闸，走固定楼梯出站":"走固定楼梯或指定上行扶梯"):IncidentExercise.Current.goal;
                 else if(GameSettings.Manual)goal="漫游中，按 G 开始避险判断";
                 ui.SetObjective(floor<=2?"开放出口 "+GameSettings.OpenExits+"  ·  "+goal:goal);
             }
         }
     }
 
+    // 先锁定输入并停止日志，再用同一时刻的数据生成报告和结算界面。
     void Finish()
     {
         finished = true;
@@ -209,23 +226,28 @@ public class GameFlowManager : MonoBehaviour
     }
 
     public static bool Confirming;
+    // 仅对正在计时且尚未结束的演练询问是否保存，防止重复创建弹窗。
     public void ConfirmLeave(bool restart)
     {
         if(!crowd||!crowd.AlarmTriggered||finished){Leave(restart);return;}
         if(GameObject.Find("ConfirmLeave"))return;
+        // 暂存倍速、声音和光标状态，取消退出时可恢复原来的操作环境。
         float rate=Time.timeScale;bool pause=AudioListener.pause,locked=player.CursorLocked;
         Time.timeScale=0;AudioListener.pause=true;player.LockCursor(false);
         Confirming=true;var canvas=UIUtility.CreateCanvas("ConfirmLeave",280);
         var root=canvas.transform;
         UIUtility.CreateFullImage(root,"Backdrop",new Color(.025f,.085f,.13f,.9f),true);
         UIUtility.CreateText(root,"Title","演练尚未结束，是否保存当前进度？",40,Color.white,TextAnchor.MiddleCenter,new Vector2(1500,100),new Vector2(0,105));
+        // 手动保存会标记终止原因，统计时可以区分中止与全员到达。
         UIUtility.CreateButton(root,"Save","保存并结束",new Vector2(325,96),new Vector2(-360,-65),29,()=>{
             Confirming=false;Destroy(canvas.gameObject);ExperimentLog.ForcedReason="manual_stop";EndObservation();});
         UIUtility.CreateButton(root,"Leave",restart?"放弃并重来":"放弃并返回",new Vector2(325,96),new Vector2(0,-65),29,()=>Leave(restart));
         UIUtility.CreateButton(root,"Cancel","取消",new Vector2(325,96),new Vector2(360,-65),29,()=>{
             Confirming=false;Destroy(canvas.gameObject);Time.timeScale=rate;AudioListener.pause=pause;player.LockCursor(locked);});
     }
+    // 重开复用当前场景名称，返回选站则加载主菜单。
     void Leave(bool restart){SceneManager.LoadScene(restart?SceneManager.GetActiveScene().name:"MainMenu");}
+    // 重新开始同样经过退出确认，未结束的记录可先保存。
     void ReloadScene()
     {
         ConfirmLeave(true);

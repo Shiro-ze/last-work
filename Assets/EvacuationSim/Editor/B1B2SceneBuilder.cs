@@ -24,6 +24,7 @@ public static class B1B2SceneBuilder
     const float SlabHalfX = 11f;
     const float SlabHalfZ = 46f;
 
+    // 此旧菜单入口重建主菜单并重设双场景构建列表，三站完整构建见 StationScenesBuilder。
     [MenuItem("Tools/Evacuation/Build Main Menu And Game Scenes")]
     public static void BuildAll()
     {
@@ -41,6 +42,7 @@ public static class B1B2SceneBuilder
 
     // ---------------------------------------------------------------- 主菜单
 
+    // 单独创建菜单的相机、音频监听器和界面入口，再按固定资源路径保存。
     static void BuildMainMenuScene()
     {
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -62,6 +64,7 @@ public static class B1B2SceneBuilder
 
     // ---------------------------------------------------------------- 双层场景
 
+    // 保留早期双层布局的生成过程，以下坐标以站厅为零高度。
     static void BuildGameScene()
     {
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -124,6 +127,7 @@ public static class B1B2SceneBuilder
 
         // 盲道/安全线使用 1DT 站台模型自带的黄色边条，不再额外叠加，避免与台阶、屏蔽门相互穿插
 
+        // 屏障的外观和物理边界分开设置，使角色能看见列车但无法进入轨道。
         // 站台安全屏障（完全透明，但参与 NavMesh 烘焙与碰撞）
         Material barrierMat = MakeBarrierMaterial();
         CreateCube("PlatformBarrier_L", b2.transform, new Vector3(-4.66f, B2Y + 0.65f, 0f), new Vector3(0.06f, 1.3f, 88f), barrierMat);
@@ -195,6 +199,7 @@ public static class B1B2SceneBuilder
         Spawn(KitDir + "vending-machines.fbx", b1.transform, new Vector3(9.2f, B1Y, -42.6f), 270f);
         Spawn(KitDir + "maps.fbx", b1.transform, new Vector3(-10.7f, B1Y, -40f), 90f);
 
+        // 三组设施共用同一批纵向中心，便于与上一层楼板留洞位置对齐。
         // 三组「楼梯 + 自动扶梯」：从 B2 站台层真实升到 B1 站厅层，玩家可步行上下（对应平面图左/中/右三组楼扶梯）
         GameObject banksRootGo = new GameObject("StairEscalatorBanks");
         banksRootGo.transform.SetParent(s, false);
@@ -318,6 +323,7 @@ public static class B1B2SceneBuilder
 
         // ---------------- 设施标识牌（运行时世界空间 Canvas 中文标识）
         GameObject signsGo = new GameObject("FacilitySigns");
+        // 将标牌内容和世界位置序列化到场景，运行时再由 FacilitySigns 生成文字。
         FacilitySigns facilitySigns = signsGo.AddComponent<FacilitySigns>();
         facilitySigns.signs = new FacilitySigns.SignDef[]
         {
@@ -351,6 +357,7 @@ public static class B1B2SceneBuilder
         cc.height = 1.75f;
         cc.radius = 0.32f;
         cc.center = new Vector3(0f, 0.875f, 0f);
+        // 移动控制挂在角色根节点，眼睛高度和俯仰旋转由子相机承担。
         PlayerController player = playerGo.AddComponent<PlayerController>();
 
         GameObject camGo = new GameObject("PlayerCamera");
@@ -380,6 +387,7 @@ public static class B1B2SceneBuilder
         GameplayUI ui = uiGo.AddComponent<GameplayUI>();
 
         GameObject routeGo = new GameObject("RouteGuide");
+        // 把分层路线数据交给引导组件，由后续的楼层切换选择需要显示的一组。
         RouteGuide route = routeGo.AddComponent<RouteGuide>();
         route.player = player;
         route.ui = ui;
@@ -403,6 +411,7 @@ public static class B1B2SceneBuilder
         Transform exitPoint = CreateEmpty("ExitPoint", station.transform, new Vector3(0f, B1Y + 0.1f, 45.2f));
 
         GameObject flowGo = new GameObject("GameFlowManager");
+        // 汇总玩家、界面和出口引用，让流程管理器负责楼层判断与结束条件。
         GameFlowManager flow = flowGo.AddComponent<GameFlowManager>();
         flow.player = player;
         flow.routeGuide = route;
@@ -456,6 +465,7 @@ public static class B1B2SceneBuilder
         }
 
         GameObject crowdGo = new GameObject("CrowdManager");
+        // 在场景里保存可用模型、动画控制器和出生点，实例数量留到运行时决定。
         CrowdManager crowd = crowdGo.AddComponent<CrowdManager>();
         crowd.ui = ui;
         crowd.pedestrianRoot = crowdRoot.transform;
@@ -495,6 +505,7 @@ public static class B1B2SceneBuilder
         }
         EnsureFolder("Assets/Scenes");
         // 旧版导航烘焙要求场景必须先保存到磁盘，否则 Unity 会弹出保存对话框并阻塞脚本执行
+        // 第一次保存为导航数据确定场景路径，烘焙结束后再保存生成的引用。
         EditorSceneManager.SaveScene(scene, GameScenePath);
         BakeNavMesh();
 
@@ -574,6 +585,7 @@ public static class B1B2SceneBuilder
             new Vector3(0f, y, zExit));
     }
 
+    // 将按行进顺序排列的坐标包装成可写入场景的引导路径。
     static GuidePath GuidePathFromPoints(params Vector3[] pts)
     {
         return new GuidePath { points = pts };
@@ -600,6 +612,7 @@ public static class B1B2SceneBuilder
         float y = B1Y - 0.25f;
         float[] zc = new float[] { -26f, 0f, 26f };
         float prev = -hz;
+        // 沿纵向依次填补洞口之间的楼面，洞口区间只铺两侧和中间走道。
         for (int i = 0; i < zc.Length; i++)
         {
             float z0 = zc[i] - 5.0f;
@@ -614,6 +627,7 @@ public static class B1B2SceneBuilder
         Debug.Log("[B1B2Builder] 站厅层地板已按楼扶梯开口分块生成。");
     }
 
+    // 用区域边界换算地板块的中心与尺寸，跳过过窄或反向的区间。
     static void CreateFloorSlice(Transform parent, Material mat, float z0, float z1, float x0, float x1, float y)
     {
         float sx = x1 - x0;
@@ -641,6 +655,7 @@ public static class B1B2SceneBuilder
         bankGo.transform.SetParent(root, false);
         Transform bt = bankGo.transform;
 
+        // 可见踏步与扶梯表面分别布置，共用上下平台的高度基准。
         // ---- 楼梯（x = -2.2，宽 1.1）
         for (int i = 0; i < stepCount; i++)
         {
@@ -735,6 +750,7 @@ public static class B1B2SceneBuilder
 
     // ---------------------------------------------------------------- 工具方法
 
+    // 递归补齐材质等资源所需的父目录。
     static void EnsureFolder(string path)
     {
         if (AssetDatabase.IsValidFolder(path)) return;
@@ -745,6 +761,7 @@ public static class B1B2SceneBuilder
         AssetDatabase.CreateFolder(parent, name);
     }
 
+    // 按名称获取或创建材质，并将颜色和纹理平铺参数写入资源。
     static Material MakeMaterial(string name, string texturePath, Color color, float tiling)
     {
         EnsureFolder(MatDir);
@@ -767,6 +784,7 @@ public static class B1B2SceneBuilder
         return mat;
     }
 
+    // 为灯具和发光标记建立自发光材质，使其在弱光下仍能辨认。
     static Material MakeEmissiveMaterial(string name, Color color)
     {
         EnsureFolder(MatDir);
@@ -809,6 +827,7 @@ public static class B1B2SceneBuilder
         return mat;
     }
 
+    // 按中心坐标和完整尺寸生成盒状构件，统一设置父节点与材质。
     static GameObject CreateCube(string name, Transform parent, Vector3 center, Vector3 size, Material material)
     {
         GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -821,6 +840,7 @@ public static class B1B2SceneBuilder
         return go;
     }
 
+    // 创建仅承载位置和层级关系的节点，供出口或出生点等逻辑引用。
     static Transform CreateEmpty(string name, Transform parent, Vector3 position)
     {
         GameObject go = new GameObject(name);
@@ -829,6 +849,7 @@ public static class B1B2SceneBuilder
         return go.transform;
     }
 
+    // 在给定位置配置点光源的颜色、强度和影响半径。
     static void CreatePointLight(string name, Transform parent, Vector3 position, Color color, float intensity, float range)
     {
         GameObject go = new GameObject(name);
@@ -842,6 +863,7 @@ public static class B1B2SceneBuilder
         light.shadows = LightShadows.None;
     }
 
+    // 实例化模型时按倍率缩放，保留资源导入时已有的比例。
     static GameObject Spawn(string assetPath, Transform parent, Vector3 position, float yaw, float scale = 1f)
     {
         GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(assetPath);
@@ -860,6 +882,7 @@ public static class B1B2SceneBuilder
         return go;
     }
 
+    // 允许沿不同轴调整模型比例，适用于站台宽度等非等比尺寸需求。
     static GameObject SpawnScaled(string assetPath, Transform parent, Vector3 position, float yaw, Vector3 scaleFactor)
     {
         GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(assetPath);
@@ -907,6 +930,7 @@ public static class B1B2SceneBuilder
         "female_Alternative", "female_Casual", "female_Dress", "female_TankTop"
     };
 
+    // 使用固定角色名顺序加载模型，使数组位置与动画资源对应。
     static GameObject[] LoadCharacters()
     {
         GameObject[] result = new GameObject[CharacterNames.Length];
@@ -917,6 +941,7 @@ public static class B1B2SceneBuilder
         return result;
     }
 
+    // 按相同的角色名顺序加载动画控制器，供人群管理器逐一分配。
     static RuntimeAnimatorController[] LoadAnimatorControllers()
     {
         string dir = "Assets/EvacuationDemo/Animators/";
@@ -941,6 +966,7 @@ public static class B1B2SceneBuilder
         }
     }
 
+    // 调用编辑器内置导航烘焙，失败信息写入控制台以便排查场景几何。
     static void BakeNavMesh()
     {
         try

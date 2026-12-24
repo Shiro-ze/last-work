@@ -17,6 +17,7 @@ public class CameraDirector : MonoBehaviour
     float freePitch = 20f;
     Vector3 lastMouse;
 
+    // 优先使用已指定相机，缺少引用时依次查找本机组件和主相机。
     void Awake()
     {
         if (targetCamera == null) targetCamera = GetComponent<Camera>();
@@ -24,16 +25,19 @@ public class CameraDirector : MonoBehaviour
         freePosition = new Vector3(16f, 9f, 14f);
     }
 
+    // 演示从固定总览位置开始，方便观察完整人群。
     void Start()
     {
         ApplyMode(0);
     }
 
+    // 顺序切换四种镜头，最后一种之后重新回到总览。
     public void NextMode()
     {
         ApplyMode((Mode + 1) % ModeNames.Length);
     }
 
+    // 固定镜头设置位置与注视点，自由模式继承切换前的相机姿态。
     public void ApplyMode(int mode)
     {
         Mode = Mathf.Clamp(mode, 0, ModeNames.Length - 1);
@@ -55,6 +59,7 @@ public class CameraDirector : MonoBehaviour
         }
     }
 
+    // 跟随模式在活动行人后方平滑移动，自由模式单独读取用户输入。
     void Update()
     {
         if (targetCamera == null) return;
@@ -75,6 +80,7 @@ public class CameraDirector : MonoBehaviour
         }
     }
 
+    // 沿相机本地轴移动，按住右键转向，滚轮沿视线前后推进。
     void UpdateFreeCamera()
     {
         float speed = Input.GetKey(KeyCode.LeftShift) ? 14f : 6f;

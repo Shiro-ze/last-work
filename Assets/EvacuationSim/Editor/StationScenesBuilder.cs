@@ -28,6 +28,7 @@ public static class StationScenesBuilder
     const float HoleOuter = 4.15f;
     const float WalkStairRise = 0.1875f;
 
+    // 竖向交通使用同一组尺寸计算楼板洞口、梯段和引导点，单位为米。
     // ---------- 逐层竖向结构（本轮改版）----------
     const float GroundY = 5.0f;
     const float BankHalfRun = 5.6f;
@@ -40,6 +41,7 @@ public static class StationScenesBuilder
     const int EscalatorSteps = 20;
     const float ExitPortalOffset = 7.1f;
 
+    // 依次生成三个正式车站，再确保主菜单和三个车站都能按名称加载。
     public static void BuildAll()
     {
         BuildXiaoheshanStation();
@@ -52,6 +54,7 @@ public static class StationScenesBuilder
         Debug.Log("[StationScenesBuilder] 三个车站场景已重新生成（地面出口 + 加宽楼梯 + 上下扶梯）");
     }
 
+    // 出口的配置点是楼梯组基准，实际过门点沿站体纵向向外偏移。
     static float PortalZ(ExitSpec ex) { return ex.z + (ex.z < 0f ? -ExitPortalOffset : ExitPortalOffset); }
 
 
@@ -69,6 +72,7 @@ public static class StationScenesBuilder
     }
 
     // ------------------------------------------------------------------ 数据定义
+    // 单层定义包含标高、平面范围、用途以及通往下层的梯组位置。
     class LevelSpec
     {
         public string name;
@@ -86,6 +90,7 @@ public static class StationScenesBuilder
         public string frontTrack = "";  // +x 侧轨道方向牌文字（按平面图）
     }
 
+    // 每个出口独立保存楼层、平面中心与朝外方向，列表顺序对应出口字母。
     class ExitSpec
     {
         public string name;
@@ -95,6 +100,7 @@ public static class StationScenesBuilder
         public float dir;            // -1：朝向 -z；1：朝向 +z
     }
 
+    // 站点定义汇总楼层和出口，并指定玩家和模拟乘客各自的起始区域。
     class StationSpec
     {
         public bool twin;
@@ -121,6 +127,7 @@ public static class StationScenesBuilder
     }
 
     // ------------------------------------------------------------------ 小和山站（3 层：地面 + 站厅 + 站台）
+    // 小和山的教学场景与正式关卡共用布局，通过 training 区分保存路径。
     internal static void BuildXiaoheshanStation(bool training=false)
     {
         StationSpec spec = new StationSpec
@@ -149,6 +156,7 @@ public static class StationScenesBuilder
 
     // ------------------------------------------------------------------ 西溪湿地南站（2 层）
     // ------------------------------------------------------------------ 西溪湿地南站（3 层：地面 + 站厅 + 站台）
+    // 西溪湿地南按双岛站台配置，计入地面出口层后共三个模拟楼层。
     static void BuildXixiStation()
     {
         StationSpec spec = new StationSpec
@@ -181,6 +189,7 @@ public static class StationScenesBuilder
 
     // ------------------------------------------------------------------ 西湖文化广场站（5 层）
     // ------------------------------------------------------------------ 西湖文化广场站（6 层：地面 + 2 站厅 + 3 站台）
+    // 西湖文化广场实际按下方五条楼层记录建模，显示楼层名允许跳号。
     static void BuildWestLakeStation()
     {
         StationSpec spec = new StationSpec
@@ -220,8 +229,10 @@ public static class StationScenesBuilder
     }
 
     // ------------------------------------------------------------------ 通用构建流程
+    // 三站共用构建流程，按规格从结构、设施逐步生成系统组件和导航数据。
     static void BuildStation(StationSpec spec)
     {
+        // 同步延长地面与站厅两端的非付费区，并按各出口朝向外移楼梯组。
         // Widen both unpaid lobbies without shortening the interior stair landings.
         const float lobbyExtension = 3.6f;
         spec.levels[0].halfZ += lobbyExtension;
@@ -267,6 +278,7 @@ public static class StationScenesBuilder
             Transform lt = levelGo.transform;
 
             List<Vector4> holes = BuildHoles(spec, lv);
+            // 站台与轨道使用不同高度，双岛布局按各自中心生成独立的候车面。
             // 站台层只铺“候车台”宽度，轨道沟完全暴露并与站台隔开
             float floorHalfX = lv.platform ? (lv.halfX - 6.1f) : lv.halfX;
             if (spec.twin && lv.platform)
@@ -291,6 +303,7 @@ public static class StationScenesBuilder
             else
             {
                 float wallH = (i > 0) ? (spec.levels[i - 1].y - lv.y) : LevelHeight;
+                // 上层轨道床会占用下方净空，布置相邻楼层构件时需保留该空间。
                 // Upper platform track beds extend down into the ceiling void.
                 if(i>0 && spec.levels[i-1].platform)wallH-=1.46f;
                 float wy = lv.y + wallH * 0.5f;
@@ -335,6 +348,7 @@ public static class StationScenesBuilder
             for (int e = 0; e < spec.exits.Count; e++)
             {
                 ExitSpec ex = spec.exits[e];
+                // 旋转南侧梯组时按局部坐标补偿方向，使出口横向位置仍与配置一致。
                 // 南侧出口的楼梯组整体旋转 180°，因此只镜像局部 z，保留出口世界 x 坐标
                 bool flip = ex.z < 0f;
                 BuildBank(s.transform, Mathf.Abs(ex.z), GroundY, spec.levels[1].y, steelMat, glassMat, floorMat, ex.x, flip);
@@ -376,6 +390,7 @@ public static class StationScenesBuilder
         }
         GameObject exitSignGo = new GameObject("ExitSigns");
         exitSignGo.transform.SetParent(s, false);
+        // 将出口标牌作为独立数据保存，运行时再创建世界空间文字。
         FacilitySigns exitFs = exitSignGo.AddComponent<FacilitySigns>();
         exitFs.signs = exitSigns.ToArray();
 
@@ -411,6 +426,7 @@ public static class StationScenesBuilder
             : CreateEmpty("ExitPoint", s, new Vector3(0f, GroundY + 0.1f, PortalZ(spec.exits[0])));
 
         GameObject routeGo = new GameObject("RouteGuide");
+        // 漫游时读取预设分层路线，确认疏散后由运行时导航替换。
         RouteGuide route = routeGo.AddComponent<RouteGuide>();
         route.player = player;
         route.ui = ui;
@@ -418,6 +434,7 @@ public static class StationScenesBuilder
         BuildRouteData(spec, route);
 
         GameObject elevatorGo = new GameObject("ElevatorInteract");
+        // 将井道停靠点交给交互组件，门前位置用于接近检测和换层落点。
         ElevatorInteract interact = elevatorGo.AddComponent<ElevatorInteract>();
         interact.player = player;
         interact.ui = ui;
@@ -446,6 +463,7 @@ public static class StationScenesBuilder
         }
 
         GameObject flowGo = new GameObject("GameFlowManager");
+        // 由同一站点规格生成楼层高度、显示名与任务目标，保持三组下标对应。
         GameFlowManager flow = flowGo.AddComponent<GameFlowManager>();
         flow.player = player;
         flow.routeGuide = route;
@@ -471,6 +489,7 @@ public static class StationScenesBuilder
 
         // ---------- 小地图
         GameObject minimapGo = new GameObject("MiniMapUI");
+        // 小地图复用实际楼层半宽和半长，确保投影比例与场景一致。
         MiniMapUI minimap = minimapGo.AddComponent<MiniMapUI>();
         minimap.player = player;
         minimap.flow = flow;
@@ -506,6 +525,7 @@ public static class StationScenesBuilder
         List<Transform> lowerSpawns = new List<Transform>();
         for (int i = 0; i < spec.crowdLowerCount; i++)
         {
+            // 换乘站交替加入不同深度的站台点对，避免较少的乘客全部集中到同一层。
             // Interleave B3 and B5 spawn pairs at the interchange. Each
             // platform has the same footprint and its own stair link.
             if (spec.scenePath == WestLakeScenePath)
@@ -526,6 +546,7 @@ public static class StationScenesBuilder
         }
 
         GameObject crowdGo = new GameObject("CrowdManager");
+        // 两组出生点按上区与下区组织，旧字段名 B1、B2 不一定对应实际层名。
         CrowdManager crowd = crowdGo.AddComponent<CrowdManager>();
         crowd.ui = ui;
         crowd.pedestrianRoot = crowdRoot.transform;
@@ -547,6 +568,7 @@ public static class StationScenesBuilder
         sysGo.AddComponent<TouchControls>();
         sysGo.AddComponent<SettingsPanelUI>();
 
+        // 先布置可见设施再补碰撞边界，使导航烘焙能识别新增占地。
         StationFinish.Dress(s,flow,minimap,spec.twin);
         StationProtection.Apply(s);
         // ---------- 导航烘焙
@@ -561,6 +583,7 @@ public static class StationScenesBuilder
             }
         }
 
+        // 先保存场景再烘焙，完成后删除临时占地并隐藏专用导航坡面。
         EditorSceneManager.SaveScene(scene, spec.scenePath);
         BakeNavMesh();
         StationProtection.Clean();
@@ -575,6 +598,7 @@ public static class StationScenesBuilder
 
     // ------------------------------------------------------------------ 洞口列表
     // 洞口统一用矩形表示：(xMin, xMax, zMin, zMax)
+    // 地面层按出口位置留洞，地下楼板按通往下一层的梯组位置留洞。
     static List<Vector4> BuildHoles(StationSpec spec, LevelSpec lv)
     {
         List<Vector4> list = new List<Vector4>();
@@ -597,6 +621,7 @@ public static class StationScenesBuilder
         return list;
     }
 
+    // 按给定余量扩展矩形洞口，用于检查候选布置点是否侵入开口。
     static bool InHole(List<Vector4> holes, float x, float z, float margin)
     {
         if (holes == null) return false;
@@ -612,6 +637,7 @@ public static class StationScenesBuilder
 
 
     // ------------------------------------------------------------------ 站厅设施（按平面图补齐）
+    // 在站厅布置辅助用房、客服与安检设备，同时收集运行时标牌信息。
     static void BuildFacilities(Transform lt, int levelIndex, LevelSpec lv, StationSpec spec,
         Material wallMat, Material signMat, Material steelMat, Material exitMat)
     {
@@ -635,6 +661,7 @@ public static class StationScenesBuilder
         // 从街道进站先遇到左右安检和中间问询台，之后才进入付费区。
         const float archOffset = 2.68f;
         const float scannerX = 5 * FareGateRow.Pitch - archOffset;
+        // 两端客服台与左右安检设备共用各自的纵向基线，横向留出通行间隔。
         foreach(int end in new[]{-1,1})
         {
             float rowZ = end * (lv.gatesZ + 4.10f);
@@ -642,6 +669,7 @@ public static class StationScenesBuilder
             CreateCube("CounterBody", counter, new Vector3(0, .54f, 0), new Vector3(5.37f, 1.08f, 1.12f), steelMat);
             CreateCube("CounterTop", counter, new Vector3(0, 1.12f, 0), new Vector3(5.45f, .1f, 1.16f), signMat);
             CreateCube("CounterBoard", counter, new Vector3(0, 2.47f, 0), new Vector3(5.38f, .55f, 1.13f), signMat);
+            // 柜台占地单独写入烘焙几何，使乘客规划时绕过服务台实体。
             StationProtection.Mask(lt, counter.position + Vector3.up * .95f, new Vector3(5.45f, 1.9f, 1.16f));
             foreach (int side in new[] {-1, 1})
             {
@@ -690,6 +718,7 @@ public static class StationScenesBuilder
         fs.signs = defs.ToArray();
     }
 
+    // 统一包装标牌内容、位置、朝向和字高，交给 FacilitySigns 渲染。
     static FacilitySigns.SignDef MakeSign(string text, Vector3 pos, float yaw, float h)
     {
         FacilitySigns.SignDef d = new FacilitySigns.SignDef();
@@ -704,6 +733,7 @@ public static class StationScenesBuilder
     }
 
     // ------------------------------------------------------------------ 站台方向牌
+    // 按站台两端的线路方向信息生成候车导向牌。
     static void BuildPlatformBoards(Transform lt, LevelSpec lv, StationSpec spec, Material signMat)
     {
         string back = string.IsNullOrEmpty(lv.backTrack) ? "往石马方向" : lv.backTrack;
@@ -715,6 +745,7 @@ public static class StationScenesBuilder
         CreatePlatformBoard(lt, signMat, "DirBoard_Front_B", front, new Vector3(trackX, lv.y + 3.2f, lv.halfZ - 10f), 0f, 7.2f);
     }
 
+    // 文字在底板两侧反向放置，让两个方向的乘客都能正向阅读。
     static void CreatePlatformBoard(Transform lt, Material signMat, string name, string text, Vector3 pos, float yaw, float width)
     {
         CreateCube(name, lt, pos, new Vector3(width, 0.8f, 0.14f), signMat);
@@ -731,6 +762,7 @@ public static class StationScenesBuilder
 
     // ------------------------------------------------------------------ 楼层与楼扶梯
     // ------------------------------------------------------------------ 地面层（出口层）
+    // 在楼梯井以外铺设广场地面，沿外围布置防护栏与室外照明。
     static void BuildGroundLevel(Transform lt, LevelSpec lv, List<Vector4> holes, Material wallMat, Material steelMat, Material exitMat)
     {
         // 广场铺装：在各出口楼扶梯洞口上方留出开口，避免把井口封住（地面遮挡）
@@ -776,6 +808,7 @@ public static class StationScenesBuilder
         List<float> zs = new List<float>();
         zs.Add(-halfZ);
         zs.Add(halfZ);
+        // 先取全部洞口的纵向边界作为切分线，将整层分成条带。
         for (int i = 0; i < holes.Count; i++)
         {
             zs.Add(Mathf.Clamp(holes[i].z - margin, -halfZ, halfZ));
@@ -791,6 +824,7 @@ public static class StationScenesBuilder
             List<float> xs = new List<float>();
             xs.Add(-halfX);
             xs.Add(halfX);
+            // 仅用穿过当前条带的洞口继续横向切片，减少无关的分割。
             for (int i = 0; i < holes.Count; i++)
             {
                 if (zm > holes[i].z - margin && zm < holes[i].w + margin)
@@ -807,6 +841,7 @@ public static class StationScenesBuilder
                 if (x1 - x0 < 0.02f) continue;
                 float xm = (x0 + x1) * 0.5f;
                 bool inside = false;
+                // 以小块中心判断是否落在洞口内，只保留可铺设的矩形。
                 for (int i = 0; i < holes.Count; i++)
                 {
                     if (xm > holes[i].x - margin && xm < holes[i].y + margin && zm > holes[i].z - margin && zm < holes[i].w + margin)
@@ -821,6 +856,7 @@ public static class StationScenesBuilder
         return slices;
     }
 
+    // 按切片范围生成有厚度的楼板，中心下移半个厚度使顶面贴合设计标高。
     static void BuildFloor(Transform parent, string name, float y, float halfX, float halfZ, List<Vector4> holes, Material mat)
     {
         GameObject root = new GameObject(name);
@@ -843,6 +879,7 @@ public static class StationScenesBuilder
 
 
     // ------------------------------------------------------------------ 加宽楼梯 + 上/下自动扶梯
+    // 一组竖向交通包括固定楼梯、相邻扶梯和平台护栏，反向出口整体旋转。
     static void BuildBank(Transform station, float zc, float yTop, float yBottom, Material steelMat, Material glassMat, Material stepMat, float xc = 0f, bool flipZ = false)
     {
         bool surface = yTop >= GroundY - 0.1f;
@@ -862,6 +899,7 @@ public static class StationScenesBuilder
         float depth = run / StairSteps;
         float stepRise = rise / StairSteps;
 
+        // 按级数等分进深与高差，生成玩家可见的楼梯踏步。
         for (int i = 0; i < StairSteps; i++)
         {
             float h = stepRise * (i + 1);
@@ -888,6 +926,7 @@ public static class StationScenesBuilder
         CreateFlatRail(bt, steelMat, new Vector3(-HoleHalfX, yTop, hz0), new Vector3(-HoleHalfX, yTop, hz1));
         CreateFlatRail(bt, steelMat, new Vector3(HoleHalfX, yTop, hz0), new Vector3(HoleHalfX, yTop, hz1));
 
+        // 封住洞口背面和两侧缝隙，中央保留完整的楼梯落脚区。
         // Close the rear of the opening, the narrow gaps at the head,
         // and both outer sides. Leave a full-width central stair landing.
         System.Action<float,float,float,float,float,float,string> guard=(x,baseY,z,w,h,d,nm)=>{
@@ -899,6 +938,7 @@ public static class StationScenesBuilder
             guard(side*2.09f,yTop,zTop+.36f,1.56f,1.16f,.14f,"WellGuard");
             guard(side*4.38f,yTop,zTop+.36f,.67f,1.16f,.14f,"WellGuard");
             guard(side*4.66f,yTop,zc,.09f,1.06f,hz1-hz0,"WellGuard");
+            // 隔离扶梯机械空间，避免玩家从侧面钻入梯段下方。
             // Enclose the machinery and prevent lateral entry under flights.
             guard(side*2.09f,yBottom,zBottom-.12f,1.54f,1.04f,.12f,"ApronGuard");
             guard(side*4.13f,yBottom,zc,.12f,2.13f,run,"ApronGuard");
@@ -906,6 +946,7 @@ public static class StationScenesBuilder
         }
         guard(0,yBottom,zTop,8.34f,2.13f,.14f,"ApronGuard");
         // A continuous baked stair surface keeps avoidance active on the whole flight.
+        // 用临时占地排除扶梯及梯底空间，保留固定楼梯的连续导航坡面。
         foreach(float side in new[]{-1f,1f}){
             StationProtection.Mask(station,bt.TransformPoint(new Vector3(side*2.84f,yBottom+.82f,zc-.34f)),new Vector3(3.06f,1.75f,run+.95f));
             StationProtection.Mask(station,bt.TransformPoint(new Vector3(side*3.45f,yTop+.70f,zTop+.48f)),new Vector3(1.50f,1.5f,.25f));
@@ -927,6 +968,7 @@ public static class StationScenesBuilder
         link.activated = false;
     }
 
+    // 为每段扶梯分别生成承载坡面、可动梯级、扶手和端部构件。
     static void BuildEscalatorRun(Transform parent, float x, float zBottom, float zTop, float yBottom, float yTop,
         Material steelMat, Material glassMat, bool downward, float run, float rise, float slope, float slopeLen)
     {
@@ -940,6 +982,7 @@ public static class StationScenesBuilder
         ramp.transform.localRotation = Quaternion.Euler(-slope, 0f, 0f);
         ramp.GetComponent<Renderer>().enabled = false;
 
+        // 梯级保持独立节点，运行时按共同父节点归组并沿坡面循环。
         for (int i = 0; i < EscalatorSteps; i++)
         {
             float t = (i + 0.5f) / EscalatorSteps;
@@ -954,6 +997,7 @@ public static class StationScenesBuilder
         CreateSlopedRail(et, glassMat, x - EscalatorWidth * 0.5f - 0.06f, zBottom, zTop, rise, slope, slopeLen, 1.35f, yBottom);
         CreateSlopedRail(et, glassMat, x + EscalatorWidth * 0.5f + 0.06f, zBottom, zTop, rise, slope, slopeLen, 1.35f, yBottom);
 
+        // 两端挡板默认隐藏，进入演练后由设备检查结果决定是否启用。
         // Physical red barricades are only deployed during the alarm.
         foreach(bool top in new[]{false,true}){
             var z=top?zTop+.44f:zBottom-.44f;
@@ -976,6 +1020,7 @@ public static class StationScenesBuilder
 
 
 
+    // 按坡长和坡角设置斜向栏板，适配不同楼层之间的高差。
     static void CreateSlopedRail(Transform parent, Material mat, float x, float zBottom, float zTop, float rise, float slopeDeg, float slopeLen, float height, float yBottom)
     {
         GameObject rail = CreateCube("SlopedRail", parent,
@@ -984,6 +1029,7 @@ public static class StationScenesBuilder
         rail.transform.localRotation = Quaternion.Euler(-slopeDeg, 0f, 0f);
     }
 
+    // 从两个端点求护栏的长度、朝向和中点，再沿边缘布置立柱。
     static void CreateFlatRail(Transform parent, Material mat, Vector3 from, Vector3 to)
     {
         Vector3 mid = (from + to) * 0.5f;
@@ -1000,6 +1046,7 @@ public static class StationScenesBuilder
     }
 
     // ------------------------------------------------------------------ 平台层
+    // 先按模型实际包围盒限制列车高度，再用模型底边对齐轨面。
     static void PlaceTrain(Transform parent,float x,float bed,float z,float yaw){
         var train=Spawn(TrainPath,parent,new Vector3(x,bed,z),yaw,3.2f);
         if(!train)return;
@@ -1008,6 +1055,7 @@ public static class StationScenesBuilder
         b=StationProtection.Extents(train.transform);
         train.transform.position+=Vector3.up*(bed+.12f-b.min.y);
     }
+    // 轨道中心、站台边线与轨床高度共用本层的尺寸和标高基准。
     static void BuildPlatformLevel(Transform lt, LevelSpec lv, Material floorMat, Material trackMat, Material steelMat, Material glassMat, Material guideMat, Material signMat)
     {
         float y = lv.y;
@@ -1056,6 +1104,7 @@ public static class StationScenesBuilder
 
         for (int side = -1; side <= 1; side += 2)
         {
+            // 可见玻璃分段拼接，背后再设置连续边界来封住细小缝隙。
             // 密封屏蔽门后方缝隙，避免角色进入轨道区。
             var barrier = new GameObject("PlatformLimit").AddComponent<BoxCollider>();
             barrier.transform.SetParent(lt,false);
@@ -1065,6 +1114,7 @@ public static class StationScenesBuilder
     }
 
     // ------------------------------------------------------------------ 站厅层
+    // 在站厅两端构建闸机排，用相同的间距参数对齐机柜和通行中心。
     static void BuildConcourseLevel(Transform lt, LevelSpec lv, StationSpec spec, Material floorMat, Material steelMat, Material signMat, Material exitMat)
     {
         float y = lv.y;
@@ -1075,6 +1125,7 @@ public static class StationScenesBuilder
             var row=parent.gameObject.AddComponent<FareGateRow>();
             row.halfHall=lv.halfX;
             row.halfCount=lv.halfX<20?6:lv.halfX<28?10:13;
+            // 烘焙时封住整条付费区分界线，运行时只能通过各通道的导航连接过闸。
             // The mask seals the mesh continuously. Only the directed links may cross.
             StationProtection.Mask(lt,parent.position+Vector3.up*1.2f,new Vector3(2*lv.halfX,2.40f,.24f));
             for(int k=-row.halfCount;k<=row.halfCount+1;k++)
@@ -1103,6 +1154,7 @@ public static class StationScenesBuilder
 
     // ------------------------------------------------------------------ 出口
     // ------------------------------------------------------------------ 地面出口
+    // 出口模型与判定点使用同一朝外偏移，返回的节点供导航与结算使用。
     static Transform CreateExitArea(Transform station, ExitSpec ex, float y, Material exitMat, Material steelMat)
     {
         GameObject root = new GameObject("Exit_" + ex.name.Substring(0, 1));
@@ -1124,6 +1176,7 @@ public static class StationScenesBuilder
 
     // ------------------------------------------------------------------ 电梯（贯通所有层）
     // ------------------------------------------------------------------ 电梯（井道在闸机内侧付费区）
+    // 付费区直梯从站厅起逐层设置停靠点，跳过地面层。
     static List<Transform> BuildElevator(Transform station, StationSpec spec, Material steelMat, Material wallMat, Material signMat)
     {
         // 闸门内电梯：只停靠地下各层，不停地面
@@ -1132,12 +1185,14 @@ public static class StationScenesBuilder
         return BuildElevatorAt(station, "Elevator_In", spec.elevatorX, spec.elevatorZ, idx, spec, steelMat, wallMat, signMat);
     }
 
+    // 非付费区直梯只连接地面出入口与站厅。
     static List<Transform> BuildElevatorOutside(Transform station, StationSpec spec, Material steelMat, Material wallMat, Material signMat)
     {
         int[] idx = new int[] { 0, 1 };
         return BuildElevatorAt(station, "Elevator_Out", spec.elevator2X, spec.elevator2Z, idx, spec, steelMat, wallMat, signMat);
     }
 
+    // 不同井道复用相同构造方法，按指定的楼层索引顺序返回交互点。
     static List<Transform> BuildElevatorAt(Transform station, string name, float ex, float ez, int[] levelIndices, StationSpec spec, Material steelMat, Material wallMat, Material signMat)
     {
         GameObject elevator = new GameObject(name);
@@ -1148,6 +1203,7 @@ public static class StationScenesBuilder
         {
             int i = Mathf.Clamp(levelIndices[k], 0, spec.levels.Count - 1);
             float y = spec.levels[i].y;
+            // 用完整实体封住井道并预留门前站位，实际乘梯采用交互换层。
             // A full-height enclosure keeps the landing closed, including the space above the doors.
             CreateCube("Shaft_Front_" + k + "_" + name, et, new Vector3(ex, y + 2.19f, ez + .77f), new Vector3(3f, 4.38f, .26f), wallMat);
             StationProtection.Mask(et, new Vector3(ex, y + 1.12f, ez - .18f), new Vector3(3.55f, 2.24f, 2.08f));
@@ -1162,6 +1218,7 @@ public static class StationScenesBuilder
 
     // ------------------------------------------------------------------ 路线数据
     // ------------------------------------------------------------------ 红线与引导线
+    // 逐层建立漫游引导数据，区分地面、检票层和更深站台的路线形式。
     static void BuildRouteData(StationSpec spec, RouteGuide route)
     {
         int n = spec.levels.Count;
@@ -1197,6 +1254,7 @@ public static class StationScenesBuilder
                 data[i].mainRoute = new Vector3[] { levelStart, approach };
                 List<GuidePath> exitStairs = new List<GuidePath>();
                 List<GuidePath> exitEsc = new List<GuidePath>();
+                // 按出口顺序生成楼梯与扶梯的两组引导线，便于按出口索引筛选。
                 for (int e = 0; e < spec.exits.Count; e++)
                 {
                     ExitSpec ex = spec.exits[e];
@@ -1232,6 +1290,7 @@ public static class StationScenesBuilder
                 escalators.Add(RampGuidePath(-EscalatorDX, zc, y, yUp, startZ));
                 
             }
+            // 双岛站将原有引导点分别平移到左右两座站台的中心线上。
             if(spec.twin)
             {
                 data[i].mainRoute=new Vector3[0];
@@ -1277,6 +1336,7 @@ public static class StationScenesBuilder
 
 
 
+    // 以出口列表中的层号判断指定楼层是否包含可用的出口定义。
     static bool IsExitLevel(StationSpec spec, int level)
     {
         for (int e = 0; e < spec.exits.Count; e++) if (spec.exits[e].level == level) return true;
@@ -1311,11 +1371,13 @@ public static class StationScenesBuilder
             new Vector3(exitX, y, exitZ - 0.4f));
     }
 
+    // 保留原始拐点次序，封装为可序列化的单条引导路径。
     static GuidePath GuidePathFromPoints(params Vector3[] pts)
     {
         return new GuidePath { points = pts };
     }
 
+    // 合并已有路径数组和新增路径列表，保持前后顺序。
     static GuidePath[] MergePaths(GuidePath[] head, List<GuidePath> tail)
     {
         List<GuidePath> list = new List<GuidePath>();
@@ -1325,6 +1387,7 @@ public static class StationScenesBuilder
     }
 
     // ------------------------------------------------------------------ 资源 / 工具
+    // 按预定角色顺序读取模型，过滤缺失资源后交给人群管理器。
     static GameObject[] LoadCharacters()
     {
         string[] names = { "male_Casual", "male_LongSleeve", "male_Shirt", "male_Suit",
@@ -1338,6 +1401,7 @@ public static class StationScenesBuilder
         return list.ToArray();
     }
 
+    // 读取乘客的动画控制器资源，构建前另由 BuildCheck 核查引用。
     static RuntimeAnimatorController[] LoadAnimatorControllers()
     {
         string[] names = { "male_Casual", "male_LongSleeve", "male_Shirt", "male_Suit",
@@ -1352,6 +1416,7 @@ public static class StationScenesBuilder
         return list.ToArray();
     }
 
+    // 资源目录不存在时先准备父目录，再创建当前目录。
     static void EnsureFolder(string path)
     {
         if (AssetDatabase.IsValidFolder(path)) return;
@@ -1361,6 +1426,7 @@ public static class StationScenesBuilder
         AssetDatabase.CreateFolder(parent, leaf);
     }
 
+    // 复用同名工程材质，按构件用途设置底色、纹理与平铺密度。
     static Material MakeMaterial(string name, string texturePath, Color color, float tiling)
     {
         EnsureFolder("Assets/EvacuationSim/Materials");
@@ -1381,6 +1447,7 @@ public static class StationScenesBuilder
         return mat;
     }
 
+    // 发光材质用于灯带等需要自行保持亮度的部件。
     static Material MakeEmissiveMaterial(string name, Color color)
     {
         EnsureFolder("Assets/EvacuationSim/Materials");
@@ -1398,6 +1465,7 @@ public static class StationScenesBuilder
         return mat;
     }
 
+    // 配置玻璃的透明混合与渲染顺序，供屏蔽门和栏板共用。
     static Material MakeGlassMaterial()
     {
         EnsureFolder("Assets/EvacuationSim/Materials");
@@ -1420,6 +1488,7 @@ public static class StationScenesBuilder
         return mat;
     }
 
+    // 透明屏障用于分离可见外观和实际通行边界。
     static Material MakeBarrierMaterial()
     {
         EnsureFolder("Assets/EvacuationSim/Materials");
@@ -1441,6 +1510,7 @@ public static class StationScenesBuilder
         return mat;
     }
 
+    // 把中心点、完整尺寸与共享材质组合成可重复使用的盒状构件。
     static GameObject CreateCube(string name, Transform parent, Vector3 center, Vector3 size, Material mat)
     {
         GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -1452,6 +1522,7 @@ public static class StationScenesBuilder
         return go;
     }
 
+    // 创建不带可见几何的定位节点，用于组织层级和标记目标点。
     static Transform CreateEmpty(string name, Transform parent, Vector3 pos)
     {
         GameObject go = new GameObject(name);
@@ -1460,6 +1531,7 @@ public static class StationScenesBuilder
         return go.transform;
     }
 
+    // 统一配置点光源的局部位置、照明范围和亮度。
     static void CreatePointLight(string name, Transform parent, Vector3 pos, Color color, float intensity, float range)
     {
         GameObject go = new GameObject(name);
@@ -1473,6 +1545,7 @@ public static class StationScenesBuilder
         l.shadows = LightShadows.None;
     }
 
+    // 从工程资源路径实例化既有模型，附加摆放朝向和缩放倍率。
     static GameObject Spawn(string assetPath, Transform parent, Vector3 position, float yaw, float scale)
     {
         GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(assetPath);
@@ -1486,6 +1559,7 @@ public static class StationScenesBuilder
         return go;
     }
 
+    // 按盒状范围创建可切割导航面的障碍物，使乘客路径绕开实体占地。
     static void CreateNavObstacle(Transform parent, string name, Vector3 center, Vector3 size)
     {
         GameObject go = new GameObject(name);
@@ -1498,6 +1572,7 @@ public static class StationScenesBuilder
         ob.carving = true;
     }
 
+    // 仅作视觉展示的零件移除默认碰撞，避免阻碍正常通行。
     static void DisableCollider(GameObject go)
     {
         if (go == null) return;
@@ -1505,6 +1580,7 @@ public static class StationScenesBuilder
         if (col != null) Object.DestroyImmediate(col);
     }
 
+    // 跳过可动梯级、独立烘焙占地和细小护栏等已有专门处理的对象。
     static bool SkipNavMark(string nm)
     {
         return nm=="BakingFootprint"||nm=="EmergencyBarrier"||nm=="ApronGuard"||nm=="GuardCap"||nm.StartsWith("StairStep") || nm.StartsWith("EscalatorStep") || nm.StartsWith("SlopedRail")
@@ -1512,6 +1588,7 @@ public static class StationScenesBuilder
             || nm.StartsWith("FlatRail");
     }
 
+    // 递归标记允许参与静态导航与批处理的场景几何。
     static void MarkNavigationStatic(GameObject go)
     {
         if (go == null) return;
@@ -1524,6 +1601,7 @@ public static class StationScenesBuilder
         }
     }
 
+    // 烘焙前统一设置代理尺寸、网格分辨率和可跨越高度，保证窄通道采样一致。
     static void BakeNavMesh()
     {
         try

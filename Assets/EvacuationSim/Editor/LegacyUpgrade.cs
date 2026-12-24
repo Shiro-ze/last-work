@@ -4,13 +4,16 @@ using UnityEditor.SceneManagement;
 using UnityEditor;
 
 // One-time migration of legacy sample scenes. Do not alter the imported FBX files.
+// 为早期演示和模型预览场景校正摆放与碰撞，标记节点用于避免重复处理。
 internal static class LegacyUpgrade
 {
     const string Marker="DefenceLayout_110";
+    // 以可见包围盒的水平中心和底边对齐目标位置，消除模型轴心偏移。
     static void SetCenter(Transform t,float x,float y,float z){
         var b=StationProtection.Extents(t);
         t.position+=new Vector3(x-b.center.x,y-b.min.y,z-b.center.z);
     }
+    // 将世界空间的目标宽深比例转换回模型自身坐标，保留原有朝向。
     static void Fit(Transform t,float x,float z){
         var b=StationProtection.Extents(t);
         Vector3 factor=new Vector3(x/b.size.x,1,z/b.size.z);
@@ -19,6 +22,7 @@ internal static class LegacyUpgrade
         Vector3 dims=Quaternion.Inverse(rot)*factor;
         t.localScale=Vector3.Scale(t.localScale,new Vector3(Mathf.Abs(dims.x),Mathf.Abs(dims.y),Mathf.Abs(dims.z)));
     }
+    // 按预览场景的资源编号调整陈列尺寸、离地高度和左右间距。
     static void Preview(Transform t,int id){
         Bounds b=StationProtection.Extents(t);
         float x=b.center.x,z=b.center.z,y=b.min.y;
@@ -36,6 +40,7 @@ internal static class LegacyUpgrade
         if(id==42)x=7.55f;
         SetCenter(t,x,y,z);
     }
+    // 依据旧实例名称定位站内设施，运行演示与静态预览采用不同的显示条件。
     static void Demo(Transform t,bool live){
         string n=t.name.Replace("(Clone)","");
         var b=StationProtection.Extents(t);
@@ -70,6 +75,7 @@ internal static class LegacyUpgrade
         if(n=="bins")SetCenter(t,z<0?-8.44f:8.44f,0,-12.76f);
         if(n=="signs")SetCenter(t,0,0,-30.8f);
     }
+    // 沿站台两侧对称生成警戒线、屏蔽玻璃及立柱。
     static void Platform(){
         var root=new GameObject("DemoDeck").transform;
         System.Action<string,string,Vector3,Vector3> part=(label,material,position,size)=>{
@@ -89,6 +95,7 @@ internal static class LegacyUpgrade
                 part("Mullion","Metal",new Vector3(side*3.43f,1.18f,k*2.36f-.1f),new Vector3(.06f,2,.068f));
         }
     }
+    // 逐个打开旧场景，已有升级标记时跳过，完成后将标记和场景一同保存。
     public static void Apply(){
         foreach(string id in new[]{"Evacuation_Demo","MetroStation_Demo","MetroStation_CC0_Preview"}){
             var sc=EditorSceneManager.OpenScene("Assets/Scenes/"+id+".unity");
@@ -101,6 +108,7 @@ internal static class LegacyUpgrade
                 else if(t.name.EndsWith("(Clone)"))Demo(t,id=="Evacuation_Demo");
             }
             if(!preview)Platform();
+            // 给尚无碰撞体的可见静态网格补齐边界，保留网格中的通道开口。
             // Use each static mesh for solid boundaries, retaining real openings and passages.
             foreach(var f in Object.FindObjectsOfType<MeshFilter>()){
                 if(!f.sharedMesh||f.GetComponent<Collider>()||f.name=="Ground"||f.name=="ExitMarker"||
@@ -113,6 +121,7 @@ internal static class LegacyUpgrade
                 c.transform.LookAt(new Vector3(0,0,preview?0:-7));
                 c.fieldOfView=55;
             }
+            // 同步旧版演示用于计算密度的站台范围。
             var sim=Object.FindObjectOfType<EvacuationManager>();
             if(sim)sim.platformSize=new Vector2(7.25f,24);
             new GameObject(Marker);

@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 
+// 选站页负责组合车站、灾情和实验参数，最终把当前配置交给游戏场景。
 public class MainMenuUI:MonoBehaviour
 {
     Transform root;
@@ -14,11 +15,12 @@ public class MainMenuUI:MonoBehaviour
     Button[] choices=new Button[IncidentExercise.Lessons.Length];
     bool loading;
     Button[] pins=new Button[8];
-    Button route,spread,low,trace,baseline;
+    Button route,spread,low,trace,baseline,upPolicy;
     InputField seed;
     GameObject presets;
     static Color Ink=new Color32(14,36,47,255),Soft=new Color32(164,194,200,255),Teal=new Color32(89,228,199,255);
     static Color Panel=new Color32(31,58,71,255);
+    // 先解除上一场景的时间与音频暂停，再搭建选站页及弹窗。
     void Awake()
     {
         Time.timeScale=1; AudioListener.pause=false;
@@ -44,6 +46,7 @@ public class MainMenuUI:MonoBehaviour
         desc=T("",-876,-404,780,25,Soft);
         B("查看站内图   ↗",-14,-345,246,70,()=>MetroAtlas.Show(-1));
         T("选择车站",195,319,620,36,Color.white).fontStyle=FontStyle.Bold;
+        // 每个车站按钮单独保存循环索引，点击时只选中对应车站。
         for(int i=0;i<3;i++)
         {
             int n=i;
@@ -59,16 +62,19 @@ public class MainMenuUI:MonoBehaviour
         var start=B("开始演练                                      →",540,-350,688,104,StartGame);
         start.image.color=Teal;start.GetComponentInChildren<Text>().color=Ink;
         start.GetComponentInChildren<Text>().fontSize=33;
-        T("演练采用固定楼梯    /    先完成避险判断，再按模拟指令转移    /    实际通行请以车站广播和工作人员指引为准",-878,-488,1740,20,Soft);
+        T("先完成避险判断    /    查看本轮扶梯、直梯提示，按模拟指令转移    /    实际通行请以车站广播和工作人员指引为准",-878,-488,1740,20,Soft);
         BuildOptions();BuildScenarios();BuildPresets();Refresh();
     }
+    // 菜单文字和按钮共用当前根节点，构建弹窗时可临时切换父对象。
     Text T(string s,float x,float y,float w,int size,Color c)=>UIUtility.CreateText(root,"Text",s,size,c,TextAnchor.MiddleLeft,new Vector2(w,94),new Vector2(x+w/2,y));
+    // 以按钮中心为定位点，先赋予常规底色，再由刷新逻辑处理选中状态。
     Button B(string s,float x,float y,float w,float h,UnityEngine.Events.UnityAction click)
     {
         var b=UIUtility.CreateButton(root,s,s,new Vector2(w,h),new Vector2(x,y),24,click);
         b.image.color=Panel;
         return b;
     }
+    // 根据题库生成灾情列表，题干、设备策略和放行提示随选择联动。
     void BuildScenarios(){
         var old=root;
         scenarios=UIUtility.CreateFullImage(root.parent,"Scenarios",Ink,true).gameObject;
@@ -83,13 +89,19 @@ public class MainMenuUI:MonoBehaviour
         }
         T("本轮情境",-80,220,800,32,Teal).fontStyle=FontStyle.Bold;
         description=T("",-80,93,838,28,Color.white);
-        advice=T("",-80,-107,837,25,Soft);
+        advice=T("",-80,-73,857,24,Soft);
+        advice.rectTransform.sizeDelta=new Vector2(857,154);
+        upPolicy=B("",340,-215,840,74,()=>{GameSettings.AllowUp=!GameSettings.AllowUp;Refresh();});
+        upPolicy.name="EscalatorPolicy";
         var done=B("确认灾情",340,-350,840,88,CloseScenarios);
         done.image.color=Teal;done.GetComponentInChildren<Text>().color=Ink;
         scenarios.SetActive(false);root=old;
     }
+    // 每次重新打开灾情页，都按最新参数刷新设备策略和题目。
     public void OpenScenarios(){scenarios.SetActive(true);Refresh();}
+    // 确认选择后保存配置，并将最新灾情同步到主菜单摘要。
     void CloseScenarios(){scenarios.SetActive(false);GameSettings.Apply();Refresh();}
+    // 参数面板同时提供数值步进、策略开关和单独选择出口的按钮。
     void BuildOptions()
     {
         var old=root;
@@ -126,6 +138,7 @@ public class MainMenuUI:MonoBehaviour
         low=B("",285,-150,305,67,()=>{GameSettings.Low=!GameSettings.Low;Refresh();});
         trace=B("",615,-150,305,67,()=>{GameSettings.Trace=!GameSettings.Trace;Refresh();});
         T("逐口开关    /    须保留至少一个出口",135,-223,650,21,Soft);
+        // 出口按钮按 A 到 H 预建，显示范围由车站的实际出口数决定。
         for(int j=0;j<8;j++){
             int id=j;
             pins[j]=B(((char)(65+j)).ToString(),165+j*79,-285,66,58,()=>{GameSettings.Toggle(id);Refresh();});
@@ -133,6 +146,7 @@ public class MainMenuUI:MonoBehaviour
         seed=values[5].gameObject.AddComponent<InputField>();
         values[5].raycastTarget=true;
         seed.textComponent=values[5];seed.contentType=InputField.ContentType.IntegerNumber;seed.characterLimit=3;
+        // 完成输入后才尝试解析种子，无效输入由当前有效设置覆盖。
         seed.onEndEdit.AddListener(v=>{if(int.TryParse(v,out var n))GameSettings.Seed=n;Refresh();});
         T("点击种子数字可输入 1 至 999。排队估时采用演练参数。",-730,-333,851,22,Soft);
         B("恢复默认",-581,-415,295,68,()=>{GameSettings.Preset(-1);Refresh();});
@@ -142,11 +156,13 @@ public class MainMenuUI:MonoBehaviour
         options.SetActive(false);
         root=old;
     }
+    // 行号对应面板参数，sign 表示增加或减少，数值边界由 GameSettings 约束。
     void Change(int i,int sign)
     {
         if(i==0) GameSettings.Observer=!GameSettings.Observer;
         if(i==1) GameSettings.Count+=10*sign;
         if(i==2) GameSettings.Pace+=.1f*sign;
+        // 出口选择在全开与各单口之间循环，内涝时跳过 A 口。
         if(i==3){int c=GameSettings.Codes[GameSettings.StationIndex].Length+1; int next=(GameSettings.Exit+1+c+sign)%c-1;
             if(IncidentExercise.Flood&&next==0)next=sign>0?1:-1;
             GameSettings.Exit=next;}
@@ -156,13 +172,23 @@ public class MainMenuUI:MonoBehaviour
         if(i==7) GameSettings.MoveSpeed+=sign*.1f;
         Refresh();
     }
+    // 每次修改后从同一份设置回读显示值，保持主界面和各弹窗一致。
     void Refresh()
     {
         int selected=GameSettings.StationIndex;
         int mode=GameSettings.Scenario;
         incidentLabel.text="灾情    /    "+IncidentExercise.Current.label+"     〉";
         description.text=IncidentExercise.Current.scene;
-        advice.text=(IncidentExercise.Hold?"先等待明确指令，确认可转移后开始移动。":"完成避险判断后，按模拟指令有序撤离。")+"\n"+(IncidentExercise.Flood?"本轮模拟 A 口倒灌，A 口不可选。":"本轮仅开放固定楼梯。")+"\n场景变化    /    "+StationEnvironment.Effect+"\n模拟封控仅供教学，请听从现场指挥。";
+        // 火灾实验组才显示扶梯选项，是否实际开放还需进站后检查。
+        upPolicy.gameObject.SetActive(mode==0&&!GameSettings.Baseline);
+        upPolicy.image.color=GameSettings.AllowUp?new Color32(27,99,87,255):Panel;
+        upPolicy.GetComponentInChildren<Text>(true).text=GameSettings.AllowUp?
+            "火灾推演    /    站务放行指定上行扶梯      ·      点击切换":"火灾推演    /    仅固定楼梯      ·      点击切换";
+        advice.text=(IncidentExercise.Hold?"等待明确指令，获准后再转移。":"完成避险判断，按模拟指令转移。")+"\n"
+            +StationEnvironment.Effect+"。本轮普通直梯停用。\n"
+            +(GameSettings.AllowUp?"假设指定上行扶梯符合疏散条件，固定楼梯仍开放。\n该设定仅用于教学，不代表实际车站的设备状态。":
+              GameSettings.Baseline?"对照组只走固定楼梯。关闭对照模式可切换扶梯方案。":
+              mode==0?"未获准时只走固定楼梯，停运扶梯不能自行当楼梯。":"本轮扶梯停用，按现场指令走指定的固定楼梯。");
         for(int j=0;j<choices.Length;j++){
             choices[j].image.color=j==mode?new Color32(28,90,91,255):Panel;
             choices[j].GetComponentInChildren<Text>().color=j==mode?Teal:Color.white;
@@ -175,6 +201,7 @@ public class MainMenuUI:MonoBehaviour
             t.text="    0"+(i+1)+"      "+GameSettings.Stops[i]+"站      <size=22>"+GameSettings.Lines[i]+"</size>";
             t.color=on?Teal:Color.white;
         }
+        // 用同一个站点索引更新预览图、站名、站型说明和出口数量。
         cover.texture=Resources.Load<Texture2D>("Metro/Cover"+selected);
         nameLabel.text=GameSettings.Stops[selected]+"站";
         desc.text=GameSettings.StationDesc+"    /    "+GameSettings.Codes[selected].Length+" 个模拟出口";
@@ -190,13 +217,14 @@ public class MainMenuUI:MonoBehaviour
         spread.GetComponentInChildren<Text>(true).text=GameSettings.Spread?"起点  /  分层分散":"起点  /  原始分布";
         low.GetComponentInChildren<Text>(true).text=GameSettings.Low?"画质  /  流畅":"画质  /  标准";
         trace.GetComponentInChildren<Text>(true).text=GameSettings.Trace?"轨迹记录  /  开":"轨迹记录  /  关";
+        // 隐藏本站不存在的出口，再按灾情限制与用户选择更新可用状态。
         for(int j=0;j<8;j++){
             pins[j].gameObject.SetActive(j<GameSettings.Codes[selected].Length);
             pins[j].interactable=(GameSettings.Allowed&(1<<j))!=0;
             pins[j].image.color=GameSettings.IsOpen(j)?new Color32(9,121,106,255):new Color32(97,58,55,255);
             pins[j].GetComponentInChildren<Text>(true).text=((char)(65+j)).ToString()+(GameSettings.IsOpen(j)?"":"×");
         }
-        exits.text=values[0].text+"     /     "+values[1].text+"     /     "+values[2].text+"步速\n"+values[3].text+"     /     "+values[4].text+"     /     种子 "+values[5].text+"\n"+(GameSettings.Balanced?"排队估时":"距离最短")+"     /     "+StationEnvironment.Effect;
+        exits.text=values[0].text+"     /     "+values[1].text+"     /     "+values[2].text+"步速\n"+values[3].text+"     /     "+values[4].text+"     /     种子 "+values[5].text+"\n"+(GameSettings.Balanced?"排队估时":"距离最短")+"   /   "+StationEnvironment.Effect+(GameSettings.AllowUp?"   /   指定扶梯":"   /   固定楼梯");
         options.transform.Find("InputChoice").GetComponentInChildren<Text>(true).text=GameSettings.ControlModeText+"     ↔";
         for(int k=6;k<=7;k++){
             var v=options.transform.Find("Value"+k).GetComponent<Text>();
@@ -204,6 +232,7 @@ public class MainMenuUI:MonoBehaviour
             v.text=k==6?GameSettings.VolumeText:GameSettings.MoveSpeedText;
         }
     }
+    // 每个演示预设一次配置完整的一组参数，方便重复展示相同情境。
     public void BuildPresets(){
         var old=root;
         presets=UIUtility.CreateFullImage(root.parent,"Presets",Ink,true).gameObject;
@@ -217,7 +246,9 @@ public class MainMenuUI:MonoBehaviour
         B("取消",540,-397,380,75,()=>presets.SetActive(false));
         presets.SetActive(false);root=old;
     }
+    // 关闭参数面板时应用并保存配置，刷新选站页摘要。
     void Close(){options.SetActive(false);GameSettings.Apply();Refresh();}
+    // 当前弹窗优先响应快捷键，防止确认选项时同时启动游戏。
     void Update()
     {
         if(MetroAtlas.Visible||loading||!scenarios||!options)return;
@@ -226,6 +257,7 @@ public class MainMenuUI:MonoBehaviour
         if(Input.GetKeyDown(KeyCode.Escape)&&options.activeSelf) Close();
         if(Input.GetKeyDown(KeyCode.Return)&&!options.activeSelf)StartGame();
     }
+    // 加载标志与遮罩共同防止连点，多次点击只发起一次场景切换。
     public void StartGame()
     {
         if(loading)return;

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
+// 协调乘客生成、险情触发、放行和到达登记，向界面与统计模块提供同一轮数据。
 public class CrowdManager : MonoBehaviour
 {
     public GameplayUI ui;
@@ -12,6 +13,7 @@ public class CrowdManager : MonoBehaviour
     public int crowdSize=40,b2Count=28;
     public float alarmDelay=2.5f;
     public GameFlowManager Flow{get;private set;}
+    // agents 仅保留在途乘客，下面三张到达表按相同顺序记录时间、出口和编号。
     readonly List<EvacueeAgent> agents=new List<EvacueeAgent>();
     readonly List<float> times=new List<float>();
     readonly List<int> exits=new List<int>();
@@ -24,18 +26,25 @@ public class CrowdManager : MonoBehaviour
     public int TotalCrowd{get;private set;}
     public int EvacuatedCrowd=>times.Count;
     public int RemainingCrowd=>agents.Count;
+    public EscalatorSystem Escalators{get;private set;}
+    public int OpenEscalators=>Escalators?Escalators.OpenCount:0;
+    public int EscalatorTrips{get;internal set;}
+    // AlarmTriggered 在确认开始转移时置位，答题阶段 Seconds 仍为零。
     public bool AlarmTriggered{get;private set;}
     public float CrowdFinishedTime{get;private set;}=-1;
     float start,ready;
     public float Seconds=>AlarmTriggered?Time.time-start:0;
     public Transform[] Destinations{get;private set;}
     readonly List<Vector3> starts=new List<Vector3>();
+    // 从编辑器单独进入车站时也要先同步车站编号。
     void Awake(){GameSettings.SyncScene();}
+    // 按当前参数分配两组出生点，人数以成功加入导航的人数为准。
     void Start()
     {
         Flow=FindObjectOfType<GameFlowManager>();
         Destinations=Flow.exitPoints.Length>0?Flow.exitPoints:new[]{exitPoint};
         crowdSize=GameSettings.Count;b2Count=Mathf.RoundToInt(crowdSize*.7f);
+        // 只在生成过程中使用本轮种子，结束后恢复 Unity 原有的全局随机状态。
         Log=new ExperimentLog(this);var state=Random.state;
         Random.InitState(GameSettings.Seed);
         for(int i=0;i<crowdSize;i++)Spawn(i);
@@ -44,6 +53,7 @@ public class CrowdManager : MonoBehaviour
         if(TotalCrowd!=crowdSize){Debug.LogError("无法放置所有乘客 "+TotalCrowd+"/"+crowdSize);if(ui)ui.FlashWarning("乘客生成不足，当前轮次将标记为无效",8);}
         UpdateHud();
     }
+    // 采样点必须靠近指定楼面，并与已放置乘客和玩家保持间距。
     bool ValidStart(Vector3 pos,out Vector3 result)
     {
         result=pos;
@@ -52,6 +62,7 @@ public class CrowdManager : MonoBehaviour
         if((hit.position-Flow.player.transform.position).sqrMagnitude<1.3f)return false;
         result=hit.position;return true;
     }
+    // 按乘客编号分配出生区域，在尝试次数内寻找可站立的导航网格位置。
     void Spawn(int i)
     {
         bool lower=i<b2Count;
@@ -63,6 +74,7 @@ public class CrowdManager : MonoBehaviour
         {
             int slot=i-(lower?0:b2Count),capacity=lower?b2Count:crowdSize-b2Count;
             int idx=(i+(j/9))%pts.Length;
+            // 分散模式将名额分给站台两侧的点对，避免先填满靠近一端的位置。
             if(GameSettings.Spread){
                 // Rotate through both sides of each platform from end to end.
                 int bands=Mathf.CeilToInt(pts.Length/2f);
@@ -80,6 +92,7 @@ public class CrowdManager : MonoBehaviour
                 float t=((localID/2)+.5f)/Mathf.Ceil(capacity*.5f);
                 p.z=Mathf.Lerp(lower?-38f:-30f,lower?38f:29f,t);
             }
+            // 首次只在锚点附近微调，失败后扩大随机搜索范围。
             float r=j==0?.19f:1.9f;
             found=ValidStart(p+new Vector3(Random.Range(-r,r),0,Random.Range(-r,r)),out pos);
         }
@@ -88,6 +101,7 @@ public class CrowdManager : MonoBehaviour
         var obj=Instantiate(characterPrefabs[i%characterPrefabs.Length],pos,Quaternion.Euler(0,Random.Range(0,360),0),pedestrianRoot);
         obj.name="Passenger_"+i;
         obj.transform.localScale=Vector3.one*.365f;
+        // 直接检查模型根节点上的动画组件，缺失时补齐后再配置控制器。
         // Unity can return a missing-component proxy in the Editor. Use the
         // lookup result so imported FBX roots always get a real Animator.
         if(!obj.TryGetComponent<Animator>(out var animator))
@@ -98,6 +112,7 @@ public class CrowdManager : MonoBehaviour
             var controller=animatorControllers[i%animatorControllers.Length];
             if(controller)animator.runtimeAnimatorController=controller;
         }
+        // 让导航体保持世界尺度，把缩放限制在外观模型上，避免避障半径跟着缩小。
         // The visual model is scaled to 36.5%. Keep the avoidance cylinder in metres.
         var body=new GameObject("AgentBody_"+i).transform;
         body.SetParent(pedestrianRoot,false);
@@ -108,50 +123,74 @@ public class CrowdManager : MonoBehaviour
         nav.angularSpeed=450;nav.acceleration=6;nav.speed=Random.Range(1.25f,1.75f)*GameSettings.Pace;
         nav.avoidancePriority=45+(i*7)%11;
         nav.obstacleAvoidanceType=ObstacleAvoidanceType.HighQualityObstacleAvoidance;
-        nav.autoTraverseOffMeshLink=true; // Only fare lanes use active, level one-way links.
+        nav.autoTraverseOffMeshLink=true; // Fare links and staff-cleared uphill runs.
+        // 记录初始步速和反应延迟，便于复现各乘客的出发差异。
         var agent=obj.AddComponent<EvacueeAgent>();
         float delay=Random.Range(.35f,3f);
         agent.Setup(this,animator,nav,i,delay);agents.Add(agent);
         Log.Spawn(i,pos,nav.speed,delay);
     }
+    // 自动演练在等待时间到达后触发，手动漫游由外部输入触发。
     void Update()
     {
         if(!Flow||Flow.IsFinished||AlarmTriggered||Time.timeScale==0)return;
         ready+=Time.deltaTime;
         if(!GameSettings.Manual&&ready>=alarmDelay) Trigger();
     }
+    // 触发时暂停直梯、检查扶梯并进入问答，此时乘客仍在等待。
     public void Trigger()
     {
         if(AlarmTriggered||!Flow||Flow.IsFinished||Time.timeScale==0)return;
         if(IncidentExercise.Pending)return;
-        Log.Alarm();foreach(var es in FindObjectsOfType<EscalatorSystem>())es.Suspend(Flow.player);
+        Log.Alarm();
+        foreach(var lift in FindObjectsOfType<ElevatorInteract>())lift.Suspend();
+        Escalators=FindObjectOfType<EscalatorSystem>();
+        // 火灾先确定烟区占地，再检查扶梯两端是否符合通行条件。
+        // Reserve the smoke footprint before checking both landings; the exercise pauses this frame.
+        var env=Flow.GetComponent<StationEnvironment>();
+        if(GameSettings.Scenario==0)env.Release();
+        if(Escalators)Escalators.PrepareEvacuation(Flow.player,env);
         foreach(var touch in FindObjectsOfType<TouchControls>())touch.FireMode();
         if(ui)ui.FireMode();
         gameObject.AddComponent<IncidentExercise>().Present(this);
     }
+    // 确认放行后启动模拟时钟，同步闸机、标识、地图及导航路线。
     internal void StartMovement()
     {
         AlarmTriggered=true;start=Time.time;
-        Flow.GetComponent<StationEnvironment>().Release();
+        if(GameSettings.Scenario!=0)Flow.GetComponent<StationEnvironment>().Release();
+        foreach(var row in FindObjectsOfType<FareGateRow>())row.ReleaseForEvacuation();
+        // 同一排闸机预置了两套方向灯，放行时一并切换到疏散指示。
+        var interior=GameObject.Find("StationInteriors_21");
+        if(interior){
+            var normal=interior.transform.Find("NormalGateSignals");
+            var released=interior.transform.Find("ReleasedGateSignals");
+            if(normal&&released){normal.gameObject.SetActive(false);released.gameObject.SetActive(true);}
+        }
+        foreach(var map in FindObjectsOfType<MiniMapUI>())map.RefreshAfterRelease();
+        if(Escalators)Escalators.ClearForBoarding();
         Log.Begin();
         if(Flow.routeGuide)Flow.routeGuide.Alarm(Flow);
         if(ui){
             if(!MetroControl.IsWatching)Flow.RestoreFloor();
-            ui.FlashWarning(IncidentExercise.Current.label+"   /   "+IncidentExercise.Current.goal,4);
+            ui.FlashWarning(IncidentExercise.Current.label+"   /   "+(OpenEscalators>0?"走固定楼梯或指定的疏散上行扶梯":IncidentExercise.Current.goal),4);
         }
-        if(GameSettings.Scenario==0)MetroControl.Say(0);
+        if(GameSettings.Scenario==0&&OpenEscalators==0)MetroControl.Say(0);
     }
+    // 以成功移出在途列表为登记条件，防止同一乘客重复计数。
     public void OnEvacuated(EvacueeAgent agent,int exit)
     {
         if(Flow.IsFinished||!AlarmTriggered||!GameSettings.IsOpen(exit)||!agents.Remove(agent))return;
         Log.Arrive(agent,exit);times.Add(Seconds);exits.Add(exit);ids.Add(agent.Id);
         agent.transform.parent.gameObject.SetActive(false);Destroy(agent.transform.parent.gameObject);UpdateHud();
+        // 最后一名模拟乘客到达时单独记时，玩家可能尚未到达。
         if(agents.Count==0)
         {
             CrowdFinishedTime=Seconds;
             if(ui)ui.FlashWarning("所有模拟乘客均已到达出口",3);
         }
     }
+    // 对外显示剩余、已到达和实际生成人数。
     void UpdateHud(){if(ui)ui.SetCrowd(RemainingCrowd,EvacuatedCrowd,TotalCrowd);}
 }
 

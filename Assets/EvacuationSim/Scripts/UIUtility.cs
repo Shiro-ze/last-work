@@ -10,6 +10,7 @@ public static class UIUtility
 {
     static Font cachedFont;
 
+    // 按候选顺序从系统字体创建中文字体，首次创建后供所有动态界面复用。
     public static Font ChineseFont
     {
         get
@@ -24,6 +25,7 @@ public static class UIUtility
         }
     }
 
+    // 动态场景缺少事件系统时才补建，避免同一点击被多个系统处理。
     public static void EnsureEventSystem()
     {
         if (Object.FindObjectOfType<EventSystem>() != null) return;
@@ -32,6 +34,7 @@ public static class UIUtility
         go.AddComponent<StandaloneInputModule>();
     }
 
+    // 为屏幕界面统一设置参考分辨率，用排序值控制各层前后关系。
     public static Canvas CreateCanvas(string name, int sortingOrder)
     {
         EnsureEventSystem();
@@ -48,6 +51,7 @@ public static class UIUtility
         return canvas;
     }
 
+    // 拉伸图片覆盖整个父节点，由调用者决定是否拦截下层点击。
     public static Image CreateFullImage(Transform parent, string name, Color color, bool raycastTarget)
     {
         GameObject go = new GameObject(name);
@@ -63,6 +67,7 @@ public static class UIUtility
         return image;
     }
 
+    // 用尺寸和锚点偏移定义矩形，是动态生成各类控件的共同基础。
     public static RectTransform CreateBox(Transform parent, string name, Vector2 size, Vector2 anchoredPosition)
     {
         GameObject go = new GameObject(name);
@@ -76,6 +81,7 @@ public static class UIUtility
         return rt;
     }
 
+    // 在基础矩形上添加有色背景，供信息卡片和分隔线复用。
     public static Image CreateBoxImage(Transform parent, string name, Vector2 size, Vector2 anchoredPosition, Color color)
     {
         RectTransform rt = CreateBox(parent, name, size, anchoredPosition);
@@ -84,6 +90,7 @@ public static class UIUtility
         return image;
     }
 
+    // 统一设置文字内容、字体、对齐方式与显示区域。
     public static Text CreateText(Transform parent, string name, string content, int fontSize, Color color,
         TextAnchor anchor, Vector2 size, Vector2 anchoredPosition)
     {
@@ -100,6 +107,7 @@ public static class UIUtility
         return text;
     }
 
+    // 组合按钮底图、标签和点击回调，调用者可继续调整返回的按钮。
     public static Button CreateButton(Transform parent, string name, string label, Vector2 size, Vector2 anchoredPosition,
         int fontSize, UnityAction onClick)
     {
@@ -142,6 +150,7 @@ public static class UIUtility
         return go;
     }
 
+    // 以下定位方法同时设置锚点和轴心，使边距以指定角或边缘为基准。
     public static void AnchorTopLeft(RectTransform rt, float x, float y)
     {
         rt.anchorMin = new Vector2(0f, 1f);
@@ -150,6 +159,7 @@ public static class UIUtility
         rt.anchoredPosition = new Vector2(x, y);
     }
 
+    // 右上角定位适用于靠右排列的状态和菜单入口。
     public static void AnchorTopRight(RectTransform rt, float x, float y)
     {
         rt.anchorMin = new Vector2(1f, 1f);
@@ -158,6 +168,7 @@ public static class UIUtility
         rt.anchoredPosition = new Vector2(x, y);
     }
 
+    // 左下角定位使控件保持到屏幕左边和底边的距离。
     public static void AnchorBottomLeft(RectTransform rt, float x, float y)
     {
         rt.anchorMin = new Vector2(0f, 0f);
@@ -166,6 +177,7 @@ public static class UIUtility
         rt.anchoredPosition = new Vector2(x, y);
     }
 
+    // 底边居中定位让横向提示随窗口中心移动。
     public static void AnchorBottomCenter(RectTransform rt, float x, float y)
     {
         rt.anchorMin = new Vector2(0.5f, 0f);
@@ -174,6 +186,7 @@ public static class UIUtility
         rt.anchoredPosition = new Vector2(x, y);
     }
 
+    // 将两个锚点拉至父节点对角并清除边距，完整覆盖父级区域。
     public static void Stretch(RectTransform rt)
     {
         rt.anchorMin = Vector2.zero;

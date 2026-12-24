@@ -9,6 +9,7 @@ using UnityEngine;
 /// </summary>
 public class EvacuationManager : MonoBehaviour
 {
+    // 演示按准备、撤离、结束三个阶段推进，重置后回到准备状态。
     public enum SimState { Ready, Evacuating, Finished }
 
     [Header("仿真参数")]
@@ -51,6 +52,7 @@ public class EvacuationManager : MonoBehaviour
     public float FinishTime { get; private set; }
 
     static readonly float[] Lanes = { -4.5f, -1.5f, 1.5f, 4.5f };
+    // 双出口的横坐标与演示场景构建器放置的两个出口相对应。
     static readonly float[] ExitXs = { -5f, 5f };
 
     readonly List<PedestrianAgent> agents = new List<PedestrianAgent>();
@@ -58,6 +60,7 @@ public class EvacuationManager : MonoBehaviour
     float densityTimer;
     float alarmPhase;
 
+    // 初始生成乘客并关闭警报，等待手动触发本轮演示。
     void Start()
     {
         CongestionZone = "-";
@@ -66,6 +69,7 @@ public class EvacuationManager : MonoBehaviour
         Debug.Log("[Evacuation] 初始化完成：已生成 " + totalSpawned + " 名乘客，等待险情触发。");
     }
 
+    // 仅在疏散阶段计时，模拟用时受倍速影响，密度按帧时间定期采样。
     void Update()
     {
         if (CurrentState != SimState.Evacuating) return;
@@ -91,6 +95,7 @@ public class EvacuationManager : MonoBehaviour
         }
     }
 
+    // 只有准备状态可以触发险情，开启声光警报并为各行人安排起跑延迟。
     public void TriggerHazard()
     {
         if (CurrentState != SimState.Ready) return;
@@ -117,6 +122,7 @@ public class EvacuationManager : MonoBehaviour
         Debug.Log("[Evacuation] 险情触发！" + totalSpawned + " 名乘客开始向出口疏散。");
     }
 
+    // 延迟随演示倍率推进，目标已销毁或全员完成时提前结束协程。
     System.Collections.IEnumerator RunAfterDelay(PedestrianAgent agent, float delay)
     {
         float t = 0f;
@@ -129,6 +135,7 @@ public class EvacuationManager : MonoBehaviour
         if (agent != null) agent.running = true;
     }
 
+    // 先终止延迟起跑协程，再清除旧乘客和统计量，重新生成待命人群。
     public void ResetSimulation()
     {
         StopAllCoroutines();
@@ -161,6 +168,7 @@ public class EvacuationManager : MonoBehaviour
         Debug.Log("[Evacuation] 已重置，重新生成 " + totalSpawned + " 名乘客。");
     }
 
+    // 为每位行人绑定可用模型、控制器和预设路线。
     void SpawnAgents()
     {
         if (pedestrianPrefabs == null || pedestrianPrefabs.Length == 0)
@@ -184,6 +192,7 @@ public class EvacuationManager : MonoBehaviour
             if (pedestrianRoot != null) go.transform.SetParent(pedestrianRoot, true);
             go.transform.localScale = new Vector3(0.365f, 0.365f, 0.365f);
 
+            // 确认模型根节点确有动画组件，配置控制器后才写入速度参数。
             if (!go.TryGetComponent<Animator>(out var anim)) anim = go.AddComponent<Animator>();
             anim.applyRootMotion = false;
             if (pedestrianControllers != null && pedestrianControllers.Length > 0)
@@ -206,6 +215,7 @@ public class EvacuationManager : MonoBehaviour
         EvacuatedCount = 0;
     }
 
+    // 按出生区域和横向通道选取双出口分支，为较远乘客补上中间路径点。
     Vector3[] BuildRoute(Vector3 spawn,float lane)
     {
         float side=Mathf.Sign(lane);
@@ -220,6 +230,7 @@ public class EvacuationManager : MonoBehaviour
         pts.Add(new Vector3(exitX,.02f,-33.4f));
         return pts.ToArray();
     }
+    // 仅阻止会进一步缩小过近间距的移动，已经靠近的乘客仍能彼此远离。
     public bool HasSpace(PedestrianAgent self, Vector3 next)
     {
         foreach(var other in agents){
@@ -231,6 +242,7 @@ public class EvacuationManager : MonoBehaviour
         return true;
     }
 
+    // 按矩形区域统计站台和站厅人数，同时扫描网格寻找当前最密集位置。
     void SampleDensity()
     {
         PlatformPeople = 0;
@@ -281,6 +293,7 @@ public class EvacuationManager : MonoBehaviour
 
         float platformArea = Mathf.Max(platformSize.x * platformSize.y, 1f);
         float hallArea = Mathf.Max(hallSize.x * hallSize.y, 1f);
+        // 区域平均密度使用各自实际面积，局部拥堵等级则由网格计数决定。
         PlatformDensity = PlatformPeople / platformArea;
         HallDensity = HallPeople / hallArea;
 
@@ -289,6 +302,7 @@ public class EvacuationManager : MonoBehaviour
         else CongestionZone = "通行顺畅";
     }
 
+    // 全员撤离后关闭警报，归零现场即时密度并写出本轮结果。
     void FinishSimulation()
     {
         CurrentState = SimState.Finished;
@@ -303,6 +317,7 @@ public class EvacuationManager : MonoBehaviour
         WriteResultFile();
     }
 
+    // 将旧演示统计序列化到结果文件，写入失败时保留场内演示结果。
     void WriteResultFile()
     {
         try
@@ -325,11 +340,13 @@ public class EvacuationManager : MonoBehaviour
         }
     }
 
+    // 接收单名行人的完成通知，供下一帧判断是否已全员到达。
     public void OnAgentEvacuated(PedestrianAgent agent)
     {
         EvacuatedCount++;
     }
 
+    // 跟随镜头优先选择仍在场且尚未撤离的行人。
     public Transform GetFollowTarget()
     {
         for (int i = 0; i < agents.Count; i++)
@@ -342,6 +359,7 @@ public class EvacuationManager : MonoBehaviour
         return null;
     }
 
+    // 只统计仍启用且未疏散的对象，忽略列表中的空引用。
     public int ActiveAgentCount
     {
         get
@@ -355,6 +373,7 @@ public class EvacuationManager : MonoBehaviour
         }
     }
 
+    // 集中控制警灯状态，声音由触发和结束流程分别管理。
     void SetAlarm(bool on)
     {
         if (alarmLight != null)

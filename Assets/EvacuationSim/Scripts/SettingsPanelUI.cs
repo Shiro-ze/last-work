@@ -26,6 +26,7 @@ public class SettingsPanelUI : MonoBehaviour
     static readonly Color BtnNormal = new Color(0.13f, 0.22f, 0.34f, 0.96f);
     static readonly Color BtnSelected = new Color32(9,127,115,255);
 
+    // 查找当前场景的输入组件，创建设置入口并初始化隐藏面板。
     void Start()
     {
         if (player == null) player = FindObjectOfType<PlayerController>();
@@ -40,6 +41,7 @@ public class SettingsPanelUI : MonoBehaviour
         RefreshModeButtons();
     }
 
+    // 大地图打开时由地图处理退出键，避免一次按键关闭两个界面。
     void Update()
     {
         if(MetroAtlas.Visible)return;
@@ -47,6 +49,7 @@ public class SettingsPanelUI : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.Escape)) Close();
     }
 
+    // 常驻入口与弹窗分开创建，关闭面板后仍能重新进入。
     void BuildSettingsButton()
     {
         Button b = UIUtility.CreateButton(canvas.transform, "SettingsButton", "设置", new Vector2(124f, 46f),
@@ -57,6 +60,7 @@ public class SettingsPanelUI : MonoBehaviour
         if (img != null) img.color = new Color(0.1f, 0.24f, 0.4f, 0.94f);
     }
 
+    // 组合音量、移动速度和控制方式等可即时调整的设置项。
     void BuildPanel()
     {
         panelGo = UIUtility.CreateFullImage(canvas.transform,"Modal",new Color(0.02f,0.06f,0.09f,.74f),true).gameObject;
@@ -111,6 +115,7 @@ public class SettingsPanelUI : MonoBehaviour
         if (quitImg != null) quitImg.color = new Color(0.32f, 0.16f, 0.16f, 0.96f);
     }
 
+    // 调节音量后同步实际监听器和百分比显示。
     void ChangeVolume(float delta)
     {
         GameSettings.Volume = Mathf.Clamp01(GameSettings.Volume + delta);
@@ -118,18 +123,21 @@ public class SettingsPanelUI : MonoBehaviour
         RefreshValues();
     }
 
+    // 步速倍率作用于玩家，模拟乘客的速度由实验参数另行控制。
     void ChangeSpeed(float delta)
     {
         GameSettings.MoveSpeed = Mathf.Clamp(GameSettings.MoveSpeed + delta, 0.6f, 2f);
         RefreshValues();
     }
 
+    // 从已限制范围的设置值生成文字，避免界面显示越界的输入。
     void RefreshValues()
     {
         if (volumeValue != null) volumeValue.text = GameSettings.VolumeText;
         if (speedValue != null) speedValue.text = GameSettings.MoveSpeedText;
     }
 
+    // 通过互斥高亮指示当前选中的控制方式。
     void RefreshModeButtons()
     {
         bool wasd = GameSettings.ControlMode == 0;
@@ -137,6 +145,7 @@ public class SettingsPanelUI : MonoBehaviour
         if (joystickImage != null) joystickImage.color = wasd ? BtnNormal : BtnSelected;
     }
 
+    // 记录新输入模式，设置面板仍打开时保持游戏摇杆关闭。
     void ApplyMode(int mode)
     {
         GameSettings.ControlMode = mode;
@@ -149,6 +158,7 @@ public class SettingsPanelUI : MonoBehaviour
         RefreshModeButtons();
     }
 
+    // 保存进入面板前的模拟速度和音频状态，再暂停游戏并释放光标。
     public void Open()
     {
         if (isOpen || MetroAtlas.Visible || (player.InputLocked && !MetroControl.IsWatching)) return;
@@ -170,6 +180,7 @@ public class SettingsPanelUI : MonoBehaviour
         RefreshModeButtons();
     }
 
+    // 关闭时恢复原来的暂停状态，按视角与控制模式重新分配输入。
     public void Close()
     {
         if (!isOpen) return;
@@ -185,6 +196,7 @@ public class SettingsPanelUI : MonoBehaviour
         if (touchControls != null && !MetroControl.IsWatching) touchControls.ApplyControlMode();
     }
 
+    // 返回选站前先关闭设置，由流程管理器判断是否需要保存本轮。
     public void BackToMenu()
     {
         AudioListener.volume = GameSettings.Volume;

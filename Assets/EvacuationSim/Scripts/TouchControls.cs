@@ -17,9 +17,10 @@ public class TouchControls : MonoBehaviour
     Canvas canvas;
     Button liftButton;
     Text liftHint;
+    // 险情开始时撤下直梯按钮，同步修改原先的操作提示。
     public void FireMode(){
         if(liftButton)liftButton.gameObject.SetActive(false);
-        if(liftHint)liftHint.text="左侧摇杆移动 · 右侧转动视角 · 按指引走固定楼梯";
+        if(liftHint)liftHint.text="左侧摇杆移动 · 右侧转动视角 · 按疏散指引转移";
     }
     RectTransform knob;
     RectTransform stickBase;
@@ -27,6 +28,7 @@ public class TouchControls : MonoBehaviour
 
     public bool Active { get { return active; } }
 
+    // 确认存在玩家后才创建触控层，避免菜单场景出现无效摇杆。
     void Start()
     {
         if (player == null) player = FindObjectOfType<PlayerController>();
@@ -41,6 +43,7 @@ public class TouchControls : MonoBehaviour
         Enable(forceShow || GameSettings.ControlMode == 1);
     }
 
+    // 同步触控画布和玩家输入方式，避免键鼠和触屏同时驱动角色。
     public void Enable(bool on)
     {
         active = on;
@@ -61,6 +64,7 @@ public class TouchControls : MonoBehaviour
         if (canvas != null) canvas.gameObject.SetActive(on);
     }
 
+    // 把移动摇杆、转向区域和功能按钮放在同一触控画布上。
     void Build()
     {
         GameObject canvasGo = new GameObject("TouchCanvas");
@@ -89,6 +93,7 @@ public class TouchControls : MonoBehaviour
         stickBase = Panel("JoystickBase", left, new Vector2(0f, 0f), new Vector2(0f, 0f));
         stickBase.sizeDelta = new Vector2(joystickRadius * 2f, joystickRadius * 2f);
         var safe=Screen.safeArea;
+        // 将设备安全区的像素偏移换算为画布坐标，避免摇杆贴住屏幕边缘。
         stickBase.anchoredPosition=new Vector2(170f+safe.xMin*1600f/Mathf.Max(1,Screen.width),170f+safe.yMin*900f/Mathf.Max(1,Screen.height));
         Image baseImg = stickBase.gameObject.AddComponent<Image>();
         baseImg.color = new Color(0.55f, 0.68f, 0.85f, 0.28f);
@@ -118,6 +123,7 @@ public class TouchControls : MonoBehaviour
         // ---- 右下角按钮：E / R
         Button eBtn = RoundButton("BtnE", canvas.transform, new Vector2(-330f, 150f), 112f, new Color(0.15f, 0.42f, 0.75f, 0.85f), "E");
         liftButton=eBtn;
+        // 逐个询问场内直梯，只触发第一个允许交互且足够近的停靠点。
         eBtn.onClick.AddListener(() =>
         {
             foreach(var lift in FindObjectsOfType<ElevatorInteract>())if(lift.TryUseElevator())break;
@@ -139,6 +145,7 @@ public class TouchControls : MonoBehaviour
         hintRt.anchoredPosition = new Vector2(0f, -34f);
     }
 
+    // 用归一化锚点定义触摸区域，使其随父画布缩放。
     static RectTransform Panel(string name, Transform parent, Vector2 anchorMin, Vector2 anchorMax)
     {
         GameObject go = new GameObject(name);
@@ -151,6 +158,7 @@ public class TouchControls : MonoBehaviour
         return rt;
     }
 
+    // 将按钮背景、尺寸与文字放在同一节点下，统一定位交互范围。
     static Button RoundButton(string name, Transform parent, Vector2 pos, float size, Color color, string label)
     {
         GameObject go = new GameObject(name);
@@ -175,6 +183,7 @@ public class TouchControls : MonoBehaviour
         return b;
     }
 
+    // 按父控件范围排布按钮文字，复用项目的中文字体。
     static Text Label(Transform parent, string text, int size, Color color)
     {
         GameObject go = new GameObject("Label");
@@ -199,8 +208,10 @@ public class TouchJoystick : MonoBehaviour, IPointerDownHandler, IDragHandler, I
     public RectTransform knob;
     public float radius = 88f;
 
+    // 按下时立即按当前触点计算方向，无需等待第一次拖动。
     public void OnPointerDown(PointerEventData eventData) { OnDrag(eventData); }
 
+    // 把屏幕触点换算到摇杆局部空间，限制行程后映射到单位圆内。
     public void OnDrag(PointerEventData eventData)
     {
         if (player == null || baseRect == null) return;
@@ -211,7 +222,9 @@ public class TouchJoystick : MonoBehaviour, IPointerDownHandler, IDragHandler, I
         player.virtualMove = clamped / radius;
     }
 
+    // 如果在拖动时隐藏控件，主动补一次松手处理。
     void OnDisable(){OnPointerUp(null);}
+    // 清空移动向量并复位摇杆图标，使逻辑输入和视觉反馈一致。
     public void OnPointerUp(PointerEventData eventData)
     {
         if (player != null) player.virtualMove = Vector2.zero;
@@ -224,6 +237,7 @@ public class TouchLook : MonoBehaviour, IDragHandler
 {
     public PlayerController player;
 
+    // 累加一帧内的拖动增量并限制幅度，减少突然滑动造成的视角跳变。
     public void OnDrag(PointerEventData eventData)
     {
         if (player == null) return;

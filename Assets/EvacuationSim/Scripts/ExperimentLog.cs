@@ -5,10 +5,12 @@ using System.Globalization;
 using System.Text;
 using UnityEngine;
 
+// 汇总单轮实验的初始条件、路径决策、个体结果、位置轨迹和倍速变化。
 // Data are sampled on the simulation clock. Frame times stay on the real clock.
 public sealed class ExperimentLog
 {
     readonly CrowdManager crowd;
+    // 分表在内存中追加行，结算时再集中写入同一批文件。
     readonly StringBuilder starts=new StringBuilder("agent_id,level,x,y,z,speed_mps,reaction_s\n");
     readonly StringBuilder routes=new StringBuilder("time_s,agent_id,old_exit,new_exit,distances_m\n");
     readonly StringBuilder people=new StringBuilder("agent_id,level,x,y,z,exit,state,time_s,walk_m,wait_s,changes\n");
@@ -21,18 +23,24 @@ public sealed class ExperimentLog
     public static string LastFolder,LastStem,Reason;
     public static bool Written;
     public static string ForcedReason;
+    // 新一轮清除上次发布标志与手动终止原因。
     public ExperimentLog(CrowdManager c){crowd=c;Written=false;ForcedReason=null;LastStem=null;}
+    // 保存初始位置、步速和反应延迟，供不同策略间核对起始条件。
     public void Spawn(int id,Vector3 p,float speed,float delay){
         starts.AppendFormat(ci,"{0},{1},{2:R},{3:R},{4:R},{5:R},{6:R}\n",id,crowd.Flow.FloorOf(p.y),p.x,p.y,p.z,speed,delay);
     }
+    // 记录真实时间以统计问答耗时，暂停模拟时该时钟仍继续走。
     public void Alarm(){alarm=Time.realtimeSinceStartup;}
+    // 记录确认转移的真实时刻，与警报时刻相减得到教学阶段用时。
     public void Begin(){release=Time.realtimeSinceStartup;}
+    // 记录每次倍速变化，按毫秒分桶统计未暂停帧的耗时。
     public void Frame(){
         if(scale!=Time.timeScale){scale=Time.timeScale;events.AppendFormat(ci,"{0:F3},time_scale,{1:F1}\n",crowd.Seconds,scale);}
         if(scale<=0)return;
         float dt=Time.unscaledDeltaTime;
         frames++;runTime+=dt;frameTimes[Mathf.Clamp(Mathf.RoundToInt(dt*1000),0,500)]++;
     }
+    // 估算同一出口的排队代价，排除自己，给近门和已排队的乘客更高权重。
     public float QueueCost(int gate,int id){
         float sum=0;
         foreach(var other in crowd.ActiveAgents){
@@ -42,28 +50,35 @@ public sealed class ExperimentLog
         }
         return sum;
     }
+    // 将零基索引转成出口字母，尚未选路时保留空列。
     static string Letter(int i)=>i<0?"":((char)(65+i)).ToString();
+    // 同时记录前后目标和候选距离，允许复盘一次换口决定。
     public void Route(int id,int previous,int next,string dist){
         routes.AppendFormat(ci,"{0:F3},{1},{2},{3},{4}\n",crowd.Seconds,id,Letter(previous),Letter(next),dist);
     }
+    // 轨迹开关只控制逐次位置明细，关闭后仍保留到达数据。
     public void Trace(EvacueeAgent a,int floor){
         if(!GameSettings.Trace)return;
         Vector3 p=a.transform.position;
         path.AppendFormat(ci,"{0:F3},{1},{2},{3:F2},{4:F2},{5:F2},{6},{7}\n",crowd.Seconds,a.Id,floor,p.x,p.y,p.z,Letter(a.Target),a.State);
     }
+    // 记录个体最后一次状态，含累计路程、等待秒数和换口次数。
     public void Arrive(EvacueeAgent a,int i){
         var p=a.transform.position;
         people.AppendFormat(ci,"{0},{1},{2:F3},{3:F3},{4:F3},{5},{6},{7:F3},{8:F2},{9:F2},{10}\n",
             a.Id,crowd.Flow.FloorOf(p.y),p.x,p.y,p.z,Letter(i),a.State,crowd.Seconds,a.Travel,a.Wait,a.Changes);
     }
+    // 补记仍在途的乘客，并优先标记生成不足或手动终止的轮次。
     public void Stop(){
         foreach(var a in crowd.ActiveAgents)Arrive(a,a.Target);
         Reason=crowd.TotalCrowd!=GameSettings.Count?"invalid_spawn":ForcedReason??(!crowd.Flow.Observed?"player_exit":crowd.RemainingCrowd==0?"all_arrived":crowd.Seconds>=RoutePolicy.Limit?"timeout":"manual_stop");
     }
+    // 用按时间排序的到达表求达到指定比例的时刻，人数不足时返回 JSON 空值。
     string Milestone(float f){
         int i=Mathf.CeilToInt(f*crowd.TotalCrowd)-1;
         return i>=0&&i<crowd.EvacuatedCrowd?crowd.ArrivalTimes[i].ToString("F3",ci):"null";
     }
+    // 组装供汇总报告复用的字段，从累计帧数定位第 95 百分位耗时。
     public string Fields(){
         int n=0,p95=0;
         for(int i=0;i<frameTimes.Length;i++){n+=frameTimes[i];if(n>=frames*.95f){p95=i;break;}}
@@ -83,10 +98,17 @@ public sealed class ExperimentLog
         if(env&&env.Restricted)add("restricted_area",string.Format(ci,"[ {0}, {1:F2}, {2:F2} ]",env.ZoneLevel,env.Zone.x,env.Zone.z));
         add("clock_step",Time.captureDeltaTime.ToString("F7",ci));
         add("platform","\""+Application.platform+"\"");add("width",Screen.width.ToString());add("height",Screen.height.ToString());
+        // 固定时间步用于复现实验，其帧率和帧耗时不作为实时性能数据。
         add("runtime_fps",Time.captureDeltaTime>0?"null":(frames/Math.Max(.001f,runTime)).ToString("F2",ci));add("p95_frame_ms",Time.captureDeltaTime>0?"null":p95.ToString());
+        add("staff_up_option",GameSettings.AllowUp?"true":"false");
+        add("open_up_escalators",crowd.OpenEscalators.ToString());
+        add("passenger_escalator_boardings",crowd.EscalatorTrips.ToString());
+        add("ordinary_lift_available","false");
+        add("fare_gates_released",crowd.AlarmTriggered?"true":"false");
         add("no_smoke_control",GameSettings.Baseline?"true":"false");add("trajectory",GameSettings.Trace?"true":"false");add("low_graphics",GameSettings.Low?"true":"false");
         return sb.ToString();
     }
+    // 按 UTC 时间生成本轮文件名前缀，先在临时目录写齐所有表格。
     public void Publish(string summary,string arrivals,string floors,string heat){
         var dir=GameSettings.DirectoryPath;Directory.CreateDirectory(dir);
         string name="evacuation_"+DateTime.UtcNow.ToString("yyyyMMdd_HHmmss_fffffff",ci);
@@ -99,10 +121,12 @@ public sealed class ExperimentLog
         if(GameSettings.Trace)all.Add("_trace.csv",path.ToString());
         foreach(var kv in all)File.WriteAllText(Path.Combine(temp,name+kv.Key),kv.Value,Encoding.UTF8);
         File.WriteAllText(Path.Combine(temp,name+".json"),summary,Encoding.UTF8);
+        // 先移动各明细表，最后发布汇总文件并设置成功标志。
         foreach(string ext in all.Keys)File.Move(Path.Combine(temp,name+ext),run+ext);
         File.Move(Path.Combine(temp,name+".json"),run+".json");
         Directory.Delete(temp);
         LastFolder=dir;LastStem=name;Written=true;
+        // 保留带时间戳的历史结果，另行更新便于直接读取的最新摘要。
         var latest=Path.Combine(dir,"evacuation_result.json");
         try{
             string copy=run+".latest";File.Copy(run+".json",copy);

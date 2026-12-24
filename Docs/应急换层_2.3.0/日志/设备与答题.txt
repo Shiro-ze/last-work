@@ -1,0 +1,251 @@
+2.3.0
+OK scenario switch 0
+OK decision held 0
+equipment 0 open=2
+OK hint before 0
+OK lift blocked 0
+OK up plan 0
+OK hold all 0
+OK retry held 0
+OK hint cleared 0
+OK zones 0
+OK down blocked 0
+OK signs 0
+OK free lane 0 FareLine_South -6
+OK free lane 0 FareLine_South -5
+OK free lane 0 FareLine_South -4
+OK free lane 0 FareLine_South -3
+OK free lane 0 FareLine_South -2
+OK free lane 0 FareLine_South -1
+OK free lane 0 FareLine_South 0
+OK free lane 0 FareLine_South 1
+OK free lane 0 FareLine_South 2
+OK free lane 0 FareLine_South 3
+OK free lane 0 FareLine_South 4
+OK free lane 0 FareLine_South 5
+OK free lane 0 FareLine_South 6
+OK free lane 0 FareLine_North -6
+OK free lane 0 FareLine_North -5
+OK free lane 0 FareLine_North -4
+OK free lane 0 FareLine_North -3
+OK free lane 0 FareLine_North -2
+OK free lane 0 FareLine_North -1
+OK free lane 0 FareLine_North 0
+OK free lane 0 FareLine_North 1
+OK free lane 0 FareLine_North 2
+OK free lane 0 FareLine_North 3
+OK free lane 0 FareLine_North 4
+OK free lane 0 FareLine_North 5
+OK free lane 0 FareLine_North 6
+OK no reverse 0
+OK assisted up 0 (-3.45, 0.08, 20.34) goal (-3.45, -0.05, 20.15)
+OK scenario switch 1
+OK decision held 1
+equipment 1 open=4
+OK hint before 1
+OK lift blocked 1
+OK up plan 1
+OK hold all 1
+OK retry held 1
+OK hint cleared 1
+OK zones 1
+OK down blocked 1
+OK signs 1
+OK free lane 1 FareLine_South -10
+OK free lane 1 FareLine_South -9
+OK free lane 1 FareLine_South -8
+OK free lane 1 FareLine_South -7
+OK free lane 1 FareLine_South -6
+OK free lane 1 FareLine_South -5
+OK free lane 1 FareLine_South -4
+OK free lane 1 FareLine_South -3
+OK free lane 1 FareLine_South -2
+OK free lane 1 FareLine_South -1
+OK free lane 1 FareLine_South 0
+OK free lane 1 FareLine_South 1
+OK free lane 1 FareLine_South 2
+OK free lane 1 FareLine_South 3
+OK free lane 1 FareLine_South 4
+OK free lane 1 FareLine_South 5
+OK free lane 1 FareLine_South 6
+OK free lane 1 FareLine_South 7
+OK free lane 1 FareLine_South 8
+OK free lane 1 FareLine_South 9
+OK free lane 1 FareLine_South 10
+OK free lane 1 FareLine_North -10
+OK free lane 1 FareLine_North -9
+OK free lane 1 FareLine_North -8
+OK free lane 1 FareLine_North -7
+OK free lane 1 FareLine_North -6
+OK free lane 1 FareLine_North -5
+OK free lane 1 FareLine_North -4
+OK free lane 1 FareLine_North -3
+OK free lane 1 FareLine_North -2
+OK free lane 1 FareLine_North -1
+OK free lane 1 FareLine_North 0
+OK free lane 1 FareLine_North 1
+OK free lane 1 FareLine_North 2
+OK free lane 1 FareLine_North 3
+OK free lane 1 FareLine_North 4
+OK free lane 1 FareLine_North 5
+OK free lane 1 FareLine_North 6
+OK free lane 1 FareLine_North 7
+OK free lane 1 FareLine_North 8
+OK free lane 1 FareLine_North 9
+OK free lane 1 FareLine_North 10
+OK no reverse 1
+OK assisted up 1 (8.35, 0.08, 20.35) goal (8.35, -0.05, 20.15)
+OK scenario switch 2
+OK decision held 2
+equipment 2 open=3
+OK hint before 2
+OK lift blocked 2
+OK up plan 2
+OK hold all 2
+OK retry held 2
+OK hint cleared 2
+OK zones 2
+OK down blocked 2
+OK signs 2
+OK free lane 2 FareLine_North -13
+OK free lane 2 FareLine_North -12
+OK free lane 2 FareLine_North -11
+OK free lane 2 FareLine_North -10
+OK free lane 2 FareLine_North -9
+OK free lane 2 FareLine_North -8
+OK free lane 2 FareLine_North -7
+OK free lane 2 FareLine_North -6
+OK free lane 2 FareLine_North -5
+OK free lane 2 FareLine_North -4
+OK free lane 2 FareLine_North -3
+OK free lane 2 FareLine_North -2
+OK free lane 2 FareLine_North -1
+OK free lane 2 FareLine_North 0
+OK free lane 2 FareLine_North 1
+OK free lane 2 FareLine_North 2
+OK free lane 2 FareLine_North 3
+OK free lane 2 FareLine_North 4
+OK free lane 2 FareLine_North 5
+OK free lane 2 FareLine_North 6
+OK free lane 2 FareLine_North 7
+OK free lane 2 FareLine_North 8
+OK free lane 2 FareLine_North 9
+OK free lane 2 FareLine_North 10
+OK free lane 2 FareLine_North 11
+OK free lane 2 FareLine_North 12
+OK free lane 2 FareLine_North 13
+OK free lane 2 FareLine_South -13
+OK free lane 2 FareLine_South -12
+OK free lane 2 FareLine_South -11
+OK free lane 2 FareLine_South -10
+OK free lane 2 FareLine_South -9
+OK free lane 2 FareLine_South -8
+OK free lane 2 FareLine_South -7
+OK free lane 2 FareLine_South -6
+OK free lane 2 FareLine_South -5
+OK free lane 2 FareLine_South -4
+OK free lane 2 FareLine_South -3
+OK free lane 2 FareLine_South -2
+OK free lane 2 FareLine_South -1
+OK free lane 2 FareLine_South 0
+OK free lane 2 FareLine_South 1
+OK free lane 2 FareLine_South 2
+OK free lane 2 FareLine_South 3
+OK free lane 2 FareLine_South 4
+OK free lane 2 FareLine_South 5
+OK free lane 2 FareLine_South 6
+OK free lane 2 FareLine_South 7
+OK free lane 2 FareLine_South 8
+OK free lane 2 FareLine_South 9
+OK free lane 2 FareLine_South 10
+OK free lane 2 FareLine_South 11
+OK free lane 2 FareLine_South 12
+OK free lane 2 FareLine_South 13
+OK no reverse 2
+OK assisted up 2 (-3.45, -4.92, 14.32) goal (-3.45, -5.05, 14.15)
+OK scenario switch 3
+OK normal lift before alarm
+OK decision held 3
+equipment 3 open=0
+OK hint before 3
+OK lift blocked 3
+OK up plan 3
+OK hold all 3
+OK retry held 3
+OK hint cleared 3
+OK zones 3
+OK down blocked 3
+OK signs 3
+OK scenario switch 4
+OK decision held 4
+equipment 4 open=0
+OK hint before 4
+OK lift blocked 4
+OK up plan 4
+OK hold all 4
+OK retry held 4
+OK hint cleared 4
+OK zones 4
+OK down blocked 4
+OK signs 4
+OK scenario switch 5
+OK decision held 5
+equipment 5 open=0
+OK hint before 5
+OK lift blocked 5
+OK up plan 5
+OK hold all 5
+OK retry held 5
+OK hint cleared 5
+OK zones 5
+OK down blocked 5
+OK signs 5
+OK scenario switch 6
+OK decision held 6
+equipment 6 open=0
+OK hint before 6
+OK lift blocked 6
+OK up plan 6
+OK hold all 6
+OK retry held 6
+OK hint cleared 6
+OK zones 6
+OK down blocked 6
+OK signs 6
+OK scenario switch 7
+OK decision held 7
+equipment 7 open=0
+OK hint before 7
+OK lift blocked 7
+OK up plan 7
+OK hold all 7
+OK retry held 7
+OK hint cleared 7
+OK zones 7
+OK down blocked 7
+OK signs 7
+OK scenario switch 8
+OK decision held 8
+equipment 8 open=0
+OK hint before 8
+OK lift blocked 8
+OK up plan 8
+OK hold all 8
+OK retry held 8
+OK hint cleared 8
+OK zones 8
+OK down blocked 8
+OK signs 8
+OK scenario switch 9
+OK decision held 9
+equipment 9 open=0
+OK hint before 9
+OK lift blocked 9
+OK up plan 9
+OK hold all 9
+OK retry held 9
+OK hint cleared 9
+OK zones 9
+OK down blocked 9
+OK signs 9
+DONE failures=0

@@ -1,0 +1,20 @@
+up v2.3.0 x3 6
+RUN 0 0 40 -1 42 0 0 ABC
+open=2 boardings=17
+OK evacuation_20261221_015829_5669044 all_arrived 40/40 58.00001
+RUN 0 0 80 1 42 1 1 B
+open=2 boardings=45
+OK evacuation_20261221_015835_4807309 all_arrived 80/80 95.60001
+RUN 1 0 40 -1 42 0 0 ABCDE
+open=4 boardings=12
+OK evacuation_20261221_015839_4391563 all_arrived 40/40 56.85001
+RUN 1 0 80 1 42 1 1 B
+open=4 boardings=36
+OK evacuation_20261221_015847_0482462 all_arrived 80/80 93.90001
+RUN 2 0 40 -1 42 0 0 ABCDEFGH
+open=3 boardings=63
+OK evacuation_20261221_015858_2168922 all_arrived 40/40 130
+RUN 2 0 80 1 42 1 1 B
+open=3 boardings=82
+OK evacuation_20261221_015911_3379892 all_arrived 80/80 149.1
+DONE failures=0
