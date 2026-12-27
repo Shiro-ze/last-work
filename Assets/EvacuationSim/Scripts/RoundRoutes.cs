@@ -56,7 +56,7 @@ public sealed class RoundRoutes
         if(c.PastLimit)return;
         if(flow.Participating&&!flow.PlayerArrived)
             Record(-1,flow.player.transform.position,flow.routeGuide?flow.routeGuide.SelectedExit:-1,
-                c.Rescue.PlayerHeld?"rescue":MetroControl.IsWatching?"watch":"player");
+                c.Rescue.PlayerHeld?c.Rescue.PlayerState:MetroControl.IsWatching?"watch":"player");
         foreach(var a in c.ActiveAgents)Record(a.Id,a.transform.position,a.Target,a.State);
     }
 
@@ -97,6 +97,7 @@ public sealed class RoundRoutes
     {
         switch(s){
             case "rescue":return "等待救援";
+            case "assisted":return "协助离梯";
             case "waiting":return "尚未起步";
             case "watch":return "俯视停留";
             case "queue":return "等候通行";

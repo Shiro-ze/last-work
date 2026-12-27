@@ -156,7 +156,7 @@ public class GameFlowManager : MonoBehaviour
                     if (exitPoints[i] == null) continue;
                     Vector2 b = new Vector2(exitPoints[i].position.x, exitPoints[i].position.z);
                     // 先用平面距离筛选附近出口，再核对开放状态和实际过门位置。
-                    if (Vector2.Distance(a,b)<=exitRadius)
+                    if (Vector2.Distance(a,b)<=Mathf.Max(exitRadius,3.2f))
                     {
                         if(GameSettings.IsOpen(i)){ if(RoutePolicy.Arrived(player.transform.position,exitPoints[i].position)){ UsedExit=i; reached=true; break; } continue; }
                         if(ui && Time.frameCount%60==0)ui.FlashWarning("此出口本轮关闭，请前往 "+GameSettings.OpenExits+" 口",2);

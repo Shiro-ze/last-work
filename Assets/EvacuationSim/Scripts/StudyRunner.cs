@@ -20,7 +20,7 @@ public class StudyRunner : MonoBehaviour
         var args=System.Environment.GetCommandLineArgs();
         int i=System.Array.IndexOf(args,"-metroStudy");if(i<0||i+1>=args.Length)return;
         string m=args[i+1];
-        if(!new[]{"matrix","paired","diagnosis","walk","quick","boundary","up"}.Contains(m))return;
+        if(!new[]{"matrix","paired","diagnosis","walk","quick","boundary","up","matched"}.Contains(m))return;
         GameSettings.SetTesting(true);Application.runInBackground=true;
         var go=new GameObject("Study");DontDestroyOnLoad(go);
         var r=go.AddComponent<StudyRunner>();r.mode=m;
@@ -38,6 +38,7 @@ public class StudyRunner : MonoBehaviour
     // 按模式展开实验组合，配对实验用相同种子比较不同出口配置。
     void Plan(){
         if(mode=="up")for(int i=0;i<3;i++)for(int j=0;j<2;j++)Queue(i,0,j==0?40:80,j==0?-1:1,42,j,j);
+        if(mode=="matched")for(int i=0;i<3;i++)for(int j=0;j<7;j++)Queue(i,j,20,-1,42,0,0);
         if(mode=="matrix")for(int i=0;i<3;i++)for(int j=0;j<7;j++)Queue(i,j,20,-1,42,j%2,j%2);
         if(mode=="paired")for(int i=0;i<10;i++)for(int j=0;j<2;j++)Queue(1,0,80,(i+j)%2==0?-1:1,42+i);
         if(mode=="diagnosis")for(int z=0;z<2;z++)for(int p=0;p<2;p++)for(int s=0;s<2;s++)Queue(2,0,40,-1,42,p,s+2*z);

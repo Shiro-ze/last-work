@@ -183,6 +183,16 @@ public class PlayerController : MonoBehaviour
     }
 
     // 传送时暂时关闭控制器，恢复原启用状态后重置朝向和下落速度。
+    // 平台接应期间由逐段轨迹控制，禁用重力和角色碰撞的重复位移，抵达后恢复。
+    internal void Assist(Vector3 position,bool complete)
+    {
+        if(!controller)controller=GetComponent<CharacterController>();
+        controller.enabled=false;
+        transform.position=position;
+        verticalVelocity=0;
+        if(complete)controller.enabled=true;
+    }
+
     public void Teleport(Vector3 worldPosition, float newYaw)
     {
         if (controller == null) controller = GetComponent<CharacterController>();

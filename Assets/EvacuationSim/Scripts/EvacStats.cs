@@ -267,7 +267,7 @@ public class EvacStats : MonoBehaviour
         sb.Append("  \"evacuation_mode\": \"").Append(crowd.OpenEscalators>0?"fire_staff_up":IncidentExercise.Current.id).Append("\",\n");
         sb.Append("  \"scenario\": \"").Append(IncidentExercise.Current.label).Append("\",\n");
         sb.Append("  \"timing_origin\": \"movement_clearance\",\n");
-        // 此兼容字段固定为 true，实际扶梯开放情况另见 open_up_escalators。
+        // 按实际开放的扶梯设置记录疏散方式。
         sb.Append("  \"stairs_only\": ").Append(crowd.OpenEscalators==0?"true":"false").Append(",\n");
         var drill=crowd.GetComponent<IncidentExercise>();
         sb.Append("  \"response_corrections\": ").Append(drill?drill.Corrections:0).Append(",\n");
@@ -283,7 +283,11 @@ public class EvacStats : MonoBehaviour
         sb.Append("  \"end_mode\": \"").Append(flow.Observed?"observation":"player").Append("\",\n");
         sb.Append("  \"player_seconds\": ").Append(flow.PlayerArrived?flow.PlayerSeconds.ToString("F3",ci):"null").Append(",\n");
         sb.Append("  \"duration_seconds\": ").Append(playerSeconds.ToString("F3",ci)).Append(",\n");
-        sb.Append("  \"all_arrived_seconds\": ").Append(crowd.CrowdFinishedTime<0?"null":crowd.CrowdFinishedTime.ToString("F3",ci)).Append(",\n");
+        sb.Append("  \"npc_all_arrived_seconds\": ").Append(crowd.CrowdFinishedTime<0?"null":crowd.CrowdFinishedTime.ToString("F3",ci)).Append(",\n");
+        // 玩家参与时要等最后一人实际到达。提前结束、超时和无效样本都没有全员完成时间。
+        bool complete=ExperimentLog.Reason=="all_arrived"&&crowd.CrowdFinishedTime>=0&&(!flow.Participating||flow.PlayerArrived);
+        float allTime=Mathf.Max(crowd.CrowdFinishedTime,flow.PlayerSeconds);
+        sb.Append("  \"all_arrived_seconds\": ").Append(complete?allTime.ToString("F3",ci):"null").Append(",\n");
         sb.Append("  \"player_exit\": ").Append(flow.UsedExit<0?"null":"\""+(char)('A'+flow.UsedExit)+"\"").Append(",\n");
         sb.Append("  \"levels\": [");
         for(int f=1;f<=flow.FloorCount;f++){if(f>1)sb.Append(",");sb.Append("\"").Append(Escape(flow.FloorName(f))).Append("\"");}

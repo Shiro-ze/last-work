@@ -13,7 +13,7 @@ public sealed class ExperimentLog
     // 分表在内存中追加行，结算时再集中写入同一批文件。
     readonly StringBuilder starts=new StringBuilder("agent_id,level,x,y,z,speed_mps,reaction_s\n");
     readonly StringBuilder routes=new StringBuilder("time_s,agent_id,old_exit,new_exit,distances_m\n");
-    readonly StringBuilder people=new StringBuilder("agent_id,level,x,y,z,exit,state,time_s,walk_m,wait_s,changes\n");
+    readonly StringBuilder people=new StringBuilder("agent_id,level,x,y,z,exit,state,time_s,walk_m,wait_s,changes,target_exit,actual_exit,result,rescue_wait_s,assisted_move_s\n");
     readonly StringBuilder path=new StringBuilder("time_s,id,level,x,y,z,target,state\n");
     readonly StringBuilder events=new StringBuilder("time_s,event,value\n");
     static readonly CultureInfo ci=CultureInfo.InvariantCulture;
@@ -40,20 +40,35 @@ public sealed class ExperimentLog
         float dt=Time.unscaledDeltaTime;
         frames++;runTime+=dt;frameTimes[Mathf.Clamp(Mathf.RoundToInt(dt*1000),0,500)]++;
     }
-    // 估算同一出口的排队代价，排除自己，给近门和已排队的乘客更高权重。
-    public float QueueCost(int gate,int id){
-        float sum=0;
-        foreach(var other in crowd.ActiveAgents){
-            if(other.Id==id||other.Target!=gate)continue;
-            float d=(other.transform.position-crowd.Destinations[gate].position).sqrMagnitude;
-            sum+=d<100?1.1f:other.State=="queue"?.75f:.38f;
+    // 各出口共享当前帧的队列权重。按编号缓存该帧的个人贡献，扣除自身。
+    readonly float[] queues=new float[8],credit=new float[80];
+    readonly int[] destination=new int[80];
+    int snapshot=-1;
+    int reviews,candidates;
+    public float QueueCost(int gate,int id)
+    {
+        if(snapshot!=Time.frameCount){
+            Array.Clear(queues,0,queues.Length);
+            Array.Clear(credit,0,credit.Length);
+            foreach(var a in crowd.ActiveAgents){
+                int target=a.Target;
+                if(target<0)continue;
+                float d=(a.transform.position-crowd.Destinations[target].position).sqrMagnitude;
+                float value=d<100?1.1f:a.State=="queue"?.75f:.38f;
+                queues[target]+=value;
+                credit[a.Id]=value;
+                destination[a.Id]=target;
+            }
+            snapshot=Time.frameCount;
         }
-        return sum;
+        return queues[gate]-(id>=0&&destination[id]==gate?credit[id]:0);
     }
     // 将零基索引转成出口字母，尚未选路时保留空列。
     static string Letter(int i)=>i<0?"":((char)(65+i)).ToString();
     // 同时记录前后目标和候选距离，允许复盘一次换口决定。
     public void Route(int id,int previous,int next,string dist){
+        reviews++;
+        foreach(char ch in dist)if(ch=='=')candidates++;
         routes.AppendFormat(ci,"{0:F3},{1},{2},{3},{4}\n",crowd.Seconds,id,Letter(previous),Letter(next),dist);
     }
     // 轨迹开关只控制逐次位置明细，关闭后仍保留到达数据。
@@ -65,12 +80,14 @@ public sealed class ExperimentLog
     // 记录个体最后一次状态，含累计路程、等待秒数和换口次数。
     public void Arrive(EvacueeAgent a,int i){
         var p=a.transform.position;
-        people.AppendFormat(ci,"{0},{1},{2:F3},{3:F3},{4:F3},{5},{6},{7:F3},{8:F2},{9:F2},{10}\n",
-            a.Id,crowd.Flow.FloorOf(p.y),p.x,p.y,p.z,Letter(i),a.State,crowd.Seconds,a.Travel,a.Wait,a.Changes);
+        people.AppendFormat(ci,"{0},{1},{2:F3},{3:F3},{4:F3},{5},{6},{7:F3},{8:F2},{9:F2},{10},{11},{12},{13},{14:F3},{15:F3}\n",
+            a.Id,crowd.Flow.FloorOf(p.y),p.x,p.y,p.z,Letter(i),i>=0?"arrived":a.State,crowd.Seconds,a.Travel,a.Wait,a.Changes,
+            Letter(a.Target),Letter(i),i>=0?"arrived":crowd.Flow.TimedOut?"timeout":"in_progress",
+            crowd.Rescue.WaitTime(a.Id),crowd.Rescue.MoveTime(a.Id));
     }
     // 补记仍在途的乘客，并优先标记生成不足或手动终止的轮次。
     public void Stop(){
-        foreach(var a in crowd.ActiveAgents)Arrive(a,a.Target);
+        foreach(var a in crowd.ActiveAgents)Arrive(a,-1);
         Reason=crowd.Flow.TimedOut?"timeout":crowd.TotalCrowd!=GameSettings.Count?"invalid_spawn":ForcedReason??"all_arrived";
     }
     // 用按时间排序的到达表求达到指定比例的时刻，人数不足时返回 JSON 空值。
@@ -84,13 +101,23 @@ public sealed class ExperimentLog
         for(int i=0;i<frameTimes.Length;i++){n+=frameTimes[i];if(n>=frames*.95f){p95=i;break;}}
         StringBuilder sb=new StringBuilder();
         Action<string,string> add=(k,v)=>sb.Append("  \"").Append(k).Append("\": ").Append(v).Append(",\n");
-        add("format_version","2");
+        add("format_version","3");
+        add("route_reviews",reviews.ToString());
+        add("route_candidates",candidates.ToString());
+        add("pc_rescue_wait_seconds",crowd.Rescue.WaitTime(-1).ToString("F3",ci));
+        add("pc_assisted_move_seconds",crowd.Rescue.MoveTime(-1).ToString("F3",ci));
         add("analysis_clock",Time.captureDeltaTime>0?"\"fixed_step\"":"\"realtime\"");
         add("initial_frame_rate",Application.targetFrameRate.ToString());
         add("unity_version","\""+Application.unityVersion+"\"");
         add("test_run",GameSettings.Testing?"true":"false");
         add("personal_speed_multiplier",GameSettings.MoveSpeed.ToString("F1",ci));add("end_reason","\""+Reason+"\"");add("limit_s",crowd.LimitSeconds.ToString());
         var flow=crowd.Flow;
+        int total=crowd.TotalCrowd+(flow.Participating?1:0);
+        int arrived=crowd.EvacuatedCrowd+(flow.PlayerArrived?1:0);
+        add("participants_total",total.ToString());
+        add("participants_arrived",arrived.ToString());
+        add("arrival_ratio",total>0?((float)arrived/total).ToString("F5",ci):"null");
+        add("npc_arrival_ratio",crowd.TotalCrowd>0?((float)crowd.EvacuatedCrowd/crowd.TotalCrowd).ToString("F5",ci):"null");
         add("pc_participating",flow.Participating?"true":"false");
         add("pc_arrived",flow.PlayerArrived?"true":"false");
         add("pc_failed",flow.PlayerFailed?"true":"false");

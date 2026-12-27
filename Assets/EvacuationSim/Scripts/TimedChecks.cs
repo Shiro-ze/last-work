@@ -31,7 +31,7 @@ public class TimedChecks:MonoBehaviour
         if(!SessionState.GetBool(Key,false))return;
         SessionState.EraseBool(Key);
         GameSettings.SetTesting(true);
-        GameSettings.BatchFolder=Path.GetFullPath("work/Timed/QA");
+        GameSettings.BatchFolder=Path.GetFullPath("work/V250/QA");
         Directory.CreateDirectory(GameSettings.DirectoryPath);
         var obj=new GameObject("TimedChecks");
         DontDestroyOnLoad(obj);
@@ -104,7 +104,8 @@ public class TimedChecks:MonoBehaviour
             c.Trigger();
             var quiz=c.GetComponent<IncidentExercise>();
             Check(IncidentExercise.Pending&&Time.timeScale==0&&c.Seconds==0,"briefing frozen");
-            GameObject.Find("LimitSeconds").GetComponent<InputField>().text=k==5?"25":"4";
+            int limit=k==5?25:k==3||k==4||k==8?16:k==2||k==7||k==9||k==10?8:4;
+            GameObject.Find("LimitSeconds").GetComponent<InputField>().text=limit.ToString();
             quiz.Respond(quiz.CorrectFirst);
             if(GameSettings.Ride>0||k==9||k==11){
                 Check(c.Rescue.Count==(k==9||k==11?1:2)&&quiz.AwaitingRescue,"rider decision "+c.Rescue.Count);
@@ -120,16 +121,30 @@ public class TimedChecks:MonoBehaviour
                 obstruction.AddComponent<BoxCollider>().size=new Vector3(8,4,8);
             }
             quiz.Release();
+            Check(c.AlarmTriggered&&c.LimitSeconds==limit,"time at release");
             if(k==10){
                 Check(c.Rescue.PlayerHeld&&c.ActiveAgents[0].State=="rescue"&&ctl.Observing,"blocked landing waits");
+                for(int i=0;i<14;i++)yield return null;
+                Check(c.Rescue.WaitTime(-1)>1&&c.Rescue.Assisted==0,"blocked time recorded");
                 obstruction.SetActive(false);
-                for(int i=0;i<26&&c.Rescue.PlayerHeld;i++)yield return null;
-                Check(!ctl.Observing&&c.Rescue.Assisted==2,"landing rechecked");
             }
-            Check(c.AlarmTriggered&&c.LimitSeconds==(k==5?25:4),"time at release");
+            if(c.Rescue.Count>0&&k!=5&&k!=11){
+                var last=f.player.transform.position;
+                float largest=0;
+                for(int i=0;i<limit*10-6&&!f.IsFinished&&c.Rescue.Assisted<c.Rescue.Count;i++){
+                    yield return null;
+                    var curr=f.player.transform.position;
+                    largest=Mathf.Max(largest,Vector3.Distance(curr,last));
+                    last=curr;
+                }
+                Check(c.Rescue.Assisted==c.Rescue.Count&&c.Rescue.MoveTime(-1)>0&&largest<.32f,
+                    "continuous transfer step="+largest+" assisted="+c.Rescue.Assisted);
+                if(k==10)Check(!ctl.Observing&&c.Rescue.Assisted==2,"landing rechecked");
+            }
             if(c.Rescue.Count>0){
                 Log(c.Rescue.Message+" "+f.player.transform.position);
-                Check(!c.Rescue.PlayerHeld&&!c.ActiveAgents.Any(a=>a.State=="rescue"),"cleared landing");
+                if(k==11)Check(c.Rescue.PlayerHeld,"short deadline during transfer");
+                else Check(!c.Rescue.PlayerHeld&&!c.ActiveAgents.Any(a=>a.State=="rescue"),"cleared landing");
                 Check(FindObjectsOfType<ElevatorInteract>().All(l=>l.Closed&&!l.TryUseElevator()),"no lift boarding");
             }
             yield return null;yield return null;
@@ -174,11 +189,20 @@ public class TimedChecks:MonoBehaviour
                 }
             }
             if(k==8)foreach(var a in c.ActiveAgents.ToArray())c.OnEvacuated(a,0);
-            for(int frame=0;frame<100&&!f.IsFinished;frame++)yield return null;
+            for(int frame=0;frame<limit*10+15&&!f.IsFinished;frame++)yield return null;
             int expected=c.RemainingCrowd+(k==1||k==6?0:1);
-            Check(f.IsFinished&&f.TimedOut&&f.ElapsedTime==4&&ExperimentLog.Reason=="timeout","deadline");
+            Check(f.IsFinished&&f.TimedOut&&f.ElapsedTime==limit&&ExperimentLog.Reason=="timeout","deadline");
             Check(f.Routes.failures.Count==expected&&f.PlayerFailed==(k!=1&&k!=6),"failed count "+expected);
             Check(ExperimentLog.Written&&File.Exists(Path.Combine(GameSettings.DirectoryPath,ExperimentLog.LastStem+"_failed_routes.csv")),"export without trace");
+            string stem=Path.Combine(GameSettings.DirectoryPath,ExperimentLog.LastStem);
+            string json=File.ReadAllText(stem+".json");
+            Check(json.Contains("\"all_arrived_seconds\": null")&&json.Contains("\"format_version\": 3"),"no overall completion on timeout");
+            if(k==8)Check(!json.Contains("\"npc_all_arrived_seconds\": null")&&f.PlayerFailed,"NPC-only end time");
+            if(k==11)Check(c.Rescue.PlayerHeld&&c.Rescue.MoveTime(-1)>0&&f.PlayerFailed,"assisted timeout counted");
+            Check(File.ReadLines(stem+"_agents.csv").Skip(1).All(row=>{
+                var cols=row.Split(',');
+                return cols[5]==cols[12]&&(cols[13]=="arrived"?cols[5]!="":cols[5]=="");
+            }),"actual exits distinct from intended");
             if(k==2&&GameObject.Find("FailedRoutes"))MetroSmokeTest.Capture(GameSettings.DirectoryPath,"history");
             if(k==0&&GameObject.Find("FailedRoutes")){
                 MetroSmokeTest.Capture(GameSettings.DirectoryPath,"failed");
@@ -188,6 +212,9 @@ public class TimedChecks:MonoBehaviour
                 Check(GameObject.Find("Charts"),"original charts");
                 Click("ToggleReport");
                 Check(GameObject.Find("FailedRoutes"),"return to failures");
+                Click("Filter");
+                Check(GameObject.Find("Route0")&&!GameObject.Find("Route1"),"PC-only failure filter");
+                Click("Route0");Click("BackToList");
             }
         }
         Log("DONE failures="+failures);

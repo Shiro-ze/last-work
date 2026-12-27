@@ -10,6 +10,7 @@ public sealed class RiderRescue
     {
         public bool lift,up,running;
         public Vector3 lower,upper,exit;
+        public Transform run;
         public string Name=>lift?"直梯":up?"上行扶梯":"下行扶梯";
         public Vector3 OnRun(float u)=>Vector3.Lerp(lower,upper,u)+Vector3.up*.06f;
     }
@@ -19,7 +20,9 @@ public sealed class RiderRescue
         public EvacueeAgent agent;
         public DeviceInfo device;
         public int Id=-1;
-        public bool resolved;
+        public bool resolved,planned,atLanding,moving;
+        public Vector3 comb,end;
+        public float wait,move,retryAt;
     }
 
     readonly List<Rider> passengers=new List<Rider>();
@@ -97,52 +100,105 @@ public sealed class RiderRescue
             (moving?"指定上行扶梯已获放行。站稳握牢，随梯上行，离梯后迅速让开出口。":"");
     }
 
-    float nextCheck;
-    int waiting;
+    // 等候和移动取模拟时间，速率为教学参数，不代表现场救援能力。
+    const float AssistSpeed=1f;
     bool resumePlayer;
-
-    // 落点可能被人群暂时占用。未放行者留在设备上，间隔复核，不能凭空穿过障碍。
-    public void Retry(CrowdManager c)
-    {
-        if(waiting==0||c.Seconds<nextCheck||c.PastLimit||GameFlowManager.Confirming)return;
-        bool held=PlayerHeld;
-        int before=waiting;
-        Clear(c);
-        if(held&&!PlayerHeld&&resumePlayer&&MetroControl.IsWatching)c.Flow.GetComponent<MetroControl>().ToggleView();
-        if(before!=waiting&&c.ui)c.ui.FlashWarning(Message,4);
-    }
+    int pending;
+    readonly Collider[] nearby=new Collider[24];
+    public string PlayerState=>passengers.Count>0&&passengers[0].Id<0&&passengers[0].moving?"assisted":"rescue";
+    public float WaitTime(int id){foreach(var r in passengers)if(r.Id==id)return r.wait;return 0;}
+    public float MoveTime(int id){foreach(var r in passengers)if(r.Id==id)return r.move;return 0;}
 
     public void Clear(CrowdManager c)
     {
         if(Count==0)return;
+        resumePlayer=!MetroControl.IsWatching;
         Physics.SyncTransforms();
-        if(nextCheck==0)resumePlayer=!MetroControl.IsWatching;
-        nextCheck=c.Seconds+2;
-        int riding=0;
-        waiting=0;
         foreach(var r in passengers){
-            if(r.resolved)continue;
-            var d=r.device;
-            if(d.running){
+            if(r.device.running){
                 r.resolved=true;
-                if(r.agent)r.agent.ContinueUp(d);
+                if(r.agent)r.agent.ContinueUp(r.device);
                 else PlayerHeld=false;
-                riding++;
                 continue;
             }
-            Vector3 pos=r.agent?r.agent.transform.position:c.Flow.player.transform.position;
-            var axis=Vector3.ProjectOnPlane(d.upper-d.lower,Vector3.up).normalized;
-            bool high=!d.lift&&(d.upper-pos).sqrMagnitude<(d.lower-pos).sqrMagnitude;
-            bool moved=Transfer(c,r,high,axis);
-            if(!moved&&!d.lift)moved=Transfer(c,r,!high,axis);
-            if(moved){Assisted++;r.resolved=true;}
-            else waiting++;
+            pending++;
+            // 在放行时检查第一处接应点，阻塞时留在设备上，之后每两秒重新评估。
+            Plan(c,r);
         }
-        Message=waiting>0?waiting+" 人暂未找到可通行平台，等待救援":
-            riding>0?"指定扶梯继续上行，请站稳握牢，到达后及时离开梯口":
-            "模拟站务已协助 "+Assisted+" 人离梯，请沿开放路线撤离";
+        Message=pending>0?"模拟站务正在接应 "+pending+" 人，等候和离梯均计入用时":
+            "指定扶梯继续上行，请站稳握牢，到达后及时离开梯口";
     }
 
+    void Plan(CrowdManager c,Rider r)
+    {
+        var d=r.device;
+        var pos=r.agent?r.agent.transform.position:c.Flow.player.transform.position;
+        var axis=Vector3.ProjectOnPlane(d.upper-d.lower,Vector3.up).normalized;
+        bool high=!d.lift&&(d.upper-pos).sqrMagnitude<(d.lower-pos).sqrMagnitude;
+        r.planned=Transfer(c,r,high,axis)||(!d.lift&&Transfer(c,r,!high,axis));
+        r.retryAt=c.Seconds+2;
+    }
+
+    // 每次只走一个时间步，先沿原梯段到梳齿板，再水平离开。阻塞时不得越过行人或隔离带。
+    public void Retry(CrowdManager c)
+    {
+        if(pending==0||c.PastLimit||GameFlowManager.Confirming)return;
+        bool held=PlayerHeld;
+        foreach(var r in passengers){
+            if(r.resolved)continue;
+            if(!r.planned&&c.Seconds>=r.retryAt)Plan(c,r);
+            var pc=c.Flow.player;
+            Vector3 p=r.agent?r.agent.Navigation.transform.position:pc.transform.position;
+            float dt=Mathf.Clamp(c.Seconds-r.move-r.wait,0,Time.deltaTime);
+            if(dt<=0)continue;
+            var dest=r.atLanding?r.end:r.comb;
+            Vector3 next=Vector3.MoveTowards(p,dest,dt*AssistSpeed);
+            if(!r.planned||c.Seconds<.75f||Blocked(c,r,next)){
+                r.wait+=dt;r.moving=false;
+                if(r.agent)r.agent.Assist(p,false);
+                if(r.atLanding&&c.Seconds>=r.retryAt)Plan(c,r);
+                continue;
+            }
+            r.move+=dt;r.moving=true;
+            if(r.agent)r.agent.Assist(next,true);
+            else pc.Assist(next,false);
+            if((next-dest).sqrMagnitude>.00001f)continue;
+            if(!r.atLanding){r.atLanding=true;continue;}
+            if(r.agent){
+                if(!r.agent.LeaveEquipment(r.end)){r.planned=false;continue;}
+            }else{
+                pc.Assist(r.end,true);
+                PlayerHeld=false;
+            }
+            r.resolved=true;
+            pending--;Assisted++;
+        }
+        if(held&&!PlayerHeld&&resumePlayer&&MetroControl.IsWatching)c.Flow.GetComponent<MetroControl>().ToggleView();
+        if(pending==0){
+            Message="已协助 "+Assisted+" 人离梯，请沿开放路线撤离";
+            if(c.ui)c.ui.FlashWarning(Message,4);
+        }
+    }
+
+    bool Blocked(CrowdManager c,Rider r,Vector3 p)
+    {
+        var player=c.Flow.player.transform;
+        if(r.agent&&(player.position-p).sqrMagnitude<.37f)return true;
+        foreach(var a in c.ActiveAgents)
+            if(a!=r.agent&&(a.transform.position-p).sqrMagnitude<.37f)return true;
+        var env=c.Flow.GetComponent<StationEnvironment>();
+        if(env.Restricted&&(p-env.Zone).sqrMagnitude<6.25f)return true;
+        int count=Physics.OverlapCapsuleNonAlloc(p+Vector3.up*.66f,p+Vector3.up*1.39f,
+            .24f,nearby,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+        if(count==nearby.Length)return true;
+        for(int i=0;i<count;i++){
+            var t=nearby[i].transform;
+            if(t.IsChildOf(player)||r.agent&&t.IsChildOf(r.agent.Navigation.transform))continue;
+            if(r.device.run&&t.IsChildOf(r.device.run))continue;
+            return true;
+        }
+        return false;
+    }
     // 只检查轿厢所在层或本梯两端，拒绝隔离区、封闭出口、碰撞、重叠或无完整出口路径的落点。
     static readonly float[] Depths={0f,.88f,-.88f,1.5f,-1.5f};
     bool Transfer(CrowdManager c,Rider r,bool high,Vector3 axis)
@@ -172,12 +228,12 @@ public sealed class RiderRescue
                 Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
                 if(!col.transform.IsChildOf(player.transform)){blocked=true;break;}
             if(blocked||RoutePolicy.Choose(c,point,null,-1,r.Id,out _,out _,false)<0)continue;
-            if(r.agent){
-                if(!r.agent.LeaveEquipment(point))continue;
-            }else{
-                player.Teleport(point+Vector3.up*.08f,player.transform.eulerAngles.y);
-                PlayerHeld=false;
-            }
+            foreach(var other in passengers)
+                if(other!=r&&other.planned&&!other.resolved&&(other.end-point).sqrMagnitude<.70f)blocked=true;
+            if(blocked)continue;
+            r.atLanding=d.lift;
+            r.comb=landing+Vector3.up*.09f;
+            r.end=point+(r.agent?Vector3.zero:Vector3.up*.08f);
             return true;
         }
         return false;

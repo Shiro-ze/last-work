@@ -55,6 +55,7 @@ public class CrowdManager : MonoBehaviour
         for(int i=0;i<crowdSize;i++)Spawn(i);
         Random.state=state;
         TotalCrowd=agents.Count;
+        gameObject.AddComponent<CrowdSpacing>().Init(this);
         if(TotalCrowd!=crowdSize){Debug.LogError("无法放置所有乘客 "+TotalCrowd+"/"+crowdSize);if(ui)ui.FlashWarning("乘客生成不足，当前轮次将标记为无效",8);}
         UpdateHud();
     }

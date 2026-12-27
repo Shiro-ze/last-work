@@ -1,2 +1,2 @@
 @echo off
-call "%~dp0Builds\Metro240\Run.cmd"
+call "%~dp0Builds\Metro250\Run.cmd"

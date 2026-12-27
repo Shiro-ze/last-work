@@ -1,0 +1,175 @@
+START 2026-12-27T16:35:19
+PASS limit upper bound
+PASS limit lower bound
+RUN 0 Game_B1B2 preset=0
+PASS briefing frozen
+PASS time at release
+PASS visible countdown
+PASS pause holds clock
+PASS deadline
+PASS failed count 81
+PASS export without trace
+PASS no overall completion on timeout
+PASS actual exits distinct from intended
+PASS individual history
+PASS original charts
+PASS return to failures
+PASS PC-only failure filter
+RUN 1 Game_Xixi preset=0
+PASS briefing frozen
+PASS time at release
+PASS visible countdown
+PASS deadline
+PASS failed count 10
+PASS export without trace
+PASS no overall completion on timeout
+PASS actual exits distinct from intended
+RUN 2 Game_WestLake preset=1
+PASS briefing frozen
+PASS rider decision 2
+PASS premature release blocked
+PASS time at release
+PASS continuous transfer step=0.1000001 assisted=2
+已协助 2 人离梯，请沿开放路线撤离 (-0.45, -14.92, 19.50)
+PASS cleared landing
+PASS no lift boarding
+PASS visible countdown
+PASS deadline
+PASS failed count 11
+PASS export without trace
+PASS no overall completion on timeout
+PASS actual exits distinct from intended
+RUN 3 Game_B1B2 preset=3
+PASS briefing frozen
+PASS rider decision 2
+PASS premature release blocked
+PASS time at release
+PASS continuous transfer step=0.1000003 assisted=2
+已协助 2 人离梯，请沿开放路线撤离 (3.00, 0.09, -6.95)
+PASS cleared landing
+PASS no lift boarding
+PASS visible countdown
+PASS deadline
+PASS failed count 11
+PASS export without trace
+PASS no overall completion on timeout
+PASS actual exits distinct from intended
+RUN 4 Game_Xixi preset=2
+PASS briefing frozen
+PASS rider decision 2
+PASS premature release blocked
+PASS time at release
+PASS continuous transfer step=0.1000004 assisted=2
+已协助 2 人离梯，请沿开放路线撤离 (-15.25, 0.09, -6.95)
+PASS cleared landing
+PASS no lift boarding
+PASS visible countdown
+PASS deadline
+PASS failed count 11
+PASS export without trace
+PASS no overall completion on timeout
+PASS actual exits distinct from intended
+RUN 5 Game_WestLake preset=2
+PASS briefing frozen
+PASS rider decision 2
+PASS premature release blocked
+PASS time at release
+指定扶梯继续上行，请站稳握牢，到达后及时离开梯口 (-3.45, -12.34, -11.78)
+PASS cleared landing
+PASS no lift boarding
+PASS visible countdown
+PASS initial running escalator
+first upper=(-3.45, -10.00, -6.40) pc=(-3.45, -9.92, -5.52) npc=(-3.45, -8.93, 4.81)
+PASS upward clearance
+PASS player disembark
+PASS NPC disembark and route
+PASS early stop
+RUN 6 Game_B1B2 preset=0
+PASS briefing frozen
+PASS time at release
+PASS visible countdown
+PASS closed gate ignored
+PASS player arrived first
+PASS deadline
+PASS failed count 10
+PASS export without trace
+PASS no overall completion on timeout
+PASS actual exits distinct from intended
+RUN 7 Game_Xixi preset=1
+PASS briefing frozen
+PASS rider decision 2
+PASS premature release blocked
+PASS time at release
+PASS continuous transfer step=0.1000003 assisted=2
+已协助 2 人离梯，请沿开放路线撤离 (-12.25, -4.40, -2.50)
+PASS cleared landing
+PASS no lift boarding
+PASS visible countdown
+PASS player arrived first
+PASS everyone arrived
+RUN 8 Game_WestLake preset=3
+PASS briefing frozen
+PASS rider decision 2
+PASS premature release blocked
+PASS time at release
+PASS continuous transfer step=0.1000003 assisted=2
+已协助 2 人离梯，请沿开放路线撤离 (3.45, -9.90, -4.95)
+PASS cleared landing
+PASS no lift boarding
+PASS visible countdown
+PASS deadline
+PASS failed count 1
+PASS export without trace
+PASS no overall completion on timeout
+PASS NPC-only end time
+PASS actual exits distinct from intended
+RUN 9 Game_B1B2 preset=0
+PASS ride in progress
+PASS briefing frozen
+PASS rider decision 1
+PASS premature release blocked
+PASS time at release
+PASS continuous transfer step=0.06999929 assisted=1
+已协助 1 人离梯，请沿开放路线撤离 (0.00, 0.09, -2.50)
+PASS cleared landing
+PASS no lift boarding
+PASS visible countdown
+PASS deadline
+PASS failed count 11
+PASS export without trace
+PASS no overall completion on timeout
+PASS actual exits distinct from intended
+RUN 10 Game_Xixi preset=1
+PASS briefing frozen
+PASS rider decision 2
+PASS premature release blocked
+PASS time at release
+PASS blocked landing waits
+PASS blocked time recorded
+PASS continuous transfer step=0.1000003 assisted=2
+PASS landing rechecked
+已协助 2 人离梯，请沿开放路线撤离 (-12.25, -4.40, -2.50)
+PASS cleared landing
+PASS no lift boarding
+PASS visible countdown
+PASS deadline
+PASS failed count 11
+PASS export without trace
+PASS no overall completion on timeout
+PASS actual exits distinct from intended
+RUN 11 Game_WestLake preset=0
+PASS briefing frozen
+PASS rider decision 1
+PASS premature release blocked
+PASS time at release
+模拟站务正在接应 1 人，等候和离梯均计入用时 (3.45, -7.43, 7.98)
+PASS short deadline during transfer
+PASS no lift boarding
+PASS visible countdown
+PASS deadline
+PASS failed count 11
+PASS export without trace
+PASS no overall completion on timeout
+PASS assisted timeout counted
+PASS actual exits distinct from intended
+DONE failures=0

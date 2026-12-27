@@ -204,6 +204,7 @@ public class MetroControl:MonoBehaviour
         }
         var c=flow.crowd;
         start.gameObject.SetActive(!c.AlarmTriggered);
+        if(c.AlarmTriggered&&c.Rescue.PlayerHeld)viewText.text=c.Rescue.PlayerState=="assisted"?"协助离梯":"等待救援";
         int level=Observing?floor:flow.FloorOf(flow.player.transform.position.y);
         status.text=c.AlarmTriggered?"本层当前 "+flow.Stats.Current(level).ToString("F2")+"    峰值 "+flow.Stats.PeakDensity(level).ToString("F2")+" 人/m²    累计拥堵格 "+flow.Stats.CongestionCount:
             (GameSettings.Manual?"漫游中    /    按 G 启动演练":"准备演练    /    先完成避险判断");

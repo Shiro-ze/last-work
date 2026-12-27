@@ -1,0 +1,13 @@
+﻿用例,站点,灾情,时限,结束原因,耗时,玩家参与,玩家到达,玩家失败,NPC失败,all_arrived_seconds,乘梯人数,被协助人数,PC等候秒,PC协助移动秒,失败轨迹人数,非arrived且exit有值,文件名
+0,小和山站,火灾与烟气,4,timeout,4.0,True,False,True,80,,0,0,0.0,0.0,81,0,evacuation_20261227_083523_7413396.json
+1,西溪湿地南站,停电,4,timeout,4.0,False,False,False,10,,0,0,0.0,0.0,10,0,evacuation_20261227_083525_8655943.json
+2,西湖文化广场站,暴雨内涝,8,timeout,8.0,True,False,True,10,,2,2,0.7,0.5,11,0,evacuation_20261227_083530_1774442.json
+3,小和山站,枪击与突发暴力,16,timeout,16.0,True,False,True,10,,2,2,0.7,7.5,11,0,evacuation_20261227_083535_0128568.json
+4,西溪湿地南站,爆炸或纵火,16,timeout,16.0,True,False,True,10,,2,2,0.7,7.4,11,0,evacuation_20261227_083539_6719574.json
+5,西湖文化广场站,火灾与烟气,25,manual_stop,18.2,True,False,False,0,,2,0,0.0,0.0,0,0,evacuation_20261227_083546_8663177.json
+6,小和山站,人质劫持,4,timeout,4.0,True,True,False,10,,0,0,0.0,0.0,10,0,evacuation_20261227_083548_4831435.json
+7,西溪湿地南站,火灾与烟气,8,all_arrived,2.6,True,True,False,0,2.6,2,2,0.7,0.5,0,0,evacuation_20261227_083549_9815070.json
+8,西湖文化广场站,停电,16,timeout,16.0,True,False,True,0,,2,2,0.7,7.4,1,0,evacuation_20261227_083555_5523106.json
+9,小和山站,暴雨内涝,8,timeout,8.0,True,False,True,10,,1,1,0.7,0.1,11,0,evacuation_20261227_083558_3451275.json
+10,西溪湿地南站,枪击与突发暴力,8,timeout,8.0,True,False,True,10,,2,2,1.9,0.5,11,0,evacuation_20261227_083601_6235917.json
+11,西湖文化广场站,爆炸或纵火,4,timeout,4.0,True,False,True,10,,1,0,0.7,3.3,11,0,evacuation_20261227_083604_3327705.json

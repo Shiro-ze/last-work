@@ -113,7 +113,7 @@ public class EscalatorSystem : MonoBehaviour
             if(distance>=nearest)continue;
             nearest=distance;
             device=new RiderRescue.DeviceInfo{lower=g.lower,upper=g.upper,running=g.open,
-                up=g.axis.y>0,exit=g.exit};
+                up=g.axis.y>0,exit=g.exit,run=g.Run};
         }
         return nearest<float.MaxValue;
     }
@@ -174,13 +174,41 @@ public class EscalatorSystem : MonoBehaviour
         }
         return false;
     }
-    // 按梯速把相邻乘客的目标间距换算为登梯时间间隔，每部扶梯分别排队。
-    public float Reserve(Vector3 origin){
+    // 入口按运行速度分配一个登梯名额，并在上端留出脱离空间。
+    public bool AdmissionPending(Vector3 origin)
+    {
+        foreach(var g in groups)if(g.open&&(origin-g.entry).sqrMagnitude<.38f)
+            return Time.time<g.nextSlot;
+        return false;
+    }
+
+    public bool Admit(Vector3 origin,EvacueeAgent front,CrowdManager crowd)
+    {
         foreach(var g in groups)if(g.open&&(origin-g.entry).sqrMagnitude<.38f){
-            float slot=Mathf.Max(Time.time,g.nextSlot);
-            g.nextSlot=slot+1.12f/stepSpeed;return slot;
+            if(Time.time<g.nextSlot||Occupied(crowd,front.Navigation,g.exit,.72f))return false;
+            // 从确实要使用本梯段的候选人中选择最靠近入口的一人。同距时按编号稳定排序。
+            float distance=(front.transform.position-g.entry).sqrMagnitude;
+            foreach(var a in crowd.ActiveAgents){
+                if(a==front)continue;
+                var agent=a.Navigation;
+                if(!agent.enabled||!agent.isOnNavMesh||agent.pathPending||!agent.hasPath)continue;
+                float other=(a.transform.position-g.entry).sqrMagnitude;
+                if(other>distance+.0001f||other>.52f)continue;
+                if(Mathf.Abs(other-distance)<=.0001f&&a.Id>front.Id)continue;
+                var link=agent.isOnOffMeshLink?agent.currentOffMeshLinkData:agent.nextOffMeshLinkData;
+                if(link.valid&&(link.startPos-g.entry).sqrMagnitude<.38f)return false;
+            }
+            g.nextSlot=Time.time+1.12f/stepSpeed;
+            return true;
         }
-        return Time.time;
+        return false;
+    }
+
+    public static bool Occupied(CrowdManager crowd,NavMeshAgent self,Vector3 point,float clearance)
+    {
+        foreach(var a in crowd.ActiveAgents)
+            if(a.Navigation!=self&&(a.transform.position-point).sqrMagnitude<clearance*clearance)return true;
+        return false;
     }
     // 按共同父节点归组梯级，使相邻的上行梯和下行梯独立运动。
     void Start()

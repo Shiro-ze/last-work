@@ -297,6 +297,15 @@ public class GameplayUI : MonoBehaviour
                 stopped?"演练已提前结束":"全员到达开放出口";
             if(f.TimedOut)finishTitle.color=new Color32(255,184,138,255);
             if(c.TotalCrowd!=GameSettings.Count)finishTitle.text+="（生成不足）";
+            int total=c.TotalCrowd+(f.Participating?1:0);
+            int arrived=c.EvacuatedCrowd+(f.PlayerArrived?1:0);
+            string participation=total>0?$"参演者到达 {arrived}/{total} 人    {100f*arrived/total:0.#}%":"";
+            if(c.Rescue.Count>0){
+                participation+=$"    /    已协助离梯 {c.Rescue.Assisted} 人";
+                if(c.Rescue.Device(-1)!=""&&c.Rescue.WaitTime(-1)+c.Rescue.MoveTime(-1)>0)
+                    participation+=$"    /    玩家等候 {c.Rescue.WaitTime(-1):0.0} 秒    协助移动 {c.Rescue.MoveTime(-1):0.0} 秒";
+            }
+            finishPanel.transform.Find("Tip").GetComponent<Text>().text=participation+"    /    仅供教学模拟";
             finishTime.fontSize=25;
             finishTime.text=$"演练用时  {seconds:0.0} 秒    /    时限  {c.LimitSeconds} 秒";
             string pc=f.Observed?"纯观察":f.PlayerArrived?$"玩家到达 {(char)('A'+used)} 口  {f.PlayerSeconds:0.0} 秒":
