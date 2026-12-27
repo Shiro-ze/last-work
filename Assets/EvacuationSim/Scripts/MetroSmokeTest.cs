@@ -20,7 +20,7 @@ public class MetroSmokeTest:MonoBehaviour
         if(UnityEditor.EditorApplication.isPlayingOrWillChangePlaymode ||
            SceneManager.GetActiveScene().name!="MainMenu" || SceneManager.GetActiveScene().isDirty)
             throw new System.InvalidOperationException("请在已保存的 MainMenu 场景中运行测试。");
-        UnityEditor.PlayerSettings.bundleVersion="2.3.0";
+        UnityEditor.PlayerSettings.bundleVersion="2.4.0";
         UnityEditor.SessionState.SetBool(EditorTestKey,true);
         UnityEditor.EditorApplication.isPlaying=true;
     }
@@ -50,6 +50,11 @@ public class MetroSmokeTest:MonoBehaviour
     {
         if(Application.isEditor){yield return null;yield return null;yield break;}
         yield return null;yield return new WaitForEndOfFrame();
+        Capture(dir,n);
+    }
+
+    internal static void Capture(string dir,string n)
+    {
         // 隐藏窗口可能无法直接截屏，因此将场景和界面临时绘制到离屏目标。
         // A hidden Windows swap chain can be black. Capture the same scene and UI
         // into a temporary render target without relying on desktop compositing.
@@ -212,6 +217,7 @@ public class MetroSmokeTest:MonoBehaviour
             quiz.Respond(quiz.CorrectFirst);
             Check(quiz.Ready&&esc.text==(k<3?"限上行":"停用")&&liftStatus.text=="停用","hint cleared "+k);
             if(k==0||k>=3)yield return Shot(k==0?"releaseUp":"release"+mode);
+            quiz.AcknowledgeRescue();
             quiz.Release();yield return null;yield return null;
             var es=crowd.Escalators;
             // 放行后检查可乘梯数与启用的触发区数量一致。
@@ -396,7 +402,8 @@ public class MetroSmokeTest:MonoBehaviour
                 Check(!f.IsFinished,"closed A ignored");
                 f.player.Teleport(f.exitPoints[1].position,0);
                 yield return null;yield return null;
-                Check(f.IsFinished&&f.UsedExit==1,"player at B");
+                Check(f.PlayerArrived&&f.UsedExit==1,"player at B");
+                if(!f.IsFinished)f.EndObservation();
             }
             else
             {
@@ -407,7 +414,7 @@ public class MetroSmokeTest:MonoBehaviour
                 Check(ctl.Observing,"observer");
                 Time.timeScale=6;
                 float last=0;
-                while(!f.IsFinished&&c.Seconds<RoutePolicy.Limit)
+                while(!f.IsFinished&&c.RemainingCrowd>0&&c.Seconds<RoutePolicy.Limit)
                 {
                     if(c.Seconds>last+30)
                     {

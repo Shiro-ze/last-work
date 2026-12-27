@@ -60,7 +60,7 @@ public static class RoundCharts
         T(p,peaks,-785,-221,1580,23,muted,TextAnchor.MiddleCenter);
         // 个体时间只包含已到达者，底部说明同时区分超时、无效生成与写盘失败。
         string timeLabel=arrived==0?"暂无到达记录":"已到达乘客平均 "+f.Stats.AverageIndividual.ToString("F1")+" 秒    ·    最晚 "+f.Stats.MaxIndividual.ToString("F1")+" 秒";
-        string note=!ExperimentLog.Written?"导出失败，请检查目录权限":ExperimentLog.Reason=="invalid_spawn"?"生成数与设置不符，本轮无效":ExperimentLog.Reason=="timeout"?"达到观察上限，已保存未到达清单":"已保存本轮数据";
+        string note=!ExperimentLog.Written?"导出失败，请检查目录权限":ExperimentLog.Reason=="invalid_spawn"?"生成数与设置不符，本轮无效":ExperimentLog.Reason=="timeout"?"时限已到，已保存失败路线":"已保存本轮数据";
         T(p,timeLabel+"       /       "+note,-780,-275,1560,24,ExperimentLog.Written?white:warm,TextAnchor.MiddleCenter);
     }
 }

@@ -71,7 +71,7 @@ public sealed class ExperimentLog
     // 补记仍在途的乘客，并优先标记生成不足或手动终止的轮次。
     public void Stop(){
         foreach(var a in crowd.ActiveAgents)Arrive(a,a.Target);
-        Reason=crowd.TotalCrowd!=GameSettings.Count?"invalid_spawn":ForcedReason??(!crowd.Flow.Observed?"player_exit":crowd.RemainingCrowd==0?"all_arrived":crowd.Seconds>=RoutePolicy.Limit?"timeout":"manual_stop");
+        Reason=crowd.Flow.TimedOut?"timeout":crowd.TotalCrowd!=GameSettings.Count?"invalid_spawn":ForcedReason??"all_arrived";
     }
     // 用按时间排序的到达表求达到指定比例的时刻，人数不足时返回 JSON 空值。
     string Milestone(float f){
@@ -89,7 +89,15 @@ public sealed class ExperimentLog
         add("initial_frame_rate",Application.targetFrameRate.ToString());
         add("unity_version","\""+Application.unityVersion+"\"");
         add("test_run",GameSettings.Testing?"true":"false");
-        add("personal_speed_multiplier",GameSettings.MoveSpeed.ToString("F1",ci));add("end_reason","\""+Reason+"\"");add("limit_s","600");
+        add("personal_speed_multiplier",GameSettings.MoveSpeed.ToString("F1",ci));add("end_reason","\""+Reason+"\"");add("limit_s",crowd.LimitSeconds.ToString());
+        var flow=crowd.Flow;
+        add("pc_participating",flow.Participating?"true":"false");
+        add("pc_arrived",flow.PlayerArrived?"true":"false");
+        add("pc_failed",flow.PlayerFailed?"true":"false");
+        add("npc_failed",(flow.TimedOut?crowd.RemainingCrowd:0).ToString());
+        add("spawn_valid",crowd.TotalCrowd==GameSettings.Count?"true":"false");
+        add("riders",crowd.Rescue.Count.ToString());
+        add("riders_assisted",crowd.Rescue.Assisted.ToString());
         add("route_policy",GameSettings.Balanced?"\"queue_estimate\"":"\"shortest\"");
         add("spawn_distribution",GameSettings.Spread?"\"stratified\"":"\"original\"");
         add("crowd_requested",GameSettings.Count.ToString());add("remaining",crowd.RemainingCrowd.ToString());
@@ -118,6 +126,7 @@ public sealed class ExperimentLog
         var all=new Dictionary<string,string>{
             {"_initial.csv",starts.ToString()},{"_routes.csv",routes.ToString()},{"_agents.csv",people.ToString()},
             {"_events.csv",events.ToString()},{"_floors.csv",floors},{"_hotspots.csv",heat},{".csv",arrivals}};
+        if(crowd.Flow.TimedOut)all.Add("_failed_routes.csv",crowd.Flow.Routes.Export());
         if(GameSettings.Trace)all.Add("_trace.csv",path.ToString());
         foreach(var kv in all)File.WriteAllText(Path.Combine(temp,name+kv.Key),kv.Value,Encoding.UTF8);
         File.WriteAllText(Path.Combine(temp,name+".json"),summary,Encoding.UTF8);

@@ -268,7 +268,7 @@ public class EvacStats : MonoBehaviour
         sb.Append("  \"scenario\": \"").Append(IncidentExercise.Current.label).Append("\",\n");
         sb.Append("  \"timing_origin\": \"movement_clearance\",\n");
         // 此兼容字段固定为 true，实际扶梯开放情况另见 open_up_escalators。
-        sb.Append("  \"stairs_only\": true,\n");
+        sb.Append("  \"stairs_only\": ").Append(crowd.OpenEscalators==0?"true":"false").Append(",\n");
         var drill=crowd.GetComponent<IncidentExercise>();
         sb.Append("  \"response_corrections\": ").Append(drill?drill.Corrections:0).Append(",\n");
         var ci=CultureInfo.InvariantCulture;
@@ -281,7 +281,7 @@ public class EvacStats : MonoBehaviour
         sb.Append("  \"hot_seconds\": ").Append(congestionHold.ToString("F2",ci)).Append(",\n");
         // 观察模式没有玩家到达时间，未全员到达时也保留空值。
         sb.Append("  \"end_mode\": \"").Append(flow.Observed?"observation":"player").Append("\",\n");
-        sb.Append("  \"player_seconds\": ").Append(flow.Observed?"null":playerSeconds.ToString("F3",ci)).Append(",\n");
+        sb.Append("  \"player_seconds\": ").Append(flow.PlayerArrived?flow.PlayerSeconds.ToString("F3",ci):"null").Append(",\n");
         sb.Append("  \"duration_seconds\": ").Append(playerSeconds.ToString("F3",ci)).Append(",\n");
         sb.Append("  \"all_arrived_seconds\": ").Append(crowd.CrowdFinishedTime<0?"null":crowd.CrowdFinishedTime.ToString("F3",ci)).Append(",\n");
         sb.Append("  \"player_exit\": ").Append(flow.UsedExit<0?"null":"\""+(char)('A'+flow.UsedExit)+"\"").Append(",\n");

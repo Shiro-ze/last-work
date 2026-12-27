@@ -103,10 +103,47 @@ public class EvacueeAgent:MonoBehaviour
         }
         return true;
     }
+    // 已在运行梯段上的乘客不再回到底端排队。
+    internal void ContinueUp(RiderRescue.DeviceInfo device)
+    {
+        lower=device.lower;
+        upper=device.upper;
+        finish=device.exit;
+        riding=true;
+        slot=Time.time;
+        delay=0;
+        State="escalator";
+        previous=checkpoint=transform.position;
+        crowd.EscalatorTrips++;
+    }
+
+    internal void WaitForRescue(Vector3 position)
+    {
+        nav.enabled=false;
+        nav.transform.position=position;
+        State="rescue";
+    }
+
+    // 协助离梯不是步行，重置位移基准，避免把转移距离计入自主行走里程。
+    internal bool LeaveEquipment(Vector3 position)
+    {
+        var old=nav.transform.position;
+        nav.transform.position=position;
+        nav.enabled=true;
+        if(!nav.isOnNavMesh){
+            nav.enabled=false;
+            nav.transform.position=old;
+            return false;
+        }
+        State="waiting";
+        previous=checkpoint=transform.position;
+        return true;
+    }
+
     // 放行和个人反应时间都满足后才更新步行、乘梯或到达状态。
     void Update()
     {
-        if(!crowd.AlarmTriggered||crowd.Flow.IsFinished||Time.timeScale==0||crowd.Seconds<delay)return;
+        if(!crowd.AlarmTriggered||crowd.PastLimit||crowd.Flow.IsFinished||State=="rescue"||Time.timeScale==0||crowd.Seconds<delay)return;
         if(!riding&&!nav.isOnNavMesh){State="off_mesh";SetSpeed(0);return;}
         var p=transform.position;
         float delta=Time.deltaTime;

@@ -44,8 +44,30 @@ public class GameFlowManager : MonoBehaviour
     }
     // 返回第一人称或放行时，即使层号未变也要重新生成目标文案。
     public void RestoreFloor(){UpdateFloor(true);}
-    // 观察模式以人群时钟结算，结束时仍可能有乘客在途。
-    public void EndObservation(){if(!finished){Observed=true;elapsed=crowd.Seconds;Finish();}}
+    public bool Participating { get; private set; }
+    public float PlayerSeconds { get; private set; }=-1;
+    public bool PlayerArrived=>PlayerSeconds>=0;
+    public bool TimedOut { get; private set; }
+    public bool PlayerFailed=>TimedOut&&Participating&&!PlayerArrived;
+    public RoundRoutes Routes { get; private set; }
+
+    // 纯观察轮次不计虚拟玩家。参加过的玩家切到俯视后仍须到达出口。
+    internal void BeginRound()
+    {
+        Participating=!GameSettings.Observer||!MetroControl.IsWatching;
+        Routes=new RoundRoutes(this);
+        Routes.Sample();
+    }
+
+    public void JoinPlayer(){if(!crowd.PastLimit)Participating=true;}
+
+    public void EndObservation()
+    {
+        if(finished||!crowd||!crowd.AlarmTriggered)return;
+        if(crowd.Seconds>=crowd.LimitSeconds){ResolveRound();return;}
+        ExperimentLog.ForcedReason="manual_stop";
+        Finish();
+    }
     bool finished;
     int currentFloor;
 
@@ -99,8 +121,30 @@ public class GameFlowManager : MonoBehaviour
             return;
         }
 
-        // 观察模式和放行前的自由漫游都不会触发玩家到达结算。
-        if(MetroControl.IsWatching||crowd&&!crowd.AlarmTriggered)return;
+    }
+
+    // 等所有乘客执行完本帧移动后统一判定；到达时间与整轮耗时独立。
+    void LateUpdate()
+    {
+        if(finished||Time.timeScale==0)return;
+        if(!crowd){CheckPlayer();return;}
+        if(crowd.AlarmTriggered)ResolveRound();
+    }
+
+    void ResolveRound()
+    {
+        if(Participating&&!PlayerArrived&&!crowd.Rescue.PlayerHeld&&!crowd.PastLimit)
+            CheckPlayer();
+        Routes.Sample();
+        bool all=crowd.RemainingCrowd==0&&(!Participating||PlayerArrived);
+        if(!all&&crowd.Seconds<crowd.LimitSeconds)return;
+        TimedOut=!all;
+        if(TimedOut)Routes.CollectFailures();
+        Finish();
+    }
+
+    void CheckPlayer()
+    {
         if (player != null && FloorOf(player.transform.position.y) == exitFloor)
         {
             Vector2 a = new Vector2(player.transform.position.x, player.transform.position.z);
@@ -124,7 +168,13 @@ public class GameFlowManager : MonoBehaviour
                 Vector2 b = new Vector2(exitPoint.position.x, exitPoint.position.z);
                 reached = Vector2.Distance(a, b) <= exitRadius;
             }
-            if (reached) Finish();
+            if(!reached)return;
+            if(!crowd){Finish();return;}
+            PlayerSeconds=crowd.Seconds;
+            if(crowd.RemainingCrowd>0){
+                control.WatchRemainder();
+                if(ui)ui.FlashWarning("你已到达 "+(char)('A'+UsedExit)+" 口，继续观察其余乘客",4);
+            }
         }
     }
 
@@ -210,6 +260,7 @@ public class GameFlowManager : MonoBehaviour
     void Finish()
     {
         finished = true;
+        if(crowd){Observed=!Participating;elapsed=crowd.Seconds;}
         if (player != null)
         {
             player.InputLocked = true;
@@ -240,7 +291,7 @@ public class GameFlowManager : MonoBehaviour
         UIUtility.CreateText(root,"Title","演练尚未结束，是否保存当前进度？",40,Color.white,TextAnchor.MiddleCenter,new Vector2(1500,100),new Vector2(0,105));
         // 手动保存会标记终止原因，统计时可以区分中止与全员到达。
         UIUtility.CreateButton(root,"Save","保存并结束",new Vector2(325,96),new Vector2(-360,-65),29,()=>{
-            Confirming=false;Destroy(canvas.gameObject);ExperimentLog.ForcedReason="manual_stop";EndObservation();});
+            Confirming=false;Destroy(canvas.gameObject);EndObservation();});
         UIUtility.CreateButton(root,"Leave",restart?"放弃并重来":"放弃并返回",new Vector2(325,96),new Vector2(0,-65),29,()=>Leave(restart));
         UIUtility.CreateButton(root,"Cancel","取消",new Vector2(325,96),new Vector2(360,-65),29,()=>{
             Confirming=false;Destroy(canvas.gameObject);Time.timeScale=rate;AudioListener.pause=pause;player.LockCursor(locked);});

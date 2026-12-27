@@ -8,7 +8,7 @@ using System.Text;
 public static class RoutePolicy
 {
     // 演练截止时间以模拟秒计。
-    public const float Limit=600;
+    public static float Limit=>GameSettings.Limit;
     // 将两端出口的纵向坐标统一为向外为正，再校验高度、横向宽度和过门范围。
     public static bool Arrived(Vector3 p,Vector3 gate)
     {

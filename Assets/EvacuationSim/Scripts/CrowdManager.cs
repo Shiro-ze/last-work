@@ -32,8 +32,13 @@ public class CrowdManager : MonoBehaviour
     // AlarmTriggered 在确认开始转移时置位，答题阶段 Seconds 仍为零。
     public bool AlarmTriggered{get;private set;}
     public float CrowdFinishedTime{get;private set;}=-1;
-    float start,ready;
-    public float Seconds=>AlarmTriggered?Time.time-start:0;
+    double start;
+    float ready;
+    public int LimitSeconds {get;private set;}
+    public readonly RiderRescue Rescue=new RiderRescue();
+    // 游戏时钟随暂停和倍速变化。跨过截止时刻的下一帧不能再登记到达。
+    public bool PastLimit=>AlarmTriggered&&Time.timeAsDouble-start>LimitSeconds+0.00001;
+    public float Seconds=>AlarmTriggered?Mathf.Min((float)(Time.timeAsDouble-start),LimitSeconds):0;
     public Transform[] Destinations{get;private set;}
     readonly List<Vector3> starts=new List<Vector3>();
     // 从编辑器单独进入车站时也要先同步车站编号。
@@ -133,7 +138,8 @@ public class CrowdManager : MonoBehaviour
     // 自动演练在等待时间到达后触发，手动漫游由外部输入触发。
     void Update()
     {
-        if(!Flow||Flow.IsFinished||AlarmTriggered||Time.timeScale==0)return;
+        if(!Flow||Flow.IsFinished||Time.timeScale==0)return;
+        if(AlarmTriggered){Rescue.Retry(this);return;}
         ready+=Time.deltaTime;
         if(!GameSettings.Manual&&ready>=alarmDelay) Trigger();
     }
@@ -143,13 +149,15 @@ public class CrowdManager : MonoBehaviour
         if(AlarmTriggered||!Flow||Flow.IsFinished||Time.timeScale==0)return;
         if(IncidentExercise.Pending)return;
         Log.Alarm();
-        foreach(var lift in FindObjectsOfType<ElevatorInteract>())lift.Suspend();
+        var lifts=FindObjectsOfType<ElevatorInteract>();
+        foreach(var lift in lifts)lift.Suspend();
         Escalators=FindObjectOfType<EscalatorSystem>();
         // 火灾先确定烟区占地，再检查扶梯两端是否符合通行条件。
         // Reserve the smoke footprint before checking both landings; the exercise pauses this frame.
         var env=Flow.GetComponent<StationEnvironment>();
         if(GameSettings.Scenario==0)env.Release();
-        if(Escalators)Escalators.PrepareEvacuation(Flow.player,env);
+        if(Escalators)Escalators.PrepareEvacuation(env);
+        Rescue.Prepare(this,lifts);
         foreach(var touch in FindObjectsOfType<TouchControls>())touch.FireMode();
         if(ui)ui.FireMode();
         gameObject.AddComponent<IncidentExercise>().Present(this);
@@ -157,7 +165,8 @@ public class CrowdManager : MonoBehaviour
     // 确认放行后启动模拟时钟，同步闸机、标识、地图及导航路线。
     internal void StartMovement()
     {
-        AlarmTriggered=true;start=Time.time;
+        LimitSeconds=GameSettings.Limit;
+        AlarmTriggered=true;start=Time.timeAsDouble;
         if(GameSettings.Scenario!=0)Flow.GetComponent<StationEnvironment>().Release();
         foreach(var row in FindObjectsOfType<FareGateRow>())row.ReleaseForEvacuation();
         // 同一排闸机预置了两套方向灯，放行时一并切换到疏散指示。
@@ -170,17 +179,22 @@ public class CrowdManager : MonoBehaviour
         foreach(var map in FindObjectsOfType<MiniMapUI>())map.RefreshAfterRelease();
         if(Escalators)Escalators.ClearForBoarding();
         Log.Begin();
+        Flow.BeginRound();
+        Rescue.Clear(this);
+        Flow.Routes.Sample();
         if(Flow.routeGuide)Flow.routeGuide.Alarm(Flow);
         if(ui){
             if(!MetroControl.IsWatching)Flow.RestoreFloor();
             ui.FlashWarning(IncidentExercise.Current.label+"   /   "+(OpenEscalators>0?"走固定楼梯或指定的疏散上行扶梯":IncidentExercise.Current.goal),4);
         }
+        if(Rescue.PlayerHeld)Flow.GetComponent<MetroControl>().WatchRemainder();
+        if(ui&&Rescue.Message!="")ui.FlashWarning(Rescue.Message,6);
         if(GameSettings.Scenario==0&&OpenEscalators==0)MetroControl.Say(0);
     }
     // 以成功移出在途列表为登记条件，防止同一乘客重复计数。
     public void OnEvacuated(EvacueeAgent agent,int exit)
     {
-        if(Flow.IsFinished||!AlarmTriggered||!GameSettings.IsOpen(exit)||!agents.Remove(agent))return;
+        if(Flow.IsFinished||PastLimit||!AlarmTriggered||!GameSettings.IsOpen(exit)||!agents.Remove(agent))return;
         Log.Arrive(agent,exit);times.Add(Seconds);exits.Add(exit);ids.Add(agent.Id);
         agent.transform.parent.gameObject.SetActive(false);Destroy(agent.transform.parent.gameObject);UpdateHud();
         // 最后一名模拟乘客到达时单独记时，玩家可能尚未到达。

@@ -17,6 +17,8 @@ public class MetroControl:MonoBehaviour
     AudioSource speaker;
     Canvas hud;
     RectTransform overlay;
+    Text countdown;
+    int shownSecond=-1;
     Text status,summary,viewText,pauseLabel,speedLabel;
     Button start;
     GameObject floors;
@@ -84,6 +86,10 @@ public class MetroControl:MonoBehaviour
         Tool(hud.transform,"K  图册",-532,-26,132,()=>MetroAtlas.Show(-1));
         start=Tool(hud.transform,"G   启动演练",-26,-91,205,()=>flow.crowd.Trigger());
         start.image.color=new Color32(8,128,115,255);
+        var clock=UIUtility.CreateBoxImage(hud.transform,"Countdown",new Vector2(268,52),Vector2.zero,navy);
+        UIUtility.AnchorTopRight(clock.rectTransform,-26,-91);
+        countdown=UIUtility.CreateText(clock.transform,"Remaining","",26,teal,TextAnchor.MiddleCenter,new Vector2(268,52),Vector2.zero);
+        clock.gameObject.SetActive(false);
         var strip=UIUtility.CreateBoxImage(hud.transform,"Metrics",new Vector2(560,56),Vector2.zero,navy);
         UIUtility.AnchorTopLeft(strip.rectTransform,26,-297);
         strip.raycastTarget=false;
@@ -92,7 +98,7 @@ public class MetroControl:MonoBehaviour
         UIUtility.Stretch(floors.GetComponent<RectTransform>());
         Tool(floors.transform,"上一层",-26,-158,138,()=>ChangeFloor(-1));
         Tool(floors.transform,"下一层",-176,-158,138,()=>ChangeFloor(1));
-        Tool(floors.transform,"结束观察",-325,-158,169,()=>{if(flow.crowd.AlarmTriggered) flow.EndObservation();});
+        Tool(floors.transform,"结束观察",-325,-158,169,()=>{if(flow.crowd.AlarmTriggered) flow.ConfirmLeave(false);});
         heatLabel=Tool(floors.transform,"H 热力图 开",-512,-158,158,Heat).GetComponentInChildren<Text>();
         Tool(floors.transform,"I  信息",-176,-222,138,Compact);
         Tool(floors.transform,"＋",-26,-222,65,()=>zoom=Mathf.Min(2.4f,zoom+.25f));
@@ -133,11 +139,19 @@ public class MetroControl:MonoBehaviour
         if(Observing){if((floor==1)!=minimal)Compact();flow.ui.SetFloor(floor); flow.ui.SetObjective("俯视观察    /    开放出口 "+GameSettings.OpenExits);}
     }
     // 切换视角时同时转交相机、光标、触控层和玩家移动权限。
+    public void WatchRemainder()
+    {
+        if(!Observing)ToggleView();
+        viewText.text=flow.PlayerArrived?"已到达":"等待救援";
+    }
+
     public void ToggleView()
     {
         if(GameFlowManager.Confirming||IncidentExercise.Pending||flow.IsFinished||MetroAtlas.Visible||settings&&settings.IsOpen||!Observing&&flow.player.InputLocked)return;
+        if(Observing&&(flow.PlayerArrived||flow.crowd.Rescue.PlayerHeld))return;
         if(minimal)Compact();
         Observing=!Observing;
+        if(!Observing&&flow.crowd.AlarmTriggered)flow.JoinPlayer();
         overhead.enabled=Observing; first.enabled=!Observing;
         floors.SetActive(Observing);overlay.gameObject.SetActive(Observing);
         flow.player.InputLocked=Observing;
@@ -193,8 +207,15 @@ public class MetroControl:MonoBehaviour
         int level=Observing?floor:flow.FloorOf(flow.player.transform.position.y);
         status.text=c.AlarmTriggered?"本层当前 "+flow.Stats.Current(level).ToString("F2")+"    峰值 "+flow.Stats.PeakDensity(level).ToString("F2")+" 人/m²    累计拥堵格 "+flow.Stats.CongestionCount:
             (GameSettings.Manual?"漫游中    /    按 G 启动演练":"准备演练    /    先完成避险判断");
-        // 仅观察模式在全员到达或达到模拟时限时自动结算。
-        if(Observing && c.AlarmTriggered && (c.RemainingCrowd==0||c.Seconds>=RoutePolicy.Limit))flow.EndObservation();
+        if(c.AlarmTriggered){
+            int seconds=Mathf.CeilToInt(c.LimitSeconds-c.Seconds);
+            if(seconds!=shownSecond){
+                shownSecond=seconds;
+                countdown.transform.parent.gameObject.SetActive(true);
+                countdown.color=seconds<=10?new Color32(255,157,116,255):teal;
+                countdown.text=$"倒计时    {seconds/60:00}:{seconds%60:00}";
+            }
+        }
     }
     // 复用标记对象，把世界位置投影到归一化视口坐标后设置界面锚点。
     void Dot(int i,Vector3 pos,Color color,float size)
@@ -257,6 +278,6 @@ public class MetroControl:MonoBehaviour
         if(touch)touch.Enable(false);
         if(map)map.enabled=false;
         Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
-        if(Observing)speaker.Stop();else Say(1);
+        if(flow.TimedOut||ExperimentLog.Reason!="all_arrived")speaker.Stop();else Say(1);
     }
 }

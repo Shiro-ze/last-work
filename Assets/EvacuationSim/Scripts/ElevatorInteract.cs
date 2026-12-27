@@ -29,6 +29,9 @@ public class ElevatorInteract : MonoBehaviour
     // busy 表示本次换层仍在进行，Closed 表示本轮已停止受理普通直梯请求。
     bool busy;
     CrowdManager crowd;
+    int landing;
+    public bool Interrupted {get;private set;}
+    public Vector3 LastStop=>StopPosition(landing);
     public bool Closed {get;private set;}
     // 险情触发时中止淡入淡出过程，保留玩家所在楼层并解除黑屏与操作锁。
     public void Suspend(){
@@ -36,9 +39,10 @@ public class ElevatorInteract : MonoBehaviour
         // A simulated lift ride is a fade and a discrete floor change. End it at the
         // last occupied landing, without leaving the question panel under a black mask.
         if(!busy)return;
+        Interrupted=true;
         StopAllCoroutines();busy=false;
         if(player)player.InputLocked=false;
-        if(ui)ui.FadeTo(0f,.01f);
+        if(ui)ui.SetFadeAlpha(0);
     }
     bool wasNear;
     bool nearElevator;
@@ -175,6 +179,7 @@ public class ElevatorInteract : MonoBehaviour
     IEnumerator Ride(int fromIndex, int toIndex)
     {
         busy = true;
+        landing=fromIndex;
         if (player != null) player.InputLocked = true;
         if (ui != null)
         {
@@ -183,6 +188,7 @@ public class ElevatorInteract : MonoBehaviour
         }
         yield return new WaitForSeconds(0.42f);
 
+        landing=toIndex;
         Vector3 target = StopPosition(toIndex);
         target.y += 0.1f;
         if (!Closed && player != null) player.Teleport(target, StopYaw(toIndex));

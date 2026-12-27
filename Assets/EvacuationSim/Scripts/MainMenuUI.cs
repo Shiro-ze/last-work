@@ -16,7 +16,8 @@ public class MainMenuUI:MonoBehaviour
     bool loading;
     Button[] pins=new Button[8];
     Button route,spread,low,trace,baseline,upPolicy;
-    InputField seed;
+    InputField seed,limit;
+    Text ride;
     GameObject presets;
     static Color Ink=new Color32(14,36,47,255),Soft=new Color32(164,194,200,255),Teal=new Color32(89,228,199,255);
     static Color Panel=new Color32(31,58,71,255);
@@ -110,7 +111,9 @@ public class MainMenuUI:MonoBehaviour
         UIUtility.CreateBoxImage(root,"Line",new Vector2(1470,2),new Vector2(0,292),Panel);
         UIUtility.CreateBoxImage(root,"Divider",new Vector2(2,527),new Vector2(53,0),Panel);
         T("应急演练参数",-736,414,800,43,Color.white);
-        T("选择相同的随机种子，可复用同一组乘客初始位置和速度。",-734,341,1400,23,Soft);
+        T("点击数值可输入时限（1 至 3600 秒）和随机种子（1 至 999）。",-734,341,1040,23,Soft);
+        ride=B("",459,399,544,74,()=>{GameSettings.Ride=(GameSettings.Ride+1)%4;Refresh();}).GetComponentInChildren<Text>();
+        T("切换警报时的乘梯情景，含一名模拟乘客。",250,338,530,21,Soft);
         string[] labels={"参与方式","站内乘客","乘客步速","开放出口","警报触发","随机种子"};
         for(int i=0;i<labels.Length;i++)
         {
@@ -148,7 +151,10 @@ public class MainMenuUI:MonoBehaviour
         seed.textComponent=values[5];seed.contentType=InputField.ContentType.IntegerNumber;seed.characterLimit=3;
         // 完成输入后才尝试解析种子，无效输入由当前有效设置覆盖。
         seed.onEndEdit.AddListener(v=>{if(int.TryParse(v,out var n))GameSettings.Seed=n;Refresh();});
-        T("点击种子数字可输入 1 至 999。排队估时采用演练参数。",-730,-333,851,22,Soft);
+        T("疏散时限 / 秒",-730,-321,235,27,Color.white);
+        B("−",-452,-321,70,64,()=>{GameSettings.Limit-=15;Refresh();});
+        limit=DrillControls.TimeField(root,new Vector2(-244,-321));
+        B("+",-36,-321,70,64,()=>{GameSettings.Limit+=15;Refresh();});
         B("恢复默认",-581,-415,295,68,()=>{GameSettings.Preset(-1);Refresh();});
         baseline=B("",-213,-415,390,68,()=>{GameSettings.Baseline=!GameSettings.Baseline;Refresh();});
         var done=B("保存并返回",468,-410,595,80,Close);
@@ -210,6 +216,8 @@ public class MainMenuUI:MonoBehaviour
         values[2].text=GameSettings.Pace.ToString("0.0")+" 倍";
         values[3].text=GameSettings.Mask==GameSettings.Allowed?(IncidentExercise.Flood?"除 A 口外开放":"全部开放"):"仅 "+GameSettings.OpenExits+" 口";
         values[4].text=GameSettings.Manual?"先漫游再按 G":"自动警报";
+        limit.SetTextWithoutNotify(GameSettings.Limit.ToString());
+        ride.text="乘梯情景    /    "+new[]{"按实际位置","直梯内","上行扶梯上","下行扶梯上"}[GameSettings.Ride]+"     〉";
         seed.SetTextWithoutNotify(GameSettings.Seed.ToString("000"));
         baseline.gameObject.SetActive(mode==0);
         baseline.GetComponentInChildren<Text>(true).text=GameSettings.Baseline?"火灾对照  /  不设烟区":"火灾  /  烟区封控";
@@ -224,7 +232,7 @@ public class MainMenuUI:MonoBehaviour
             pins[j].image.color=GameSettings.IsOpen(j)?new Color32(9,121,106,255):new Color32(97,58,55,255);
             pins[j].GetComponentInChildren<Text>(true).text=((char)(65+j)).ToString()+(GameSettings.IsOpen(j)?"":"×");
         }
-        exits.text=values[0].text+"     /     "+values[1].text+"     /     "+values[2].text+"步速\n"+values[3].text+"     /     "+values[4].text+"     /     种子 "+values[5].text+"\n"+(GameSettings.Balanced?"排队估时":"距离最短")+"   /   "+StationEnvironment.Effect+(GameSettings.AllowUp?"   /   指定扶梯":"   /   固定楼梯");
+        exits.text=values[0].text+"     /     "+values[1].text+"     /     "+values[2].text+"步速    /    "+GameSettings.Limit+" 秒\n"+values[3].text+"     /     "+values[4].text+"     /     种子 "+values[5].text+"\n"+(GameSettings.Balanced?"排队估时":"距离最短")+"   /   "+StationEnvironment.Effect+(GameSettings.AllowUp?"   /   指定扶梯":"   /   固定楼梯");
         options.transform.Find("InputChoice").GetComponentInChildren<Text>(true).text=GameSettings.ControlModeText+"     ↔";
         for(int k=6;k<=7;k++){
             var v=options.transform.Find("Value"+k).GetComponent<Text>();

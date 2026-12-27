@@ -64,7 +64,13 @@ public class PlayerController : MonoBehaviour
     // 暂停或界面接管时跳过操作，键鼠模式仅在点击非界面区域时重新锁定。
     void Update()
     {
-        if (InputLocked||MetroControl.Blocked||Time.timeScale==0)return;
+        if(Time.timeScale==0)return;
+        // 切换俯视只暂停玩家输入，已放行上行扶梯的输送仍继续。
+        if(MetroControl.IsWatching&&escalators&&escalators.Boarding(transform.position)){
+            MoveChecked(Vector3.zero);
+            return;
+        }
+        if(InputLocked||MetroControl.Blocked)return;
         if (lookWarmup > 0f) lookWarmup -= Time.deltaTime;
 
         if (Input.GetKeyDown(KeyCode.Escape))

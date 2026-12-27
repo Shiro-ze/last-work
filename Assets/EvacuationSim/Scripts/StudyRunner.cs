@@ -91,7 +91,7 @@ public class StudyRunner : MonoBehaviour
         var player=f.player;player.touchMode=true;var last=player.transform.position;
         float stagnant=0;
         var route=GameObject.Find("EscapeRouteLine").GetComponent<LineRenderer>();
-        while(!f.IsFinished&&f.crowd.Seconds<150){
+        while(!f.IsFinished&&!f.PlayerArrived&&f.crowd.Seconds<150){
             Vector3 p=player.transform.position;
             if((last-p).sqrMagnitude>.12f){last=p;stagnant=0;}else stagnant+=Time.deltaTime;
             if(stagnant>7){Report("BLOCKED "+p);break;}

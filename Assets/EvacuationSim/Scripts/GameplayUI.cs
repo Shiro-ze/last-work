@@ -291,9 +291,23 @@ public class GameplayUI : MonoBehaviour
         var f=FindObjectOfType<GameFlowManager>();
         // 终止原因可以覆盖常规标题，避免把异常中止显示为正常完成。
         if(f&&f.crowd&&f.Stats){
-            if(ExperimentLog.Reason=="timeout")finishTitle.text="达到观察上限";
-            if(ExperimentLog.Reason=="invalid_spawn")finishTitle.text="生成数量不足";
-            RoundCharts.Draw(finishPanel.transform,f,seconds);return;
+            var c=f.crowd;
+            bool stopped=ExperimentLog.Reason=="manual_stop";
+            finishTitle.text=f.TimedOut?"时间已到    /    "+f.Routes.failures.Count+" 人逃脱失败":
+                stopped?"演练已提前结束":"全员到达开放出口";
+            if(f.TimedOut)finishTitle.color=new Color32(255,184,138,255);
+            if(c.TotalCrowd!=GameSettings.Count)finishTitle.text+="（生成不足）";
+            finishTime.fontSize=25;
+            finishTime.text=$"演练用时  {seconds:0.0} 秒    /    时限  {c.LimitSeconds} 秒";
+            string pc=f.Observed?"纯观察":f.PlayerArrived?$"玩家到达 {(char)('A'+used)} 口  {f.PlayerSeconds:0.0} 秒":
+                f.PlayerFailed?"玩家逃脱失败":"玩家未到达";
+            finishCrowd.text=pc+$"      NPC 到达 {c.EvacuatedCrowd}/{c.TotalCrowd} 人"+
+                (f.TimedOut?$"    失败 {c.RemainingCrowd} 人":"");
+            var charts=UIUtility.CreateBox(finishPanel.transform,"Charts",Vector2.zero,Vector2.zero);
+            UIUtility.Stretch(charts);
+            RoundCharts.Draw(charts,f,seconds);
+            if(f.TimedOut)new FailurePages().Show(finishPanel.transform,charts,f.Routes);
+            return;
         }
         if (finishStats != null)
         {

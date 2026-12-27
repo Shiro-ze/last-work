@@ -44,7 +44,7 @@ public static class BuildCheck
     [MenuItem("Tools/Evacuation/Build Android 2.1")]
     public static void Android(){
         if(EditorUserBuildSettings.activeBuildTarget!=BuildTarget.Android)throw new System.Exception("Open an Android build project first.");
-        PlayerSettings.bundleVersion="2.3.0";
+        PlayerSettings.bundleVersion="2.4.0";
         PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android,"cn.metro.training.hangzhou");
         PlayerSettings.defaultInterfaceOrientation=UIOrientation.LandscapeLeft;
         PlayerSettings.Android.minSdkVersion=AndroidSdkVersions.AndroidApiLevel24;

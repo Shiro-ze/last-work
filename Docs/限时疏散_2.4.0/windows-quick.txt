@@ -1,0 +1,8 @@
+quick v2.4.0 x3 3
+RUN 0 0 40 -1 42 0 0 ABC
+OK evacuation_20261227_030137_9269429 all_arrived 40/40 58.25
+RUN 1 2 80 1 42 0 0 B
+OK evacuation_20261227_030141_5259122 all_arrived 80/80 71.90001
+RUN 2 5 80 -1 42 1 1 ABCDEFGH
+OK evacuation_20261227_030150_7313342 all_arrived 80/80 135.15
+DONE failures=0

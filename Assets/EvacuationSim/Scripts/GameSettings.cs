@@ -27,6 +27,7 @@ public static class GameSettings
     {
         public float volume=.72f,speed=1;
         public int scenario;
+        public int limit=600,ride;
         public int control=Application.isMobilePlatform?1:0, station, count=40,seed=42,exit=-1;
         public float pace=1;
         public bool allowUp,observer,manual,balanced,spread,low,baseline,trace=true; public int mask;
@@ -67,6 +68,9 @@ public static class GameSettings
     public static string SceneName=>SceneNames[StationIndex];
     // 同时约束读写范围，防止手工编辑的配置超出人数、种子和步速范围。
     public static int Count { get=>Mathf.Clamp(P.count,10,80); set=>P.count=Mathf.Clamp(value,10,80); }
+    // 旧版设置没有时限字段，沿用原来观察模式的 600 秒。
+    public static int Limit {get=>P.limit<=0?600:Mathf.Clamp(P.limit,1,3600); set=>P.limit=Mathf.Clamp(value,1,3600);}
+    public static int Ride {get=>Mathf.Clamp(P.ride,0,3);set=>P.ride=value;}
     public static int Seed { get=>Mathf.Clamp(P.seed,1,999); set=>P.seed=Mathf.Clamp(value,1,999); }
     public static float Pace {get=>Mathf.Clamp(P.pace,.6f,1.6f);set=>P.pace=Mathf.Clamp(value,.6f,1.6f);}
     public static bool Observer {get=>P.observer;set=>P.observer=value;}
@@ -97,6 +101,7 @@ public static class GameSettings
     // 预设覆盖演练参数，同时保留音量、控制方式和画质偏好。
     public static void Preset(int n){
         var old=P; prefs=new Prefs{volume=old.volume,control=old.control,low=old.low};if(n<0)return;
+        P.limit=old.limit;
         StationIndex=n==0?0:n==3?2:1;Observer=n!=0;Manual=n==0;Count=n==0||n==3?40:80;
         Scenario=n==4?2:0;Exit=n==2?1:-1;Balanced=n==3;Spread=n==3;
     }

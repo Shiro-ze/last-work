@@ -63,7 +63,7 @@ public class EscalatorSystem : MonoBehaviour
         return u>=-slack&&u<=1f+slack&&Mathf.Abs(p.y-Mathf.Lerp(g.lower.y,g.upper.y,u))<.96f;
     }
     // 问答前逐部判定扶梯资格，暂时停用漫游触发器，等指令确认后再开放。
-    public void PrepareEvacuation(PlayerController player,StationEnvironment env)
+    public void PrepareEvacuation(StationEnvironment env)
     {
         if(prepared)return;
         prepared=true;
@@ -93,15 +93,31 @@ public class EscalatorSystem : MonoBehaviour
                 g.open=g.link.valid;
             }
             if(g.open){OpenCount++;continue;}
-            // 关闭梯段时将已在上面的玩家送到较近平台，再恢复挡板和静止梯级。
-            if(player&&Along(g,player.transform.position,.074f)){
-                float u=(player.transform.position.z-g.lower.z)/(g.upper.z-g.lower.z);
-                player.Teleport((u<.5f?g.lower:g.upper)+Vector3.up*.13f+forward*(u<.5f?-1.46f:1.46f),player.transform.eulerAngles.y);
-            }
+            // 保留已在梯段上的乘客，接受救援指引后再核验平台和路径。
             foreach(Transform t in run)if(t.name=="EmergencyBarrier")t.gameObject.SetActive(true);
             for(int j=0;j<g.steps.Count;j++)g.steps[j].position=g.basePos[j];
         }
     }
+    // 识别已在梯段的乘客。预设演练优先选择站内、符合方向条件的梯段。
+    public bool FindRide(Vector3 pos,int preset,out RiderRescue.DeviceInfo device)
+    {
+        device=default;
+        float nearest=float.MaxValue;
+        foreach(var g in groups){
+            if((g.upper-g.lower).sqrMagnitude<1f)continue;
+            if(preset==0){
+                if(!Along(g,pos,.074f))continue;
+            }else if(!g.Run.parent.name.StartsWith("StairBank_")||(g.axis.y>0)!=(preset==2))continue;
+            var distance=(pos-g.lower).sqrMagnitude;
+            if(preset!=0&&g.open)distance-=100000;
+            if(distance>=nearest)continue;
+            nearest=distance;
+            device=new RiderRescue.DeviceInfo{lower=g.lower,upper=g.upper,running=g.open,
+                up=g.axis.y>0,exit=g.exit};
+        }
+        return nearest<float.MaxValue;
+    }
+
     // 确认放行后启用合格梯段的引导模式，在入口挂上疏散上行标识。
     public void ClearForBoarding(){
         if(!prepared||Released)return;
@@ -128,7 +144,7 @@ public class EscalatorSystem : MonoBehaviour
     }
     // 判断当前位置是否随已放行的梯段输送，供脚步声和引导线共用。
     public bool Boarding(Vector3 position){
-        if(Released)foreach(var g in groups)if(g.open&&Along(g,position,.085f))return true;
+        if(Released)foreach(var g in groups)if(g.open&&Along(g,position,.106f)&&position.z<=g.upper.z+.81f&&position.z>=g.lower.z-.59f)return true;
         return false;
     }
     // 在上平台限制逆向进入，梯段内由梯级速度和斜面高度决定玩家位移。

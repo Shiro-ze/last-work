@@ -67,6 +67,7 @@ public sealed class IncidentExercise : MonoBehaviour
     CrowdManager crowd;
     Canvas panel;
     float rate;
+    InputField limit;
     Text stage,prompt,explain,feedback;
     Button first,second,release;
     Text escalatorState,escalatorDetail;
@@ -140,6 +141,8 @@ public sealed class IncidentExercise : MonoBehaviour
         prompt=Line(Current.scene,216,30,139,Color.white);
         Line("本轮设备提示    /    实际通行请听从车站广播和工作人员指引",110,22,45,soft);
         Equipment();
+        Detail("TimerTitle","时限 / 秒",65,397,23,118,soft);
+        limit=DrillControls.TimeField(root,new Vector2(278,397));
         feedback=Line("请选择此时的应对方式。",-135,26,73,soft);
         // 用灾情、车站和种子共同决定正确选项的位置，相同实验参数可复现。
         CorrectFirst=(GameSettings.Scenario+GameSettings.StationIndex+GameSettings.Seed)%2==0;
@@ -151,6 +154,7 @@ public sealed class IncidentExercise : MonoBehaviour
         release.image.color=aqua;release.GetComponentInChildren<Text>().color=ink;release.gameObject.SetActive(false);
         explain=Line("《杭州市地铁乘车规则》第十八条    /    听从现场工作人员或广播指引，有序疏散。",-327,22,63,soft);
         Line("行动不便请联系站务人员协助，勿自行乘轮椅上扶梯。作答和等待时间不计入疏散用时。",-402,21,58,soft);
+        if(crowd.Rescue.Count>0)feedback.text=crowd.Rescue.Alert;
         var back=ActionButton("LeaveExercise","返回选站",530,397,210,()=>{Time.timeScale=1;AudioListener.pause=false;SceneManager.LoadScene("MainMenu");});
         back.GetComponentInChildren<Text>().fontSize=23;
     }
@@ -179,11 +183,34 @@ public sealed class IncidentExercise : MonoBehaviour
         var summary=panel.transform.Find("RouteSummary").GetComponent<Text>();
         summary.text=allowed?"可走固定楼梯或指定上行扶梯":"按指引走开放的固定楼梯";
         summary.gameObject.SetActive(true);
+        if(crowd.Rescue.Count>0){
+            AwaitingRescue=true;
+            prompt.text=crowd.Rescue.Instruction;
+            feedback.text="乘梯人员先完成求助与等候步骤。演练将模拟站务响应。";
+            summary.text=crowd.Rescue.Count+" 人正在乘梯    /    计时尚未开始";
+            release.gameObject.SetActive(false);
+            ActionButton("ContactStaff","模拟求助，等候工作人员指引",311,-228,648,AcknowledgeRescue);
+        }
         explain.text="开放出口  "+GameSettings.OpenExits+"    /    "+StationEnvironment.Effect+"    /    疏散闸机全部放行，请向外通行。";
     }
     // 仅允许确认一次，恢复进入问答前的倍速并按观察模式切换操作权限。
+    public bool AwaitingRescue {get;private set;}
+
+    public void AcknowledgeRescue()
+    {
+        if(!AwaitingRescue)return;
+        AwaitingRescue=false;
+        stage.text="03    /    模拟站务响应      ·      等待放行";
+        prompt.text=crowd.Rescue.Instruction;
+        feedback.text="已联系站务。仅在获准且平台可通行时离梯，否则继续等待救援。";
+        panel.transform.Find("ContactStaff").gameObject.SetActive(false);
+        release.gameObject.SetActive(true);
+    }
+
     public void Release(){
-        if(!Ready||Released)return;
+        if(!Ready||Released||AwaitingRescue)return;
+        DrillControls.Commit(limit);
+        GameSettings.Save();
         Released=true;active=null;panel.gameObject.SetActive(false);Destroy(panel.gameObject);
         Time.timeScale=rate;AudioListener.pause=false;
         crowd.Flow.player.LockCursor(!MetroControl.IsWatching&&GameSettings.ControlMode==0);
