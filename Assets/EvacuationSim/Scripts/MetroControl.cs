@@ -129,6 +129,12 @@ public class MetroControl:MonoBehaviour
     // 等场景组件完成初始化后再应用开局观察选项。
     void Start()
     {
+        if(GameSettings.FixedClock&&!GameSettings.Testing){
+            priorStep=Time.captureDeltaTime;
+            priorFps=Application.targetFrameRate;
+            controlledClock=true;
+            ApplyClock();
+        }
         if(GameSettings.Observer)ToggleView();
         else flow.player.LockCursor(GameSettings.ControlMode==0);
     }
@@ -179,7 +185,33 @@ public class MetroControl:MonoBehaviour
         flow.player.LockCursor(!paused&&!Observing&&GameSettings.ControlMode==0);
     }
     // 在一倍、两倍和四倍间循环，暂停时只更新待恢复的倍率。
-    public void Speed(){rate=rate==1?2:rate==2?4:1;speedLabel.text=rate+" ×";if(!paused)Time.timeScale=rate;}
+    // 固定实验步长时只改变每秒请求的帧数。低性能设备可降低演示速度，模拟步长不变。
+    float priorStep;
+    int priorFps;
+    bool controlledClock;
+    internal static void SetStep(float multiplier)
+    {
+        Time.captureDeltaTime=1f/(60*multiplier);
+    }
+    void ApplyClock()
+    {
+        if(!controlledClock)return;
+        SetStep(rate);
+        Application.targetFrameRate=Mathf.RoundToInt(60*rate);
+        speedLabel.text=rate+"×定";
+    }
+    void OnDestroy()
+    {
+        if(!controlledClock)return;
+        Time.captureDeltaTime=priorStep;
+        Application.targetFrameRate=priorFps;
+    }
+    public void Speed(){
+        rate=rate==1?2:rate==2?4:1;
+        speedLabel.text=rate+" ×";
+        ApplyClock();
+        if(!paused)Time.timeScale=rate;
+    }
     // 弹窗优先处理输入，正常演练时再响应视角、暂停、倍速和警报快捷键。
     void Update()
     {

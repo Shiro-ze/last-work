@@ -12,8 +12,13 @@ public sealed class ExperimentLog
     readonly CrowdManager crowd;
     // 分表在内存中追加行，结算时再集中写入同一批文件。
     readonly StringBuilder starts=new StringBuilder("agent_id,level,x,y,z,speed_mps,reaction_s\n");
+    readonly StringBuilder released=new StringBuilder("id,level,x,y,z,equipment,state\n");
+    readonly StringBuilder playerPath=new StringBuilder("time_s,id,level,x,y,z,target,state\n");
+    float lastPlayerTime=-1;
+    string lastPlayerState;
+    int lastPlayerTarget;
     readonly StringBuilder routes=new StringBuilder("time_s,agent_id,old_exit,new_exit,distances_m\n");
-    readonly StringBuilder people=new StringBuilder("agent_id,level,x,y,z,exit,state,time_s,walk_m,wait_s,changes,target_exit,actual_exit,result,rescue_wait_s,assisted_move_s\n");
+    readonly StringBuilder people=new StringBuilder("agent_id,level,x,y,z,exit,state,time_s,walk_m,wait_s,changes,target_exit,actual_exit,result,rescue_wait_s,assisted_move_s,position_s\n");
     readonly StringBuilder path=new StringBuilder("time_s,id,level,x,y,z,target,state\n");
     readonly StringBuilder events=new StringBuilder("time_s,event,value\n");
     static readonly CultureInfo ci=CultureInfo.InvariantCulture;
@@ -34,6 +39,24 @@ public sealed class ExperimentLog
     // 记录确认转移的真实时刻，与警报时刻相减得到教学阶段用时。
     public void Begin(){release=Time.realtimeSinceStartup;}
     // 记录每次倍速变化，按毫秒分桶统计未暂停帧的耗时。
+    // 生成表用于复现初始人群，放行表记录乘梯预设生效后的起点。
+    public void RecordRelease(){
+        void Point(int id,Vector3 p,string state){
+            released.AppendFormat(ci,"{0},{1},{2:F3},{3:F3},{4:F3},{5},{6}\n",id<0?"PC":id.ToString(ci),
+                crowd.Flow.FloorOf(p.y),p.x,p.y,p.z,crowd.Rescue.Device(id),state);
+        }
+        if(crowd.Flow.Participating)Point(-1,crowd.Flow.player.transform.position,crowd.Rescue.PlayerHeld?"rescue":"player");
+        foreach(var a in crowd.ActiveAgents)Point(a.Id,a.transform.position,a.State);
+    }
+    // 玩家独立导出，避免改变旧版 NPC 密度统计口径。
+    public void PlayerPoint(Vector3 p,int target,string state,bool force=false){
+        if(!GameSettings.Trace)return;
+        float now=crowd.SampleSeconds;
+        if(lastPlayerState==state&&lastPlayerTarget==target&&now-lastPlayerTime<(force ? .0001f : .25f))return;
+        lastPlayerTime=now;lastPlayerState=state;lastPlayerTarget=target;
+        playerPath.AppendFormat(ci,"{0:F3},PC,{1},{2:F3},{3:F3},{4:F3},{5},{6}\n",now,
+            crowd.Flow.FloorOf(p.y),p.x,p.y,p.z,Letter(target),state);
+    }
     public void Frame(){
         if(scale!=Time.timeScale){scale=Time.timeScale;events.AppendFormat(ci,"{0:F3},time_scale,{1:F1}\n",crowd.Seconds,scale);}
         if(scale<=0)return;
@@ -74,16 +97,16 @@ public sealed class ExperimentLog
     // 轨迹开关只控制逐次位置明细，关闭后仍保留到达数据。
     public void Trace(EvacueeAgent a,int floor){
         if(!GameSettings.Trace)return;
-        Vector3 p=a.transform.position;
-        path.AppendFormat(ci,"{0:F3},{1},{2},{3:F2},{4:F2},{5:F2},{6},{7}\n",crowd.Seconds,a.Id,floor,p.x,p.y,p.z,Letter(a.Target),a.State);
+        Vector3 p=crowd.Flow.Routes.Position(a);
+        path.AppendFormat(ci,"{0:F3},{1},{2},{3:F2},{4:F2},{5:F2},{6},{7}\n",crowd.SampleSeconds,a.Id,floor,p.x,p.y,p.z,Letter(a.Target),a.State);
     }
     // 记录个体最后一次状态，含累计路程、等待秒数和换口次数。
     public void Arrive(EvacueeAgent a,int i){
-        var p=a.transform.position;
-        people.AppendFormat(ci,"{0},{1},{2:F3},{3:F3},{4:F3},{5},{6},{7:F3},{8:F2},{9:F2},{10},{11},{12},{13},{14:F3},{15:F3}\n",
+        var p=crowd.Flow.Routes.Position(a);
+        people.AppendFormat(ci,"{0},{1},{2:F3},{3:F3},{4:F3},{5},{6},{7:F3},{8:F2},{9:F2},{10},{11},{12},{13},{14:F3},{15:F3},{16:F3}\n",
             a.Id,crowd.Flow.FloorOf(p.y),p.x,p.y,p.z,Letter(i),i>=0?"arrived":a.State,crowd.Seconds,a.Travel,a.Wait,a.Changes,
             Letter(a.Target),Letter(i),i>=0?"arrived":crowd.Flow.TimedOut?"timeout":"in_progress",
-            crowd.Rescue.WaitTime(a.Id),crowd.Rescue.MoveTime(a.Id));
+            crowd.Rescue.WaitTime(a.Id),crowd.Rescue.MoveTime(a.Id),crowd.SampleSeconds);
     }
     // 补记仍在途的乘客，并优先标记生成不足或手动终止的轮次。
     public void Stop(){
@@ -102,6 +125,9 @@ public sealed class ExperimentLog
         StringBuilder sb=new StringBuilder();
         Action<string,string> add=(k,v)=>sb.Append("  \"").Append(k).Append("\": ").Append(v).Append(",\n");
         add("format_version","3");
+        add("position_sample_s",crowd.SampleSeconds.ToString("F3",ci));
+        add("player_trajectory",lastPlayerTime>=0?"true":"false");
+        add("release_positions","true");
         add("route_reviews",reviews.ToString());
         add("route_candidates",candidates.ToString());
         add("pc_rescue_wait_seconds",crowd.Rescue.WaitTime(-1).ToString("F3",ci));
@@ -151,10 +177,11 @@ public sealed class ExperimentLog
         var temp=run+".partial";
         Directory.CreateDirectory(temp);
         var all=new Dictionary<string,string>{
-            {"_initial.csv",starts.ToString()},{"_routes.csv",routes.ToString()},{"_agents.csv",people.ToString()},
+            {"_initial.csv",starts.ToString()},{"_release.csv",released.ToString()},{"_routes.csv",routes.ToString()},{"_agents.csv",people.ToString()},
             {"_events.csv",events.ToString()},{"_floors.csv",floors},{"_hotspots.csv",heat},{".csv",arrivals}};
         if(crowd.Flow.TimedOut)all.Add("_failed_routes.csv",crowd.Flow.Routes.Export());
         if(GameSettings.Trace)all.Add("_trace.csv",path.ToString());
+        if(lastPlayerTime>=0)all.Add("_player.csv",playerPath.ToString());
         foreach(var kv in all)File.WriteAllText(Path.Combine(temp,name+kv.Key),kv.Value,Encoding.UTF8);
         File.WriteAllText(Path.Combine(temp,name+".json"),summary,Encoding.UTF8);
         // 先移动各明细表，最后发布汇总文件并设置成功标志。

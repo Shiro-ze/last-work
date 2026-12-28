@@ -38,6 +38,7 @@ public class CrowdManager : MonoBehaviour
     public readonly RiderRescue Rescue=new RiderRescue();
     // 游戏时钟随暂停和倍速变化。跨过截止时刻的下一帧不能再登记到达。
     public bool PastLimit=>AlarmTriggered&&Time.timeAsDouble-start>LimitSeconds+0.00001;
+    public float SampleSeconds=>PastLimit&&Flow.Routes!=null?Flow.Routes.LastValidTime:Seconds;
     public float Seconds=>AlarmTriggered?Mathf.Min((float)(Time.timeAsDouble-start),LimitSeconds):0;
     public Transform[] Destinations{get;private set;}
     readonly List<Vector3> starts=new List<Vector3>();
@@ -56,6 +57,7 @@ public class CrowdManager : MonoBehaviour
         Random.state=state;
         TotalCrowd=agents.Count;
         gameObject.AddComponent<CrowdSpacing>().Init(this);
+        if(Flow.player)Flow.player.Crowd=this;
         if(TotalCrowd!=crowdSize){Debug.LogError("无法放置所有乘客 "+TotalCrowd+"/"+crowdSize);if(ui)ui.FlashWarning("乘客生成不足，当前轮次将标记为无效",8);}
         UpdateHud();
     }
@@ -181,6 +183,7 @@ public class CrowdManager : MonoBehaviour
         if(Escalators)Escalators.ClearForBoarding();
         Log.Begin();
         Flow.BeginRound();
+        Log.RecordRelease();
         Rescue.Clear(this);
         Flow.Routes.Sample();
         if(Flow.routeGuide)Flow.routeGuide.Alarm(Flow);

@@ -99,8 +99,8 @@ public class EvacStats : MonoBehaviour
     // 对在途乘客做一次分层快照，正常运行时跳过同一时刻的重复采样。
     void SampleOnce()
     {
-        if(Mathf.Abs(crowd.Seconds-lastSample)<.0001f&&samples>0&&running)return;
-        lastSample=crowd.Seconds;
+        if(Mathf.Abs(crowd.SampleSeconds-lastSample)<.0001f&&samples>0&&running)return;
+        lastSample=crowd.SampleSeconds;
         System.Array.Clear(levelsNow,0,levelsNow.Length);
         var list = crowd.ActiveAgents;
         samples++;
@@ -112,7 +112,7 @@ public class EvacStats : MonoBehaviour
         {
             EvacueeAgent a = list[i];
             if (a == null) continue;
-            Vector3 p = a.transform.position;
+            Vector3 p = flow.Routes.Position(a);
             int floor = flow != null ? flow.FloorOf(p.y) : 1;
             // 使用向下取整让负坐标也落在正确的网格区间。
             int cx = Mathf.FloorToInt(p.x / cellSize);
@@ -149,16 +149,16 @@ public class EvacStats : MonoBehaviour
             st.peak=Mathf.Max(st.peak,density);
             if (density >= congestionDensity)
             {
-                if(st.since<0){st.since=Time.time;st.qualified=false;}
+                if(st.since<0){st.since=crowd.SampleSeconds;st.qualified=false;}
                 // 连续达标后补计从首次超阈起的时长，短暂的密度尖峰不计作事件。
-                if(!st.qualified&&Time.time-st.since>=congestionHold){
-                    st.qualified=true;st.events++;st.duration+=Time.time-st.since;
-                    if(st.began<0)st.began=crowd.Seconds-(Time.time-st.since);
-                }else if(st.qualified)st.duration+=Time.time-st.last;
-                st.last=Time.time;if(st.qualified)st.qualifiedEnd=crowd.Seconds;
+                if(!st.qualified&&crowd.SampleSeconds-st.since>=congestionHold){
+                    st.qualified=true;st.events++;st.duration+=crowd.SampleSeconds-st.since;
+                    if(st.began<0)st.began=crowd.SampleSeconds-(crowd.SampleSeconds-st.since);
+                }else if(st.qualified)st.duration+=crowd.SampleSeconds-st.last;
+                st.last=crowd.SampleSeconds;if(st.qualified)st.qualifiedEnd=crowd.SampleSeconds;
                 // 已报告的格子仍累计事件和时长，地图标记只记录第一次达标的位置。
                 if(st.reported)continue;
-                if (!st.reported && Time.time - st.since >= congestionHold)
+                if (!st.reported && crowd.SampleSeconds - st.since >= congestionHold)
                 {
                     st.reported = true;
                     congestionPoints.Add(new Vector3((cx + 0.5f) * cellSize, flow != null ? flow.FloorHeight(floor) : 0f, (cz + 0.5f) * cellSize));
@@ -177,7 +177,7 @@ public class EvacStats : MonoBehaviour
         {
             int people=levelsNow[floor];
             nowPeak.TryGetValue(floor,out var density);
-            timeline.AppendLine(string.Format(CultureInfo.InvariantCulture,"{0:F3},{1},{2},{3:F2},{4}",crowd.Seconds,floor,people,density,CongestionCount));
+            timeline.AppendLine(string.Format(CultureInfo.InvariantCulture,"{0:F3},{1},{2},{3:F2},{4}",crowd.SampleSeconds,floor,people,density,CongestionCount));
         }
         for(int f=1;flow&&f<=flow.FloorCount;f++)
             if(!floorPeak.ContainsKey(f))floorPeak[f]=0f;

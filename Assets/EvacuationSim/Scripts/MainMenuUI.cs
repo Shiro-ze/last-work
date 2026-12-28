@@ -15,7 +15,7 @@ public class MainMenuUI:MonoBehaviour
     Button[] choices=new Button[IncidentExercise.Lessons.Length];
     bool loading;
     Button[] pins=new Button[8];
-    Button route,spread,low,trace,baseline,upPolicy;
+    Button route,spread,low,trace,baseline,upPolicy,clock;
     InputField seed,limit;
     Text ride;
     GameObject presets;
@@ -157,7 +157,8 @@ public class MainMenuUI:MonoBehaviour
         B("+",-36,-321,70,64,()=>{GameSettings.Limit+=15;Refresh();});
         B("恢复默认",-581,-415,295,68,()=>{GameSettings.Preset(-1);Refresh();});
         baseline=B("",-213,-415,390,68,()=>{GameSettings.Baseline=!GameSettings.Baseline;Refresh();});
-        var done=B("保存并返回",468,-410,595,80,Close);
+        clock=B("",182,-415,338,68,()=>{GameSettings.FixedClock=!GameSettings.FixedClock;Refresh();});
+        var done=B("保存并返回",596,-415,342,68,Close);
         done.image.color=Teal;done.GetComponentInChildren<Text>().color=Ink;
         options.SetActive(false);
         root=old;
@@ -224,6 +225,7 @@ public class MainMenuUI:MonoBehaviour
         route.GetComponentInChildren<Text>(true).text=GameSettings.Balanced?"路径  /  排队估时":"路径  /  距离最短";
         spread.GetComponentInChildren<Text>(true).text=GameSettings.Spread?"起点  /  分层分散":"起点  /  原始分布";
         low.GetComponentInChildren<Text>(true).text=GameSettings.Low?"画质  /  流畅":"画质  /  标准";
+        clock.GetComponentInChildren<Text>(true).text=GameSettings.FixedClock?"实验计时  /  固定步长":"演示计时  /  实时";
         trace.GetComponentInChildren<Text>(true).text=GameSettings.Trace?"轨迹记录  /  开":"轨迹记录  /  关";
         // 隐藏本站不存在的出口，再按灾情限制与用户选择更新可用状态。
         for(int j=0;j<8;j++){

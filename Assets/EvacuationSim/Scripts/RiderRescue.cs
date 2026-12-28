@@ -22,7 +22,8 @@ public sealed class RiderRescue
         public int Id=-1;
         public bool resolved,planned,atLanding,moving;
         public Vector3 comb,end;
-        public float wait,move,retryAt;
+        public float wait,move,retryAt,blockedSince=-1;
+        public Transform gate;
     }
 
     readonly List<Rider> passengers=new List<Rider>();
@@ -135,14 +136,60 @@ public sealed class RiderRescue
         var pos=r.agent?r.agent.transform.position:c.Flow.player.transform.position;
         var axis=Vector3.ProjectOnPlane(d.upper-d.lower,Vector3.up).normalized;
         bool high=!d.lift&&(d.upper-pos).sqrMagnitude<(d.lower-pos).sqrMagnitude;
-        r.planned=Transfer(c,r,high,axis)||(!d.lift&&Transfer(c,r,!high,axis));
+        r.planned=Transfer(c,r,high,axis)||(!r.atLanding&&!d.lift&&Transfer(c,r,!high,axis));
         r.retryAt=c.Seconds+2;
     }
 
     // 每次只走一个时间步，先沿原梯段到梳齿板，再水平离开。阻塞时不得越过行人或隔离带。
+    // 只放开协助路线对应的那一端。另一端仍封闭，停运设备没有可用的导航连接。
+    readonly List<Transform> openings=new List<Transform>();
+    static Transform ExitGate(DeviceInfo device,Vector3 landing)
+    {
+        if(!device.run||device.lift)return null;
+        Transform best=null;
+        foreach(Transform child in device.run){
+            if(child.name!="EmergencyBarrier")continue;
+            if(!best||(child.position-landing).sqrMagnitude<(best.position-landing).sqrMagnitude)best=child;
+        }
+        return best;
+    }
+    void OpenForTransfer(Rider r,Vector3 next)
+    {
+        if(!r.gate||!r.gate.gameObject.activeSelf||(next-r.comb).sqrMagnitude>1.44f)return;
+        r.gate.gameObject.SetActive(false);
+        openings.Add(r.gate);
+    }
+    static bool InOpening(Vector3 p,Transform gate)
+    {
+        Vector3 d=p-gate.position;
+        return Mathf.Abs(d.y)<1.9f&&Mathf.Abs(d.x)<1.02f&&Mathf.Abs(d.z)<.405f;
+    }
+    void CloseClearGates(CrowdManager c)
+    {
+        for(int i=openings.Count-1;i>=0;i--){
+            var gate=openings[i];
+            bool needed=InOpening(c.Flow.player.transform.position,gate);
+            foreach(var r in passengers)
+                if(!r.resolved&&r.gate==gate&&r.atLanding)needed=true;
+            foreach(var a in c.ActiveAgents)
+                if(InOpening(a.transform.position,gate))needed=true;
+            if(needed)continue;
+            gate.gameObject.SetActive(true);
+            openings.RemoveAt(i);
+        }
+    }
+    // 站务临时打开的通道不允许手动操控的玩家逆向进入。
+    internal void GuardOpening(Vector3 p,ref Vector3 step)
+    {
+        foreach(var gate in openings){
+            if(!InOpening(p+step,gate))continue;
+            if((p.z-gate.position.z)*step.z<0)step.z=0;
+        }
+    }
     public void Retry(CrowdManager c)
     {
-        if(pending==0||c.PastLimit||GameFlowManager.Confirming)return;
+        if(c.PastLimit||GameFlowManager.Confirming)return;
+        if(pending==0){CloseClearGates(c);return;}
         bool held=PlayerHeld;
         foreach(var r in passengers){
             if(r.resolved)continue;
@@ -153,12 +200,22 @@ public sealed class RiderRescue
             if(dt<=0)continue;
             var dest=r.atLanding?r.end:r.comb;
             Vector3 next=Vector3.MoveTowards(p,dest,dt*AssistSpeed);
+            if(r.planned&&c.Seconds>=.75f&&(r.atLanding||(next-r.comb).sqrMagnitude<.04f))
+                OpenForTransfer(r,next);
             if(!r.planned||c.Seconds<.75f||Blocked(c,r,next)){
                 r.wait+=dt;r.moving=false;
                 if(r.agent)r.agent.Assist(p,false);
-                if(r.atLanding&&c.Seconds>=r.retryAt)Plan(c,r);
+                if(r.blockedSince<0)r.blockedSince=c.Seconds;
+                if(c.Seconds-r.blockedSince>=2&&c.Seconds>=r.retryAt){
+                    Message="接应路径受阻，站务正在复核通道，请原地等候";
+                    if(c.ui)c.ui.FlashWarning(Message,2);
+                    // 已在平台时只重新搜索该平台的落脚点，不在斜段自行折返。
+                    if(r.atLanding)Plan(c,r);
+                    r.retryAt=c.Seconds+3;
+                }
                 continue;
             }
+            r.blockedSince=-1;
             r.move+=dt;r.moving=true;
             if(r.agent)r.agent.Assist(next,true);
             else pc.Assist(next,false);
@@ -173,6 +230,7 @@ public sealed class RiderRescue
             r.resolved=true;
             pending--;Assisted++;
         }
+        CloseClearGates(c);
         if(held&&!PlayerHeld&&resumePlayer&&MetroControl.IsWatching)c.Flow.GetComponent<MetroControl>().ToggleView();
         if(pending==0){
             Message="已协助 "+Assisted+" 人离梯，请沿开放路线撤离";
@@ -194,6 +252,7 @@ public sealed class RiderRescue
         for(int i=0;i<count;i++){
             var t=nearby[i].transform;
             if(t.IsChildOf(player)||r.agent&&t.IsChildOf(r.agent.Navigation.transform))continue;
+            if(t.name=="EmergencyBarrier")return true;
             if(r.device.run&&t.IsChildOf(r.device.run))continue;
             return true;
         }
@@ -233,6 +292,7 @@ public sealed class RiderRescue
             if(blocked)continue;
             r.atLanding=d.lift;
             r.comb=landing+Vector3.up*.09f;
+            r.gate=ExitGate(d,landing);
             r.end=point+(r.agent?Vector3.zero:Vector3.up*.08f);
             return true;
         }

@@ -18,6 +18,7 @@ public class PlayerController : MonoBehaviour
     CharacterController controller;
     float yaw;
     float pitch;
+    internal CrowdManager Crowd;
     float verticalVelocity;
     float footstepTimer;
     float lookWarmup;
@@ -159,7 +160,9 @@ public class PlayerController : MonoBehaviour
     // 扶梯输送优先接管本帧位移，正常步行则逐段核对闸机与碰撞。
     public void MoveChecked(Vector3 step)
     {
+        if(Crowd&&Crowd.PastLimit)return;
         if(escalators&&escalators.Ride(transform.position,ref step)){
+            if(Crowd)CrowdSpacing.LimitStep(Crowd,transform.position,ref step,true);
             verticalVelocity=0;controller.Move(step);return;
         }
         // Subdivide fast movement so sliding along a cabinet cannot change lanes in one step.
@@ -177,6 +180,10 @@ public class PlayerController : MonoBehaviour
                     nextGateHint=Time.unscaledTime+2;
                     gateUI.FlashWarning(entering?"此处只出不进，请走进站闸机":"此处只进不出，请走出站闸机",1.65f);
                 }
+            }
+            if(Crowd){
+                CrowdSpacing.LimitStep(Crowd,transform.position,ref delta,false);
+                Crowd.Rescue.GuardOpening(transform.position,ref delta);
             }
             controller.Move(delta);
         }

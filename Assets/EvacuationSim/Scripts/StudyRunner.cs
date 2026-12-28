@@ -12,6 +12,7 @@ public class StudyRunner : MonoBehaviour
     string mode,dir;
     int problems;
     float rate;
+    static readonly int[] RateOrder={1,2,4,4,2,1};
     readonly List<int[]> jobs=new List<int[]>();
     // 在首个场景加载前检查参数，只有匹配支持的模式才创建跨场景执行器。
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -20,14 +21,14 @@ public class StudyRunner : MonoBehaviour
         var args=System.Environment.GetCommandLineArgs();
         int i=System.Array.IndexOf(args,"-metroStudy");if(i<0||i+1>=args.Length)return;
         string m=args[i+1];
-        if(!new[]{"matrix","paired","diagnosis","walk","quick","boundary","up","matched"}.Contains(m))return;
+        if(!new[]{"matrix","paired","diagnosis","walk","quick","boundary","up","matched","rates","crowdwalk"}.Contains(m))return;
         GameSettings.SetTesting(true);Application.runInBackground=true;
         var go=new GameObject("Study");DontDestroyOnLoad(go);
         var r=go.AddComponent<StudyRunner>();r.mode=m;
         r.dir=Path.Combine(GameSettings.DirectoryPath,m+"_"+System.DateTime.UtcNow.ToString("yyyyMMdd_HHmmss_fff"));
         GameSettings.BatchFolder=r.dir;
         Directory.CreateDirectory(r.dir);
-        r.rate=m=="walk"||m=="paired"||m=="diagnosis"?1:3;
+        r.rate=m=="walk"||m=="crowdwalk"||m=="paired"||m=="diagnosis"?1:3;
     }
     // 每次追加进度，便于从报告中定位未通过的轮次。
     void Report(string msg){File.AppendAllText(Path.Combine(dir,"study.txt"),msg+"\n");}
@@ -42,40 +43,50 @@ public class StudyRunner : MonoBehaviour
         if(mode=="matrix")for(int i=0;i<3;i++)for(int j=0;j<7;j++)Queue(i,j,20,-1,42,j%2,j%2);
         if(mode=="paired")for(int i=0;i<10;i++)for(int j=0;j<2;j++)Queue(1,0,80,(i+j)%2==0?-1:1,42+i);
         if(mode=="diagnosis")for(int z=0;z<2;z++)for(int p=0;p<2;p++)for(int s=0;s<2;s++)Queue(2,0,40,-1,42,p,s+2*z);
+        if(mode=="rates")for(int i=0;i<RateOrder.Length;i++)Queue(2,0,80,1,42,1,1);
+        if(mode=="crowdwalk")for(int i=0;i<3;i++)Queue(i,0,80,-1);
         if(mode=="walk")for(int i=0;i<3;i++)Queue(i,0,10,-1);
         if(mode=="quick"){Queue(0,0,40,-1);Queue(1,2,80,1);Queue(2,5,80,-1,42,1,1);}
         if(mode=="boundary"){Queue(0,0,10,1);Queue(1,1,80,-1,999,1,1);Queue(2,2,80,1,1,1,1);}
     }
     // 按队列逐场加载，每轮先重置配置，再写入本轮变量。
     IEnumerator Start(){
-        Plan();yield return null;Report(mode+" v"+Application.version+" x"+rate+" "+jobs.Count);
+        Plan();yield return null;
+        bool walking=mode=="walk"||mode=="crowdwalk";
+        Report(mode+" v"+Application.version+" "+jobs.Count);
+        int index=0;
         foreach(int[] j in jobs){
             GameSettings.Preset(-1);
             GameSettings.StationIndex=j[0];GameSettings.Scenario=j[1];GameSettings.Count=j[2];GameSettings.Exit=j[3];
             GameSettings.Seed=j[4];GameSettings.Balanced=j[5]>0;GameSettings.Spread=j[6]%2==1;GameSettings.Baseline=j[6]>=2;
-            GameSettings.AllowUp=mode=="up";
-            GameSettings.Manual=true;GameSettings.Observer=mode!="walk";GameSettings.Trace=true;
+            GameSettings.AllowUp=mode=="up"||mode=="rates";
+            if(mode=="rates")rate=RateOrder[index++];
+            GameSettings.FixedClock=!walking;
+            GameSettings.Manual=true;GameSettings.Observer=!walking;GameSettings.Trace=true;
             if(mode=="boundary"&&j[0]==1){GameSettings.Toggle(0);GameSettings.Toggle(2);GameSettings.Toggle(4);}
-            Report("RUN "+string.Join(" ",j)+" "+GameSettings.OpenExits);
+            Report("RUN "+string.Join(" ",j)+" "+GameSettings.OpenExits+" x"+rate);
             yield return SceneManager.LoadSceneAsync(GameSettings.SceneName);
             yield return null;yield return null;
             var f=FindObjectOfType<GameFlowManager>();var c=f.crowd;
             // 通过正式问答接口确认放行，使实验与手动操作共用计时起点。
             c.Trigger();var quiz=c.GetComponent<IncidentExercise>();quiz.Respond(quiz.CorrectFirst);quiz.Release();
             Time.timeScale=rate;
-            if(mode!="walk"){Application.targetFrameRate=-1;QualitySettings.vSyncCount=0;Time.captureDeltaTime=1f/60;}
+            if(!walking){
+                Application.targetFrameRate=-1;QualitySettings.vSyncCount=0;
+                MetroControl.SetStep(rate);
+            }
             var env=f.GetComponent<StationEnvironment>();
             if(j[1]!=1&&j[1]!=6&&!GameSettings.Baseline&&!env.Restricted){problems++;Report("FAIL no zone");}
-            if(mode=="walk"){Time.timeScale=1;yield return Walk(f);}
+            if(walking){Time.timeScale=1;yield return Walk(f);}
             else{
                 while(!f.IsFinished&&c.Seconds<RoutePolicy.Limit+1)yield return null;
             }
             if(!f.IsFinished)f.EndObservation();
             // 同时检查生成数量、日志落盘、到达条件和实际出口是否合法。
             bool pass=c.TotalCrowd==GameSettings.Count&&ExperimentLog.Written&&
-                (mode=="walk"?f.UsedExit>=0:c.RemainingCrowd==0)&&c.ArrivalExits.All(GameSettings.IsOpen);
+                (walking?f.UsedExit>=0:c.RemainingCrowd==0)&&c.ArrivalExits.All(GameSettings.IsOpen);
             // 上行组还需验证有可用扶梯且确有乘客登梯。
-            if(mode=="up"){
+            if(mode=="up"||mode=="rates"){
                 Report("open="+c.OpenEscalators+" boardings="+c.EscalatorTrips);
                 if(c.OpenEscalators==0||c.EscalatorTrips==0)pass=false;
                 foreach(var a in c.ActiveAgents.Take(4))Report(a.State+" "+a.transform.position);

@@ -20,7 +20,7 @@ public class MetroSmokeTest:MonoBehaviour
         if(UnityEditor.EditorApplication.isPlayingOrWillChangePlaymode ||
            SceneManager.GetActiveScene().name!="MainMenu" || SceneManager.GetActiveScene().isDirty)
             throw new System.InvalidOperationException("请在已保存的 MainMenu 场景中运行测试。");
-        UnityEditor.PlayerSettings.bundleVersion="2.5.0";
+        UnityEditor.PlayerSettings.bundleVersion="2.6.0";
         UnityEditor.SessionState.SetBool(EditorTestKey,true);
         UnityEditor.EditorApplication.isPlaying=true;
     }

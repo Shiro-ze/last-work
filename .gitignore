@@ -29,6 +29,12 @@
 !/Builds/*_2.5.0_Windows_x64.zip
 !/Builds/*_2.5.0_Windows_x64.sha256
 !/Builds/Metro250/
+!/Builds/*_2.6.0_Windows_x64.zip
+!/Builds/*_2.6.0_Windows_x64.sha256
+!/Builds/Metro260/
+!/Builds/Metro260/**
+/Builds/Metro260/QA/
+/Builds/Metro260/*_BurstDebugInformation_DoNotShip/
 !/Builds/Metro250/**
 /Builds/Metro250/QA/
 /Builds/Metro250/*_BurstDebugInformation_DoNotShip/

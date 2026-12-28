@@ -171,6 +171,7 @@ public class GameFlowManager : MonoBehaviour
             if(!reached)return;
             if(!crowd){Finish();return;}
             PlayerSeconds=crowd.Seconds;
+            crowd.Log.PlayerPoint(player.transform.position,UsedExit,"arrived",true);
             if(crowd.RemainingCrowd>0){
                 control.WatchRemainder();
                 if(ui)ui.FlashWarning("你已到达 "+(char)('A'+UsedExit)+" 口，继续观察其余乘客",4);

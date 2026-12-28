@@ -50,13 +50,27 @@ public sealed class RoundRoutes
             target=target,state=state,time=flow.crowd.Seconds});
     }
 
+    public float LastValidTime {get;private set;}
+    // 使用未越过截止线的最后一帧，消除低帧率下导航已提前推进造成的两表偏差。
+    public Vector3 Position(EvacueeAgent a)
+    {
+        if(flow.crowd.PastLimit&&tracks.TryGetValue(a.Id,out var t))return t.last.position;
+        return a.transform.position;
+    }
+
     public void Sample()
     {
         var c=flow.crowd;
         if(c.PastLimit)return;
+        LastValidTime=c.Seconds;
         if(flow.Participating&&!flow.PlayerArrived)
-            Record(-1,flow.player.transform.position,flow.routeGuide?flow.routeGuide.SelectedExit:-1,
-                c.Rescue.PlayerHeld?c.Rescue.PlayerState:MetroControl.IsWatching?"watch":"player");
+        {
+            var p=flow.player.transform.position;
+            int target=flow.routeGuide?flow.routeGuide.SelectedExit:-1;
+            string state=c.Rescue.PlayerHeld?c.Rescue.PlayerState:MetroControl.IsWatching?"watch":"player";
+            Record(-1,p,target,state);
+            c.Log.PlayerPoint(p,target,state);
+        }
         foreach(var a in c.ActiveAgents)Record(a.Id,a.transform.position,a.Target,a.State);
     }
 
@@ -70,7 +84,11 @@ public sealed class RoundRoutes
 
     public void CollectFailures()
     {
-        if(flow.PlayerFailed)Fail(-1);
+        if(flow.PlayerFailed){
+            Fail(-1);
+            var pt=tracks[-1].last;
+            flow.crowd.Log.PlayerPoint(pt.position,pt.target,pt.state,true);
+        }
         foreach(var agent in flow.crowd.ActiveAgents)Fail(agent.Id);
     }
 
@@ -118,7 +136,7 @@ public sealed class RoundRoutes
             for(int i=0;i<t.points.Count;i++){
                 var p=t.points[i];
                 sb.AppendFormat(CultureInfo.InvariantCulture,
-                    "{0},timeout,{1},{2:F3},{3},{4:F2},{5:F2},{6:F2},{7},{8},{9}\n",
+                    "{0},timeout,{1},{2:F3},{3},{4:F3},{5:F3},{6:F3},{7},{8},{9}\n",
                     t.id<0?"PC":"NPC_"+t.id,t.equipment,p.time,Floor(p.level),p.position.x,p.position.y,p.position.z,
                     p.target<0?"":((char)('A'+p.target)).ToString(),p.state,i==t.points.Count-1?1:0);
             }

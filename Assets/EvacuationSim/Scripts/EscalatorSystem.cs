@@ -186,6 +186,12 @@ public class EscalatorSystem : MonoBehaviour
     {
         foreach(var g in groups)if(g.open&&(origin-g.entry).sqrMagnitude<.38f){
             if(Time.time<g.nextSlot||Occupied(crowd,front.Navigation,g.exit,.72f))return false;
+            // 入口和前一人的接驳段同时空出后再放行，不能仅靠计时间隔。
+            foreach(var other in crowd.ActiveAgents){
+                if(other==front||other.Navigation.enabled)continue;
+                var p=other.transform.position;
+                if((p-g.entry).sqrMagnitude<.72f*.72f||(p-g.lower).sqrMagnitude<.7f*.7f)return false;
+            }
             // 从确实要使用本梯段的候选人中选择最靠近入口的一人。同距时按编号稳定排序。
             float distance=(front.transform.position-g.entry).sqrMagnitude;
             foreach(var a in crowd.ActiveAgents){

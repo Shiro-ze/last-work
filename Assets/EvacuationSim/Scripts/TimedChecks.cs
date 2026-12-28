@@ -31,7 +31,7 @@ public class TimedChecks:MonoBehaviour
         if(!SessionState.GetBool(Key,false))return;
         SessionState.EraseBool(Key);
         GameSettings.SetTesting(true);
-        GameSettings.BatchFolder=Path.GetFullPath("work/V250/QA");
+        GameSettings.BatchFolder=Path.GetFullPath("work/V260/QA");
         Directory.CreateDirectory(GameSettings.DirectoryPath);
         var obj=new GameObject("TimedChecks");
         DontDestroyOnLoad(obj);
@@ -54,6 +54,14 @@ public class TimedChecks:MonoBehaviour
     }
 
     static void Click(string id)=>GameObject.Find(id).GetComponent<Button>().onClick.Invoke();
+
+    // 受助时控制器暂停物理运动，按角色身体尺寸主动检查仍启用的挡板。
+    static bool TouchingBarrier(Vector3 p)
+    {
+        return Physics.OverlapCapsule(p+Vector3.up*.32f,p+Vector3.up*1.43f,
+            .32f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)
+            .Any(hit=>hit.name=="EmergencyBarrier");
+    }
 
     IEnumerator Start()
     {
@@ -79,7 +87,7 @@ public class TimedChecks:MonoBehaviour
             int station=k%3;
             GameSettings.StationIndex=station;
             GameSettings.Count=k==0?80:10;
-            GameSettings.Trace=false;
+            GameSettings.Trace=k==7;
             GameSettings.Manual=true;
             GameSettings.Observer=k==1;
             GameSettings.Scenario=k==5?0:k%7;
@@ -131,14 +139,17 @@ public class TimedChecks:MonoBehaviour
             if(c.Rescue.Count>0&&k!=5&&k!=11){
                 var last=f.player.transform.position;
                 float largest=0;
+                bool intersects=false;
                 for(int i=0;i<limit*10-6&&!f.IsFinished&&c.Rescue.Assisted<c.Rescue.Count;i++){
                     yield return null;
                     var curr=f.player.transform.position;
                     largest=Mathf.Max(largest,Vector3.Distance(curr,last));
+                    intersects|=TouchingBarrier(curr)||TouchingBarrier(c.ActiveAgents[0].transform.position);
                     last=curr;
                 }
                 Check(c.Rescue.Assisted==c.Rescue.Count&&c.Rescue.MoveTime(-1)>0&&largest<.32f,
                     "continuous transfer step="+largest+" assisted="+c.Rescue.Assisted);
+                Check(!intersects,"assisted transfer clear of closed barriers");
                 if(k==10)Check(!ctl.Observing&&c.Rescue.Assisted==2,"landing rechecked");
             }
             if(c.Rescue.Count>0){
@@ -185,6 +196,8 @@ public class TimedChecks:MonoBehaviour
                     foreach(var a in c.ActiveAgents.ToArray())c.OnEvacuated(a,0);
                     yield return null;yield return null;
                     Check(f.IsFinished&&!f.TimedOut&&ExperimentLog.Reason=="all_arrived","everyone arrived");
+                    var path=Path.Combine(GameSettings.DirectoryPath,ExperimentLog.LastStem+"_player.csv");
+                    Check(File.Exists(path)&&File.ReadLines(path).Last().EndsWith(",arrived"),"player arrival trace");
                     continue;
                 }
             }
@@ -196,6 +209,15 @@ public class TimedChecks:MonoBehaviour
             Check(ExperimentLog.Written&&File.Exists(Path.Combine(GameSettings.DirectoryPath,ExperimentLog.LastStem+"_failed_routes.csv")),"export without trace");
             string stem=Path.Combine(GameSettings.DirectoryPath,ExperimentLog.LastStem);
             string json=File.ReadAllText(stem+".json");
+            Check(File.ReadLines(stem+"_release.csv").Skip(1).Count()==c.TotalCrowd+(k==1?0:1),"release positions");
+            Check(!File.Exists(stem+"_player.csv")&&!File.Exists(stem+"_trace.csv"),"optional traces disabled");
+            var final=File.ReadLines(stem+"_failed_routes.csv").Skip(1).Select(x=>x.Split(','))
+                .Where(x=>x[10]=="1").ToDictionary(x=>x[0]);
+            Check(File.ReadLines(stem+"_agents.csv").Skip(1).Select(x=>x.Split(','))
+                .Where(x=>x[13]=="timeout").All(x=>{
+                    var pt=final["NPC_"+x[0]];
+                    return pt[3]==x[16]&&pt[5]==x[2]&&pt[6]==x[3]&&pt[7]==x[4];
+                }),"same final positions and timestamps");
             Check(json.Contains("\"all_arrived_seconds\": null")&&json.Contains("\"format_version\": 3"),"no overall completion on timeout");
             if(k==8)Check(!json.Contains("\"npc_all_arrived_seconds\": null")&&f.PlayerFailed,"NPC-only end time");
             if(k==11)Check(c.Rescue.PlayerHeld&&c.Rescue.MoveTime(-1)>0&&f.PlayerFailed,"assisted timeout counted");

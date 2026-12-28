@@ -30,7 +30,7 @@ public static class GameSettings
         public int limit=600,ride;
         public int control=Application.isMobilePlatform?1:0, station, count=40,seed=42,exit=-1;
         public float pace=1;
-        public bool allowUp,observer,manual,balanced,spread,low,baseline,trace=true; public int mask;
+        public bool allowUp,observer,manual,balanced,spread,low,baseline,fixedClock,trace=true; public int mask;
     }
     static Prefs prefs;
     static string FilePath=>Path.Combine(DirectoryPath,"settings.json");
@@ -87,6 +87,7 @@ public static class GameSettings
     public static bool AllowUp{get=>Scenario==0&&!Baseline&&P.allowUp;set=>P.allowUp=value;}
     public static bool Baseline{get=>P.baseline&&Scenario==0;set{P.baseline=value;if(value)P.allowUp=false;}}
     public static bool Low {get=>P.low;set=>P.low=value;}
+    public static bool FixedClock {get=>P.fixedClock;set=>P.fixedClock=value;}
     public static bool Trace {get=>P.trace;set=>P.trace=value;}
     // 最低位代表 A 口，内涝情境先清除该位，再与用户所选出口取交集。
     public static int Allowed => ((1<<Codes[StationIndex].Length)-1) & (Scenario==2?~1:-1);

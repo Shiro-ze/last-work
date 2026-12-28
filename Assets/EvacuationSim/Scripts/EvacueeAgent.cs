@@ -125,7 +125,21 @@ public class EvacueeAgent:MonoBehaviour
         Vector3 next=Vector3.MoveTowards(p,target,v*Time.deltaTime);
         // 只等待前方乘客，防止梯上人员互相等待。
         foreach(var a in crowd.ActiveAgents){
-            if(a==this||a.Navigation.enabled&&p.z<lower.z)continue;
+            if(a==this)continue;
+            // 已获放行的人拥有交接段优先权。保持纵向前进，在入口宽度内侧让，不能和队首互等。
+            if(a.Navigation.enabled&&p.z<lower.z){
+                var other=a.transform.position;
+                float dz=other.z-next.z,dy=other.y-next.y;
+                float lateral=.45f*.45f-dz*dz-dy*dy;
+                if(lateral>0&&(other-next).sqrMagnitude<.45f*.45f){
+                    float sign=next.x>=other.x?1:-1;
+                    float side=other.x+sign*Mathf.Sqrt(lateral);
+                    float x=Mathf.Clamp(side,lower.x-.19f,lower.x+.19f);
+                    if((x-next.x)*sign>0)next.x=Mathf.MoveTowards(next.x,x,v*Time.deltaTime);
+                    if(approaching&&(next-entry).sqrMagnitude<.28f*.28f)approaching=false;
+                }
+                continue;
+            }
             Vector3 ahead=a.transform.position-p;
             if(Vector3.Dot(ahead,target-p)>0&&(a.transform.position-next).sqrMagnitude<.40f){
                 Wait+=Time.deltaTime;State="queue";return true;
