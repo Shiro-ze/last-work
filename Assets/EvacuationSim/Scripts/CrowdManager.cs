@@ -174,7 +174,7 @@ public class CrowdManager : MonoBehaviour
         LimitSeconds=GameSettings.Limit;
         AlarmTriggered=true;start=Time.timeAsDouble;
         if(GameSettings.Scenario!=0)Flow.GetComponent<StationEnvironment>().Release();
-        foreach(var row in FindObjectsOfType<FareGateRow>())row.ReleaseForEvacuation();
+        foreach(var row in FindObjectsOfType<FareGateRow>())row.ReleaseForEvacuation(this);
         // 同一排闸机预置了两套方向灯，放行时一并切换到疏散指示。
         var interior=GameObject.Find("StationInteriors_21");
         if(interior){

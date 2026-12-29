@@ -23,9 +23,15 @@ public sealed class FareGateRow : MonoBehaviour
     // During a drill all flaps are free. Arrows describe organized outward flow.
     public float Direction(int lane) => !Released && Entry(lane) ? -Side : Side;
     // 放行后重建双向导航连接，标识仍引导乘客向站外移动。
-    public void ReleaseForEvacuation(){
+    // 设备放行后，对有待援人员占据的通道暂缓建立导航连接。
+    // 仅在放行时筛选，运行中不撤销已有连接，避免打断正在过闸的人。
+    CrowdManager incident;
+    int held;
+    float nextReview;
+    public void ReleaseForEvacuation(CrowdManager owner=null){
         if(Released)return;
         Released=true;
+        incident=owner;
         Unregister();EnsureLinks();
     }
     // 由通道中心和通行方向推算导航连接的起止点。
@@ -41,16 +47,40 @@ public sealed class FareGateRow : MonoBehaviour
     // 每条通道对应一条连接，有效连接已经存在时避免重复注册。
     public void EnsureLinks()
     {
-        if(links != null && links.Length == Count && links[0].valid)return;
+        if(links!=null&&links.Length==Count)return;
         Unregister();
         links = new NavMeshLinkInstance[Count];
-        for(int i=-halfCount;i<=halfCount;i++)
-        {
-            var data = new NavMeshLinkData {
-                agentTypeID=0,area=0,costModifier=1f,width=0,bidirectional=Released,
-                startPosition=From(i),endPosition=To(i)
-            };
-            links[i+halfCount]=NavMesh.AddLink(data);
+        for(int i=-halfCount;i<=halfCount;i++){
+            if(Released&&OccupiedByWaitingPerson(i))held++;
+            else Connect(i);
+        }
+    }
+    bool OccupiedByWaitingPerson(int lane){
+        if(!incident||incident.Response==null||!incident.Response.Enabled)return false;
+        var center=Center(lane);
+        var list=incident.ActiveAgents;
+        for(int i=0;i<list.Count;i++){
+            var a=list[i];
+            if(!incident.Response.Get(a.Id).requested)continue;
+            var delta=a.transform.position-center;
+            if(Mathf.Abs(delta.x)<.78f&&Mathf.Abs(delta.z)<Approach+.72f&&Mathf.Abs(delta.y)<.85f)return true;
+        }
+        return false;
+    }
+    void Connect(int lane){
+        var data=new NavMeshLinkData {
+            agentTypeID=0,area=0,costModifier=1f,width=0,bidirectional=Released,
+            startPosition=From(lane),endPosition=To(lane)
+        };
+        links[lane+halfCount]=NavMesh.AddLink(data);
+    }
+    void Update(){
+        if(held<=0||!incident||!incident.AlarmTriggered||incident.PastLimit||Time.time<nextReview)return;
+        nextReview=Time.time+.25f;
+        for(int lane=-halfCount;lane<=halfCount;lane++){
+            if(links[lane+halfCount].valid||OccupiedByWaitingPerson(lane))continue;
+            Connect(lane);
+            if(links[lane+halfCount].valid)held--;
         }
     }
     // 禁用或重建前移除已注册的连接，避免遗留旧通行方向。
@@ -60,7 +90,7 @@ public sealed class FareGateRow : MonoBehaviour
     {
         if(links==null)return;
         foreach(var link in links)if(link.valid)link.Remove();
-        links=null;
+        links=null;held=0;
     }
 
     // 计算本帧移动线段穿过闸机的位置，避免大步长越过单向限制。

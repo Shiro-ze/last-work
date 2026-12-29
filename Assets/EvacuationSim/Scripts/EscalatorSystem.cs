@@ -31,6 +31,7 @@ public class EscalatorSystem : MonoBehaviour
         public bool open;
         public Vector3 lower,upper,entry,exit;
         public float nextSlot;
+        public EvacueeAgent boarding;
         public Transform Run=>steps[0].parent;
     }
 
@@ -192,7 +193,7 @@ public class EscalatorSystem : MonoBehaviour
     public bool AdmissionPending(Vector3 origin)
     {
         foreach(var g in groups)if(g.open&&(origin-g.entry).sqrMagnitude<.38f)
-            return Time.time<g.nextSlot;
+            return Reserved(g);
         return false;
     }
 
@@ -205,34 +206,43 @@ public class EscalatorSystem : MonoBehaviour
                 if((pc-g.exit).sqrMagnitude<.64f||(pc-g.lower).sqrMagnitude<.81f||
                    ((pc-g.entry).sqrMagnitude<.7f&&pc.z>front.transform.position.z))return false;
             }
-            if(Time.time<g.nextSlot||Occupied(crowd,front.Navigation,g.exit,.72f))return false;
+            if(Reserved(g)||Occupied(crowd,front.Navigation,g.exit,.72f))return false;
             // 入口和前一人的接驳段同时空出后再放行，不能仅靠计时间隔。
             foreach(var other in crowd.ActiveAgents){
                 if(other==front||other.Navigation.enabled)continue;
                 var p=other.transform.position;
-                if((p-g.entry).sqrMagnitude<.72f*.72f||(p-g.lower).sqrMagnitude<.7f*.7f)return false;
+                if((p-g.entry).sqrMagnitude<.72f*.72f||(other!=g.boarding&&(p-g.lower).sqrMagnitude<.7f*.7f))return false;
             }
-            // 从确实要使用本梯段的候选人中选择最靠近入口的一人。同距时按编号稳定排序。
+            // 从确实要使用本梯段的候选人中选择最靠近梯级的一人。同距时按编号稳定排序。
             // 已占用入口连接者优先于连接外候选人，防止两人同时在接驳段排队。
-            if(front.Navigation.isOnOffMeshLink)return Reserve(g);
-            float distance=(front.transform.position-g.entry).sqrMagnitude;
+            if(front.Navigation.isOnOffMeshLink)return Reserve(g,front);
+            float distance=(front.transform.position-g.lower).sqrMagnitude;
             foreach(var a in crowd.ActiveAgents){
                 if(a==front)continue;
                 var agent=a.Navigation;
                 if(!agent.enabled||!agent.isOnNavMesh||agent.pathPending||!agent.hasPath)continue;
                 float other=(a.transform.position-g.entry).sqrMagnitude;
                 if(agent.isOnOffMeshLink&&(agent.currentOffMeshLinkData.startPos-g.entry).sqrMagnitude<.38f)return false;
-                if(other>distance+.0001f||other>.52f)continue;
-                if(Mathf.Abs(other-distance)<=.0001f&&a.Id>front.Id)continue;
+                // 在入口一米内按到梯级起点的距离排队，避免后到者斜穿队首。
+                if(other>1f)continue;
+                var toStep=(a.transform.position-g.lower).sqrMagnitude;
+                if(toStep>distance+.0001f||Mathf.Abs(toStep-distance)<=.0001f&&a.Id>front.Id)continue;
                 var link=agent.isOnOffMeshLink?agent.currentOffMeshLinkData:agent.nextOffMeshLinkData;
                 if(link.valid&&(link.startPos-g.entry).sqrMagnitude<.38f)return false;
             }
-            return Reserve(g);
+            return Reserve(g,front);
         }
         return false;
     }
 
-    bool Reserve(Group g){
+    // 从开始接驳到前一个乘客完整离开入口，入梯区域仅允许一人通行。
+    bool Reserved(Group g){
+        if(Time.time<g.nextSlot)return true;
+        if(!g.boarding||g.boarding.Navigation.enabled)return false;
+        return g.boarding.transform.position.z<g.lower.z+.36f;
+    }
+    bool Reserve(Group g,EvacueeAgent front){
+        g.boarding=front;
         g.nextSlot=Time.time+1.18f/stepSpeed;
         return true;
     }
@@ -241,6 +251,8 @@ public class EscalatorSystem : MonoBehaviour
     {
         foreach(var a in crowd.ActiveAgents)
             if(a.Navigation!=self&&(a.transform.position-point).sqrMagnitude<clearance*clearance)return true;
+        if(crowd.Response!=null)foreach(var w in crowd.Response.workers)
+            if(!w.Safe&&w.nav!=self&&(w.nav.transform.position-point).sqrMagnitude<clearance*clearance)return true;
         return false;
     }
     // 按共同父节点归组梯级，使相邻的上行梯和下行梯独立运动。

@@ -99,7 +99,7 @@ public class EvacueeAgent:MonoBehaviour
                         var n=other.Navigation;
                         if(!n.enabled||!n.isOnNavMesh||!n.isOnOffMeshLink)continue;
                         var d=n.transform.position-nav.transform.position;
-                        if(d.z*sign>.01f&&d.sqrMagnitude<.84f*.84f){hold=true;break;}
+                        if(d.z*sign>.01f&&Mathf.Abs(d.x)<.8f&&d.sqrMagnitude<1.13f*1.13f){hold=true;break;}
                     }
                 }
             }
@@ -122,7 +122,7 @@ public class EvacueeAgent:MonoBehaviour
             if(!crossing&&!nav.hasPath)return false;
             var link=crossing?nav.currentOffMeshLinkData:nav.nextOffMeshLinkData;
             float distance=(link.startPos-nav.transform.position).sqrMagnitude;
-            if(!crossing&&(!link.valid||distance>1.44f))return false;
+            if(!crossing&&(!link.valid||distance>2.89f))return false;
             if(!crowd.Escalators.Flight(link.startPos,link.endPos,out lower,out upper))return false;
             // 代理在连接点外侧就能申请名额，避免多人争占同一个网格端点。
             // 还未轮到的乘客留在可避让区域，保留局部寻路能力。
@@ -132,7 +132,7 @@ public class EvacueeAgent:MonoBehaviour
                 waitingEntry=true;nav.isStopped=true;
                 Wait+=Time.deltaTime;State="queue";SetSpeed(0);return true;
             }
-            if(!crossing&&distance>.52f)return false;
+            if(!crossing&&distance>1.0f)return false;
             if(crossing)nav.autoTraverseOffMeshLink=false;
             if(!crowd.Escalators.Admit(link.startPos,this,crowd)){
                 // 接驳段或出口仍被占用时，在连接外制动，下一帧重新核对队首。
@@ -150,7 +150,7 @@ public class EvacueeAgent:MonoBehaviour
         // Release its reservation on boarding and follow the belt until disembarking.
         // 登梯后暂时关闭代理，由分段位移接管，抵达出口后重新计算路径。
         if(nav.enabled){nav.enabled=false;nav.transform.rotation=Quaternion.LookRotation(Vector3.forward);}
-        if(approaching&&(p-entry).sqrMagnitude<.0005f)approaching=false;
+        if(approaching&&((p-entry).sqrMagnitude<.0005f||p.z>=entry.z-.02f))approaching=false;
         Vector3 target=approaching?entry:p.z<lower.z-.001f?lower:p.z<upper.z-.001f?upper:finish;
         float v=target==upper?crowd.Escalators.stepSpeed:InitialSpeed;
         Vector3 next=Vector3.MoveTowards(p,target,v*Time.deltaTime);
@@ -173,7 +173,9 @@ public class EvacueeAgent:MonoBehaviour
                 if(lateral>0&&(other-next).sqrMagnitude<.45f*.45f){
                     float sign=next.x>=other.x?1:-1;
                     float side=other.x+sign*Mathf.Sqrt(lateral);
-                    float x=Mathf.Clamp(side,lower.x-.19f,lower.x+.19f);
+                    // 接驳平台保留横向让位余量，踏上梯级后仍向梯段中心收拢。
+                    float margin=other.z<lower.z-.42f?.38f:.19f;
+                    float x=Mathf.Clamp(side,lower.x-margin,lower.x+margin);
                     if((x-next.x)*sign>0)next.x=Mathf.MoveTowards(next.x,x,v*Time.deltaTime);
                     if(approaching&&(next-entry).sqrMagnitude<.28f*.28f)approaching=false;
                 }

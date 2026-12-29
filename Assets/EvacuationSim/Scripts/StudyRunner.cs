@@ -21,7 +21,7 @@ public class StudyRunner : MonoBehaviour
         var args=System.Environment.GetCommandLineArgs();
         int i=System.Array.IndexOf(args,"-metroStudy");if(i<0||i+1>=args.Length)return;
         string m=args[i+1];
-        if(!new[]{"matrix","paired","diagnosis","walk","quick","boundary","up","matched","rates","crowdwalk","support","devices","switch","visits","capacity","staff"}.Contains(m))return;
+        if(!new[]{"matrix","paired","diagnosis","walk","quick","boundary","up","matched","rates","crowdwalk","support","devices","switch","visits","capacity","staff","density","teams"}.Contains(m))return;
         GameSettings.SetTesting(true);Application.runInBackground=true;
         var go=new GameObject("Study");DontDestroyOnLoad(go);
         var r=go.AddComponent<StudyRunner>();r.mode=m;
@@ -36,8 +36,89 @@ public class StudyRunner : MonoBehaviour
     void Queue(int station,int scenario,int count,int exit,int seed=42,int policy=0,int spread=0){
         jobs.Add(new[]{station,scenario,count,exit,seed,policy,spread});
     }
+    // 只在命令行压力测试中启用。用与以往近距抽查相同的根节点欧氏距离，
+    // 同时检查相邻帧内相对位移的最近点，以区分穿行和瞬时挤靠。
+    sealed class Audit {
+        readonly CrowdManager crowd;
+        readonly Vector3[] previous=new Vector3[89],now=new Vector3[89];
+        readonly bool[] known=new bool[89];
+        readonly int[] ids=new int[89];
+        readonly System.Text.StringBuilder samples=new System.Text.StringBuilder(
+            "frame,time_s,id1,id2,gap_m,linear_min_m,x1,y1,z1,x2,y2,z2,state1,state2\n");
+        static readonly System.Globalization.CultureInfo ci=System.Globalization.CultureInfo.InvariantCulture;
+        int frames,close,sweep,watch;
+        float nearest=float.MaxValue,minStaff=float.MaxValue,minPC=float.MaxValue;
+        public Audit(CrowdManager owner){crowd=owner;}
+        static string Label(int id)=>id==88?"PC":id>=80?"STAFF_"+(id-79):"NPC_"+id;
+        string State(int id){
+            if(id==88)return "player";
+            if(id>=80)return crowd.Response.workers[id-80].State;
+            foreach(var a in crowd.ActiveAgents)if(a.Id==id)return a.State;
+            return "";
+        }
+        public void Sample(){
+            if(!crowd||crowd.PastLimit||crowd.Flow.IsFinished||!crowd.AlarmTriggered||Time.timeScale==0)return;
+            int count=0;
+            var agents=crowd.ActiveAgents;
+            for(int k=0;k<agents.Count;k++){
+                var a=agents[k];ids[count++]=a.Id;now[a.Id]=a.transform.position;
+            }
+            for(int k=0;k<crowd.Response.workers.Count;k++){
+                var w=crowd.Response.workers[k];
+                if(!w.Safe){ids[count++]=80+k;now[80+k]=w.nav.transform.position;}
+            }
+            if(crowd.Flow.PlayerPresent&&!crowd.Flow.PlayerArrived){
+                ids[count++]=88;now[88]=crowd.Flow.player.transform.position;
+            }
+            frames++;
+            for(int i=0;i<count;i++){
+                int a=ids[i];
+                for(int j=i+1;j<count;j++){
+                    int b=ids[j];
+                    Vector3 d=now[b]-now[a];
+                    float square=d.sqrMagnitude;
+                    if(b==88)minPC=Mathf.Min(minPC,square);
+                    else if(b>=80)minStaff=Mathf.Min(minStaff,square);
+                    else nearest=Mathf.Min(nearest,square);
+                    float swept=square;
+                    if(known[a]&&known[b]){
+                        Vector3 old=previous[b]-previous[a],change=d-old;
+                        float len=change.sqrMagnitude;
+                        if(len>1e-8f&&square<2*len+.5f)
+                            swept=(old+change*Mathf.Clamp01(-Vector3.Dot(old,change)/len)).sqrMagnitude;
+                    }
+                    if(square<.5f*.5f)watch++;
+                    if(square<.35f*.35f)close++;
+                    if(swept>=.35f*.35f&&square>=.35f*.35f)continue;
+                    sweep++;
+                    if(sweep<=2000)samples.AppendFormat(ci,"{0},{1:F4},{2},{3},{4:F5},{5:F5},{6:F3},{7:F3},{8:F3},{9:F3},{10:F3},{11:F3},{12},{13}\n",
+                        frames,crowd.Seconds,Label(a),Label(b),Mathf.Sqrt(square),Mathf.Sqrt(swept),
+                        now[a].x,now[a].y,now[a].z,now[b].x,now[b].y,now[b].z,State(a),State(b));
+                }
+            }
+            for(int i=0;i<count;i++){int a=ids[i];previous[a]=now[a];known[a]=true;}
+        }
+        static string Metres(float squared)=>squared==float.MaxValue?"":Mathf.Sqrt(squared).ToString("F5",ci);
+        public bool Save(string dir,int index){
+            string name=ExperimentLog.LastStem??("round_"+index);
+            string path=Path.Combine(dir,"density.csv");
+            if(!File.Exists(path))File.WriteAllText(path,"run,record,station,seed,npc,staff,frames,min_npc_m,min_staff_m,min_pc_m,pair_frames_under_050,pair_frames_under_035,sweeps_under_035,npc_arrived,staff_arrived,time_s\n");
+            File.AppendAllText(path,string.Format(ci,"{0},{1},{2},{3},{4},{5},{6},{7},{8},{9},{10},{11},{12},{13},{14},{15:F3}\n",
+                index,name,GameSettings.StationIndex,GameSettings.Seed,crowd.TotalCrowd,crowd.Response.workers.Count,frames,
+                Metres(nearest),Metres(minStaff),Metres(minPC),watch,close,sweep,crowd.EvacuatedCrowd,crowd.Response.Evacuated,crowd.Seconds));
+            File.WriteAllText(Path.Combine(dir,name+"_contacts.csv"),samples.ToString());
+            return frames>0&&nearest<float.MaxValue&&close==0&&sweep==0;
+        }
+    }
+    Audit audit;
+    void LateUpdate(){audit?.Sample();}
+
     // 按模式展开实验组合，配对实验用相同种子比较不同出口配置。
     void Plan(){
+        if(mode=="density"||mode=="teams")for(int i=0;i<3;i++){
+            Queue(i,0,80,1,42,1,1);
+            if(mode=="density")Queue(i,2,80,1,777,1,1);
+        }
         if(mode=="staff"){
             for(int i=0;i<3;i++)Queue(i,0,20,-1);
             Queue(0,0,20,-1);Queue(1,1,10,-1);Queue(2,0,10,-1);Queue(0,0,10,-1);
@@ -67,9 +148,10 @@ public class StudyRunner : MonoBehaviour
             GameSettings.Preset(-1);
             GameSettings.StationIndex=j[0];GameSettings.Scenario=j[1];GameSettings.Count=j[2];GameSettings.Exit=j[3];
             GameSettings.Seed=j[4];GameSettings.Balanced=j[5]>0;GameSettings.Spread=j[6]%2==1;GameSettings.Baseline=j[6]>=2;
-            GameSettings.AllowUp=mode=="up"||mode=="rates";
+            GameSettings.AllowUp=mode=="up"||mode=="rates"||mode=="density"||mode=="teams";
             if(mode=="rates")rate=RateOrder[index++];
             var support=GameSettings.Support;
+            if(mode=="teams")support.Preset(3);
             if(mode=="support"||mode=="capacity"){
                 support.Preset(index++);GameSettings.Limit=240;
                 if(mode=="capacity"){support.injured=15;support.chair=10;}
@@ -100,6 +182,9 @@ public class StudyRunner : MonoBehaviour
             if(!walking){Application.targetFrameRate=-1;QualitySettings.vSyncCount=0;MetroControl.SetStep(rate);}
             c.Trigger();var quiz=c.GetComponent<IncidentExercise>();quiz.Respond(quiz.CorrectFirst);quiz.AcknowledgeRescue();quiz.Release();
             Time.timeScale=rate;
+            if(mode=="density"||mode=="teams"||mode=="crowdwalk"){
+                audit=new Audit(c);audit.Sample();
+            }
             if(!walking){
                 Application.targetFrameRate=-1;QualitySettings.vSyncCount=0;
                 MetroControl.SetStep(rate);
@@ -147,10 +232,17 @@ public class StudyRunner : MonoBehaviour
                 if(!pass)foreach(var a in c.ActiveAgents.Take(6))Report(a.State+" "+a.Id+" "+a.transform.position);
             }
             if(mode=="visits")pass&=!f.Participating&&!f.Visiting&&f.JoinedAt>=3&&!f.PlayerFailed;
-            if(mode=="up"||mode=="rates"){
+            if(mode=="up"||mode=="rates"||((mode=="density"||mode=="teams")&&j[1]==0)){
                 Report("open="+c.OpenEscalators+" boardings="+c.EscalatorTrips);
                 if(c.OpenEscalators==0||c.EscalatorTrips==0)pass=false;
                 foreach(var a in c.ActiveAgents.Take(4))Report(a.State+" "+a.transform.position);
+            }
+            if(audit!=null){
+                if(mode=="teams")pass&=support.Staff==8&&c.Response.Requested==8;
+                if(mode=="density"&&j[1]==2)pass&=c.EscalatorTrips==0;
+                bool clear=audit.Save(dir,++index);audit=null;
+                if(!clear)Report("CONTACT see density.csv and *_contacts.csv");
+                pass&=clear;
             }
             if(!pass)problems++;
             Report((pass?"OK ":"FAIL ")+ExperimentLog.LastStem+" "+ExperimentLog.Reason+" "+c.EvacuatedCrowd+"/"+c.TotalCrowd+" "+c.Seconds);

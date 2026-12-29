@@ -117,11 +117,27 @@ public sealed class StationResponse
         return m.role==Role.Public?new Color(.32f,.93f,.81f):new Color(1,.84f,.27f);
     }
     // 站厅、站台分散值守，使用实际可通行的导航位置。
+    bool FreePost(Vector3 p){
+        if((c.Flow.player.transform.position-p).sqrMagnitude<1.44f)return false;
+        foreach(var w in workers)if((w.nav.transform.position-p).sqrMagnitude<1.21f)return false;
+        foreach(var a in c.ActiveAgents)if((a.transform.position-p).sqrMagnitude<1f)return false;
+        return true;
+    }
+    bool FindPost(Vector3 center,out NavMeshHit hit){
+        // 按固定顺序在同层寻找空位。多个岗位映射到同一个导航点时继续搜索。
+        for(int k=0;k<=48;k++){
+            float angle=k*2.399963f;
+            var pos=center+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*(.91f*Mathf.Sqrt(k));
+            if(NavMesh.SamplePosition(pos,out hit,k==0?3f:1f,NavMesh.AllAreas)
+               &&Mathf.Abs(hit.position.y-center.y)<.45f&&FreePost(hit.position))return true;
+        }
+        hit=default;return false;
+    }
     void MakeWorker(int i){
         int floor=2+i%(c.Flow.FloorCount-1);
         Vector3 p=new Vector3((i%2==0?-1:1)*(floor==2?8:5),c.Flow.FloorHeight(floor),i<4?20:-21);
-        if(!NavMesh.SamplePosition(p,out var hit,3f,NavMesh.AllAreas)||Mathf.Abs(hit.position.y-p.y)>.45f){
-            if(!NavMesh.SamplePosition(c.ActiveAgents[i%c.TotalCrowd].transform.position+Vector3.forward*1.2f,out hit,2,NavMesh.AllAreas))return;
+        if(!FindPost(p,out var hit)&&!FindPost(c.ActiveAgents[i%c.TotalCrowd].transform.position,out hit)){
+            Debug.LogError("未找到安全站务起点 "+(i+1));return;
         }
         var root=new GameObject("StationStaff_"+(i+1));
         root.transform.position=hit.position;
@@ -212,6 +228,8 @@ public sealed class StationResponse
         foreach(var item in queue){
             var w=item.worker;var j=item.job;
             if(w.job!=null||j.owner!=null||!w.nav.SetDestination(item.point))continue;
+            // 接应途中允许逆向穿过疏散队列。会合后交还通行优先权，避免站务把被护送人推在前面。
+            w.nav.avoidancePriority=12+w.id;
             j.owner=w;w.job=j;w.assignments++;w.nextTarget=0;
             j.assigned=j.lastProgress=c.Seconds;j.remaining=float.MaxValue;
             Event(j,"assign",item.score,item.distance);
@@ -281,6 +299,7 @@ public sealed class StationResponse
             if(!j.contact){
                 Vector3 dest=j.person?j.person.transform.position:j.point;
                 if(Mathf.Abs(n.transform.position.y-dest.y)<.7f&&Vector3.Distance(n.transform.position,dest)<1.95f){
+                    n.avoidancePriority=77+w.id;
                     j.arrival=now;Event(j,"contact");
                     if(j.person){
                         var m=Get(j.person.Id);m.contact=true;m.waiting=now-j.created;
@@ -288,6 +307,7 @@ public sealed class StationResponse
                 }else if(!n.pathPending){
                     if(n.hasPath&&n.remainingDistance>.01f&&n.remainingDistance<j.remaining-.4f){j.remaining=n.remainingDistance;j.lastProgress=now;}
                     if(now-j.lastProgress>12&&!n.isOnOffMeshLink){
+                        n.avoidancePriority=77+w.id;
                         Event(j,"retry");w.job=null;j.owner=null;n.ResetPath();nextDispatch=now;
                     }
                 }
