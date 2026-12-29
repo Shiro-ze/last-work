@@ -56,6 +56,12 @@
 !/Builds/Metro272/**
 /Builds/Metro272/QA/
 /Builds/Metro272/*_BurstDebugInformation_DoNotShip/
+!/Builds/*_2.8.0_Windows_x64.zip
+!/Builds/*_2.8.0_Windows_x64.sha256
+!/Builds/Metro280/
+!/Builds/Metro280/**
+/Builds/Metro280/QA/
+/Builds/Metro280/*_BurstDebugInformation_DoNotShip/
 !/Builds/Metro230/**
 !/Builds/Android准备_2.3.0/**
 !/Builds/Metro230/

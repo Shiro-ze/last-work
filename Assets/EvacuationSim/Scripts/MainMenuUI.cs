@@ -222,7 +222,7 @@ public partial class MainMenuUI:MonoBehaviour
         seed.SetTextWithoutNotify(GameSettings.Seed.ToString("000"));
         baseline.gameObject.SetActive(mode==0);
         baseline.GetComponentInChildren<Text>(true).text=GameSettings.Baseline?"火灾对照  /  不设烟区":"火灾  /  烟区封控";
-        route.GetComponentInChildren<Text>(true).text=GameSettings.Balanced?"路径  /  排队估时":"路径  /  距离最短";
+        route.GetComponentInChildren<Text>(true).text=GameSettings.Balanced?"路径  /  动态分流":"路径  /  距离最短";
         spread.GetComponentInChildren<Text>(true).text=GameSettings.Spread?"起点  /  分层分散":"起点  /  原始分布";
         low.GetComponentInChildren<Text>(true).text=GameSettings.Low?"画质  /  流畅":"画质  /  标准";
         clock.GetComponentInChildren<Text>(true).text=GameSettings.FixedClock?"实验计时  /  固定步长":"演示计时  /  实时";
@@ -234,7 +234,7 @@ public partial class MainMenuUI:MonoBehaviour
             pins[j].image.color=GameSettings.IsOpen(j)?new Color32(9,121,106,255):new Color32(97,58,55,255);
             pins[j].GetComponentInChildren<Text>(true).text=((char)(65+j)).ToString()+(GameSettings.IsOpen(j)?"":"×");
         }
-        exits.text=values[0].text+"     /     "+values[1].text+"     /     "+values[2].text+"步速    /    "+GameSettings.Limit+" 秒\n"+values[3].text+"     /     "+values[4].text+"     /     种子 "+values[5].text+"\n"+(GameSettings.Balanced?"排队估时":"距离最短")+"   /   "+StationEnvironment.Effect+(GameSettings.Support.enabled?"   /   "+GameSettings.Support.Staff+"人"+GameSettings.Support.Policy:GameSettings.AllowUp?"   /   指定扶梯":"   /   固定楼梯");
+        exits.text=values[0].text+"     /     "+values[1].text+"     /     "+values[2].text+"步速    /    "+GameSettings.Limit+" 秒\n"+values[3].text+"     /     "+values[4].text+"     /     种子 "+values[5].text+"\n"+(GameSettings.Balanced?"动态分流":"距离最短")+"   /   "+StationEnvironment.Effect+(GameSettings.Support.enabled?"   /   "+GameSettings.Support.Staff+"人"+GameSettings.Support.Policy:GameSettings.AllowUp?"   /   指定扶梯":"   /   固定楼梯");
         options.transform.Find("InputChoice").GetComponentInChildren<Text>(true).text=GameSettings.ControlModeText+"     ↔";
         for(int k=6;k<=7;k++){
             var v=options.transform.Find("Value"+k).GetComponent<Text>();
@@ -249,7 +249,7 @@ public partial class MainMenuUI:MonoBehaviour
         root=presets.transform;
         T("演示预设",-730,405,1200,44,Color.white);
         T("选择后可继续调整参数。对照组固定为种子 042、步速 1.0。",-730,320,1450,24,Soft);
-        string[] names={"小和山    /    40 人    ·    手动警报与第一人称漫游","西溪湿地南    /    80 人    ·    五口全开","西溪湿地南    /    80 人    ·    仅 B 口","西湖文化广场    /    40 人    ·    分层分散与排队估时","西溪湿地南    /    80 人    ·    暴雨内涝"};
+        string[] names={"小和山    /    40 人    ·    手动警报与第一人称漫游","西溪湿地南    /    80 人    ·    五口全开","西溪湿地南    /    80 人    ·    仅 B 口","西湖文化广场    /    40 人    ·    分层分散与动态分流","西溪湿地南    /    80 人    ·    暴雨内涝"};
         for(int i=0;i<5;i++){
             int n=i;B("0"+(n+1)+"      "+names[i],0,204-i*119,1460,94,()=>{GameSettings.Preset(n);GameSettings.Apply();presets.SetActive(false);Refresh();});
         }

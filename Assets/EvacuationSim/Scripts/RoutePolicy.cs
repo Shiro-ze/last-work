@@ -41,7 +41,7 @@ public static class RoutePolicy
             float score=length;
             // 均衡模式把距离换算为行走秒数，再累加排队时间和换口代价。
             if(GameSettings.Balanced){
-                score=length/(nav?Mathf.Max(.6f,nav.speed):1.5f)+c.Log.QueueCost(k,id);
+                score=length/(nav?Mathf.Max(.6f,nav.speed):1.5f)+c.Load.Cost(k,id);
                 if(k!=current&&current>=0)score+=4f; // Avoid repeated switching over small changes.
             }
             // 记录各候选路线的米数，便于事后核对选路依据。

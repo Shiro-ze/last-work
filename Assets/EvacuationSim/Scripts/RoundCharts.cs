@@ -54,7 +54,7 @@ public static class RoundCharts
             times+=pct+"%    "+(i>=0&&i<arrived?c.ArrivalTimes[i].ToString("F1")+" s":"未达到")+"       ";
         }
         T(p,times,-790,204,1010,27,jade);
-        T(p,"累计拥堵格   "+f.Stats.CongestionCount+"      /      "+(GameSettings.Balanced?"排队估时":"距离最短"),195,204,580,25,white,TextAnchor.MiddleRight);
+        T(p,(GameSettings.Balanced?"动态分流":"距离最短")+"   /   拥堵格 "+f.Stats.CongestionCount+"   /   让行 "+f.crowd.Spacing.YieldCount+" 次",195,204,580,23,white,TextAnchor.MiddleRight);
         string peaks="分层峰值（人/m²）    ";
         for(int i=1;i<=f.FloorCount;i++)peaks+=f.FloorName(i).Split('（')[0]+" "+f.Stats.PeakDensity(i).ToString("F2")+"    ";
         T(p,peaks,-785,-221,1580,23,muted,TextAnchor.MiddleCenter);

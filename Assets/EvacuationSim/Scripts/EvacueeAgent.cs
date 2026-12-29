@@ -55,18 +55,20 @@ public class EvacueeAgent:MonoBehaviour
         if(selected>=0){
             if(selected!=exit||!nav.hasPath||idle>=4||nav.pathStatus!=NavMeshPathStatus.PathComplete){
                 if(nav.SetDestination(dest)){
-                    if(exit>=0&&selected!=exit)Changes++;
+                    if(exit>=0&&selected!=exit){Changes++;holdUntil=crowd.Seconds+9f;}
+                    crowd.Load.Reserve(Id,selected);
                     exit=selected;
                 }else selected=-1;
             }
         }
         // 路径失效后清掉旧目标，防止继续向已不可达的出口移动。
         if(selected<0){
+            crowd.Load.Reserve(Id,-1);
             failed++;State="no_path";exit=-1;
             if(nav.hasPath)nav.ResetPath();
         }else{
             failed=0;
-            if(GameSettings.Balanced)lastPressure=crowd.Log.QueueCost(exit,Id);
+            if(GameSettings.Balanced)lastPressure=crowd.Load.Cost(exit,Id);
         }
         // 失败次数越多重试间隔越长，编号偏移使乘客错开寻路帧。
         retry=(failed>0?Mathf.Min(15,2+failed):5)+(Id%11)*.11f;
@@ -196,12 +198,13 @@ public class EvacueeAgent:MonoBehaviour
         return true;
     }
     // 同一出口的有效路径复用到到达、封控或卡住。多出口时按队列变化分批复核。
-    float lastPressure;
+    float lastPressure,holdUntil;
     bool NeedReview()
     {
         if(!GameSettings.Balanced||GameSettings.Exit>=0||nav.remainingDistance<=10)return false;
-        float pressure=crowd.Log.QueueCost(exit,Id);
-        if(pressure>=lastPressure+2f)return true;
+        float pressure=crowd.Load.Cost(exit,Id);
+        // 负载突增时错峰复查。已进入出口附近或刚完成改道时保持方向。
+        if(crowd.Seconds>=holdUntil&&(pressure>=lastPressure+2f||pressure>9f&&idle>1.25f))return true;
         retry=2f+(Id%11)*.12f;
         return false;
     }
@@ -272,6 +275,7 @@ public class EvacueeAgent:MonoBehaviour
                 }
                 if(GameSettings.Mask==0){
                     if(nav.hasPath)nav.ResetPath();
+                    crowd.Load.Reserve(Id,-1);
                     exit=-1;State="no_path";Wait+=delta;SetSpeed(0);return;
                 }
                 if(m.companion&&m.companion.gameObject.activeInHierarchy){

@@ -43,6 +43,8 @@ public class CrowdManager : MonoBehaviour
     public Transform[] Destinations{get;private set;}
     readonly List<Vector3> starts=new List<Vector3>();
     // 从编辑器单独进入车站时也要先同步车站编号。
+    internal ExitLoad Load {get;private set;}
+    public CrowdSpacing Spacing {get;private set;}
     public StationResponse Response {get;private set;}
     void OnDestroy(){GameSettings.BlockedMask=0;}
     void Awake(){GameSettings.BlockedMask=0;GameSettings.SyncScene();}
@@ -58,9 +60,11 @@ public class CrowdManager : MonoBehaviour
         for(int i=0;i<crowdSize;i++)Spawn(i);
         Random.state=state;
         TotalCrowd=agents.Count;
-        gameObject.AddComponent<CrowdSpacing>().Init(this);
+        Spacing=gameObject.AddComponent<CrowdSpacing>();
         if(Flow.player)Flow.player.Crowd=this;
         Response=new StationResponse(this);
+        Spacing.Init(this);
+        Load=new ExitLoad(this);
         if(TotalCrowd!=crowdSize){Debug.LogError("无法放置所有乘客 "+TotalCrowd+"/"+crowdSize);if(ui)ui.FlashWarning("乘客生成不足，当前轮次将标记为无效",8);}
         UpdateHud();
     }
@@ -203,6 +207,7 @@ public class CrowdManager : MonoBehaviour
     public void OnEvacuated(EvacueeAgent agent,int exit)
     {
         if(Flow.IsFinished||PastLimit||!AlarmTriggered||!GameSettings.IsOpen(exit)||!agents.Remove(agent))return;
+        Load.Arrive(agent.Id,exit);
         Response.Arrived(agent);Log.Arrive(agent,exit);times.Add(Seconds);exits.Add(exit);ids.Add(agent.Id);
         agent.transform.parent.gameObject.SetActive(false);Destroy(agent.transform.parent.gameObject);UpdateHud();
         // 最后一名模拟乘客到达时单独记时，玩家可能尚未到达。

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// 标识附着在导航根节点。道具没有物理碰撞，通行宽度由代理半径控制。
+// 标识附着在导航根节点。禁用道具刚体碰撞，细部间距由 PassengerOutline 和 CrowdSpacing 处理。
 public static class ResponseVisuals
 {
     static readonly Color Navy=new Color(.045f,.16f,.29f), Lime=new Color(.79f,.96f,.18f);

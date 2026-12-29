@@ -7,17 +7,44 @@ using UnityEngine.AI;
 public sealed class CrowdSpacing : MonoBehaviour
 {
     CrowdManager crowd;
+    PassengerOutline[] outlines;
+    ResponseCorridor corridor;
+    internal int RigCount {get;private set;}
+    internal int Corrections {get;private set;}
+    internal int YieldCount=>corridor.Count;
+    internal float YieldMetres=>corridor.Metres;
+    internal int[] Residual {get;}=new int[4];
+    internal int DeepContacts {get;private set;}
+    internal float Peak {get;private set;}
+    readonly System.Text.StringBuilder details=new System.Text.StringBuilder(
+        "time_s,id_a,id_b,part,depth_m,x_a,y_a,z_a,x_b,y_b,z_b,mobile_a,mobile_b\n");
+    internal string Details=>details.ToString();
+    static string Tag(int id)=>id==-100?"PC":id<0?"STAFF_"+(-id):"NPC_"+id;
     struct Body {
         public Vector3 p;
         public NavMeshAgent nav;
         public int id;
         public float radius;
         public bool mobile;
+        public PassengerOutline outline;
     }
     Body[] bodies;
     public void Init(CrowdManager owner){
         crowd=owner;
-        bodies=new Body[owner.TotalCrowd+GameSettings.Support.Staff+1];
+        bodies=new Body[owner.TotalCrowd+owner.Response.workers.Count+1];
+        outlines=new PassengerOutline[GameSettings.Count+GameSettings.Support.Staff+1];
+        corridor=new ResponseCorridor(owner);
+        foreach(var a in owner.ActiveAgents){
+            var shape=new PassengerOutline(a.Navigation.transform,owner.Response.Get(a.Id).role);
+            outlines[a.Id]=shape;
+            if(shape.Rigged)RigCount++;
+        }
+        foreach(var w in owner.Response.workers){
+            var shape=new PassengerOutline(w.nav.transform,StationResponse.Role.Public);
+            outlines[GameSettings.Count+w.id-1]=shape;
+            if(shape.Rigged)RigCount++;
+        }
+        if(owner.Flow.player)outlines[outlines.Length-1]=new PassengerOutline(owner.Flow.player.transform,StationResponse.Role.Public,true);
     }
 
     // 沿接近方向限制玩家的本次位移，保留横向退出的分量。
@@ -65,6 +92,7 @@ public sealed class CrowdSpacing : MonoBehaviour
 
     void Add(int index,NavMeshAgent n,int id,bool fixedBody){
         bodies[index]=new Body{nav=n,id=id,p=n.transform.position,radius=n.radius,
+            outline=outlines[id<0?GameSettings.Count-id-1:id],
             mobile=!fixedBody&&n.isActiveAndEnabled&&n.isOnNavMesh&&!n.isOnOffMeshLink};
     }
     // 小规模人群直接按横坐标排序，重复使用本轮的数组。
@@ -94,6 +122,7 @@ public sealed class CrowdSpacing : MonoBehaviour
         int count=0;
         for(int i=0;i<agents.Count;i++){
             var a=agents[i];
+            if(!final&&crowd.Response.Enabled)corridor.Step(a);
             Add(count++,a.Navigation,a.Id,a.State=="help");
         }
         foreach(var w in crowd.Response.workers)if(!w.Safe)Add(count++,w.nav,-w.id,false);
@@ -101,9 +130,22 @@ public sealed class CrowdSpacing : MonoBehaviour
         if(f.PlayerPresent&&!f.PlayerArrived&&f.player){
             Vector3 p=f.player.transform.position;
             if(!final)for(int i=0;i<count;i++)if(bodies[i].mobile)YieldToPlayer(ref bodies[i],p);
-            bodies[count++]=new Body{p=p,id=-100,radius=.31f};
+            bodies[count++]=new Body{p=p,id=-100,radius=.31f,outline=outlines[outlines.Length-1]};
         }
         if(count<2)return;
+        // 动画采样在 LateUpdate 中进行，避免每轮迭代反复访问骨骼。
+        if(final)for(int i=0;i<count;i++){
+            var shape=bodies[i].outline;
+            if(shape.Rigged){
+                float nearest=1.44f;
+                for(int j=0;j<count;j++)if(i!=j){
+                    var delta=bodies[j].p-bodies[i].p;
+                    if(Mathf.Abs(delta.x)<1.2f)nearest=Mathf.Min(nearest,delta.sqrMagnitude);
+                }
+                shape.Fold(Mathf.Sqrt(nearest));
+            }
+            shape.Sample();
+        }
         float step=Mathf.Min(.16f,Time.deltaTime*2.2f);
         for(int pass=0;pass<(final?6:3);pass++){
             bool contact=false;
@@ -113,15 +155,23 @@ public sealed class CrowdSpacing : MonoBehaviour
                 ref Body a=ref bodies[i];
                 ref Body b=ref bodies[j];
                 var delta=b.p-a.p;
-                if(delta.x>1.12f)break;
+                if(delta.x>1.36f)break;
                 if((!a.mobile&&!b.mobile)||Mathf.Abs(delta.y)>.85f)continue;
                 bool both=a.mobile&&b.mobile;
                 // 在网格连接上不能横移的角色需要额外空间，给下一帧跨过入口留出余量。
                 float gap=a.radius+b.radius-(both?(final?.09f:.06f):0f);
-                if(delta.sqrMagnitude>gap*gap)continue;
+                if(delta.sqrMagnitude>gap*gap&&(!final||pass>2||delta.sqrMagnitude>1.85f))continue;
+                Vector3 relative=delta;
                 delta.y=0;
                 float d=delta.magnitude;
-                float need=gap-d;
+                float need=relative.sqrMagnitude<=gap*gap?gap-d:0;
+                if(final&&pass<3){
+                    float overlap=a.outline.Contact(b.outline,relative,out _);
+                    if(overlap>.009f&&overlap>need){
+                        need=Mathf.Max(need,Mathf.Min(.057f,overlap+.012f));
+                        if(pass==0)Corrections++;
+                    }
+                }
                 if(need<.002f)continue;
                 var axis=d<.001f?((a.id+b.id)%2==0?Vector3.right:Vector3.forward):delta/d;
                 float shift=both?Mathf.Min(final?.12f:step,need*.51f):Mathf.Min(final?.26f:Mathf.Max(.095f,step),need);
@@ -131,7 +181,33 @@ public sealed class CrowdSpacing : MonoBehaviour
             }
             if(!contact)break;
         }
+        if(final)Measure(count);
     }
-    void Update(){Solve(false);}
+    // 按每对角色每帧记一次。区分轻微接触与超过五厘米的局部交叠。
+    void Measure(int count){
+        Sort(count);
+        for(int i=0;i<count-1;i++)for(int j=i+1;j<count;j++){
+            var delta=bodies[j].p-bodies[i].p;
+            if(delta.x>1.36f)break;
+            float depth=bodies[i].outline.Contact(bodies[j].outline,delta,out var part);
+            if(depth<=.01f)continue;
+            Residual[(int)part]++;
+            if(depth>.05f){
+                DeepContacts++;
+                if(GameSettings.Trace&&DeepContacts<=1000){
+                    var a=bodies[i];var b=bodies[j];
+                    details.AppendFormat(System.Globalization.CultureInfo.InvariantCulture,
+                        "{0:F3},{1},{2},{3},{4:F4},{5:F2},{6:F2},{7:F2},{8:F2},{9:F2},{10:F2},{11},{12}\n",
+                        crowd.Seconds,Tag(a.id),Tag(b.id),part,depth,a.p.x,a.p.y,a.p.z,b.p.x,b.p.y,b.p.z,a.mobile,b.mobile);
+                }
+            }
+            Peak=Mathf.Max(Peak,depth);
+        }
+    }
+    void Update(){
+        if(outlines==null)return;
+        if(Time.timeScale>0)foreach(var shape in outlines)shape?.Restore();
+        Solve(false);
+    }
     void LateUpdate(){Solve(true);}
 }

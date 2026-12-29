@@ -21,7 +21,7 @@ public class StudyRunner : MonoBehaviour
         var args=System.Environment.GetCommandLineArgs();
         int i=System.Array.IndexOf(args,"-metroStudy");if(i<0||i+1>=args.Length)return;
         string m=args[i+1];
-        if(!new[]{"matrix","paired","diagnosis","walk","quick","boundary","up","matched","rates","crowdwalk","support","devices","switch","visits","capacity","staff","density","teams"}.Contains(m))return;
+        if(!new[]{"matrix","paired","diagnosis","walk","quick","boundary","up","matched","rates","crowdwalk","support","devices","switch","visits","capacity","staff","density","teams","balance","corridor"}.Contains(m))return;
         GameSettings.SetTesting(true);Application.runInBackground=true;
         var go=new GameObject("Study");DontDestroyOnLoad(go);
         var r=go.AddComponent<StudyRunner>();r.mode=m;
@@ -115,6 +115,9 @@ public class StudyRunner : MonoBehaviour
 
     // 按模式展开实验组合，配对实验用相同种子比较不同出口配置。
     void Plan(){
+        // 同种子同起点，将距离最短与动态分流配对。接应组还会关闭、恢复首个开放出口。
+        if(mode=="balance")for(int i=0;i<3;i++)for(int policy=0;policy<2;policy++)Queue(i,0,80,-1,42,policy,1);
+        if(mode=="corridor")for(int i=0;i<3;i++)Queue(i,0,80,-1,777,1,1);
         if(mode=="density"||mode=="teams")for(int i=0;i<3;i++){
             Queue(i,0,80,1,42,1,1);
             if(mode=="density")Queue(i,2,80,1,777,1,1);
@@ -152,6 +155,9 @@ public class StudyRunner : MonoBehaviour
             if(mode=="rates")rate=RateOrder[index++];
             var support=GameSettings.Support;
             if(mode=="teams")support.Preset(3);
+            if(mode=="corridor"){
+                support.Preset(3);support.closure=1;support.changeAt=8;
+            }
             if(mode=="support"||mode=="capacity"){
                 support.Preset(index++);GameSettings.Limit=240;
                 if(mode=="capacity"){support.injured=15;support.chair=10;}
@@ -182,7 +188,7 @@ public class StudyRunner : MonoBehaviour
             if(!walking){Application.targetFrameRate=-1;QualitySettings.vSyncCount=0;MetroControl.SetStep(rate);}
             c.Trigger();var quiz=c.GetComponent<IncidentExercise>();quiz.Respond(quiz.CorrectFirst);quiz.AcknowledgeRescue();quiz.Release();
             Time.timeScale=rate;
-            if(mode=="density"||mode=="teams"||mode=="crowdwalk"){
+            if(mode=="density"||mode=="teams"||mode=="crowdwalk"||mode=="balance"||mode=="corridor"){
                 audit=new Audit(c);audit.Sample();
             }
             if(!walking){
@@ -238,7 +244,12 @@ public class StudyRunner : MonoBehaviour
                 foreach(var a in c.ActiveAgents.Take(4))Report(a.State+" "+a.transform.position);
             }
             if(audit!=null){
-                if(mode=="teams")pass&=support.Staff==8&&c.Response.Requested==8;
+                if(mode=="teams"||mode=="corridor")pass&=support.Staff==8&&c.Response.Requested==8;
+                if(mode=="corridor")pass&=c.Response.Revision==2&&GameSettings.BlockedMask==0;
+                if(mode=="balance")pass&=c.ArrivalExits.Distinct().Count()>1;
+                pass&=c.Spacing.RigCount>=c.TotalCrowd&&c.Load.Samples>0;
+                Report("outlines="+c.Spacing.Corrections+" residual="+c.Spacing.Residual.Sum()+" deep="+c.Spacing.DeepContacts+
+                    " yields="+c.Spacing.YieldCount+" peak="+c.Load.Peak+" changes="+c.Load.Switches);
                 if(mode=="density"&&j[1]==2)pass&=c.EscalatorTrips==0;
                 bool clear=audit.Save(dir,++index);audit=null;
                 if(!clear)Report("CONTACT see density.csv and *_contacts.csv");

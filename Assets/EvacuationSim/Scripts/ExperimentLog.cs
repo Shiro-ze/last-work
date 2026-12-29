@@ -89,36 +89,15 @@ public sealed class ExperimentLog
         }
         if(scale!=Time.timeScale){scale=Time.timeScale;events.AppendFormat(ci,"{0:F3},time_scale,{1:F1}\n",crowd.Seconds,scale);}
         if(scale<=0)return;
+        crowd.Load.Sample();
         ObservePlayer();
         float dt=Time.unscaledDeltaTime;
         frames++;runTime+=dt;frameTimes[Mathf.Clamp(Mathf.RoundToInt(dt*1000),0,500)]++;
     }
-    // 各出口共享当前帧的队列权重。按编号缓存该帧的个人贡献，扣除自身。
-    readonly float[] queues=new float[8],credit=new float[80];
-    readonly int[] destination=new int[80];
-    int snapshot=-1;
-    int reviews,candidates;
-    public float QueueCost(int gate,int id)
-    {
-        if(snapshot!=Time.frameCount){
-            Array.Clear(queues,0,queues.Length);
-            Array.Clear(credit,0,credit.Length);
-            foreach(var a in crowd.ActiveAgents){
-                int target=a.Target;
-                if(target<0)continue;
-                float d=(a.transform.position-crowd.Destinations[target].position).sqrMagnitude;
-                float value=d<100?1.1f:a.State=="queue"?.75f:.38f;
-                queues[target]+=value;
-                credit[a.Id]=value;
-                destination[a.Id]=target;
-            }
-            snapshot=Time.frameCount;
-        }
-        return queues[gate]-(id>=0&&destination[id]==gate?credit[id]:0);
-    }
     // 将零基索引转成出口字母，尚未选路时保留空列。
     static string Letter(int i)=>i<0?"":((char)(65+i)).ToString();
     // 同时记录前后目标和候选距离，允许复盘一次换口决定。
+    int reviews,candidates;
     public void Route(int id,int previous,int next,string dist){
         reviews++;
         foreach(char ch in dist)if(ch=='=')candidates++;
@@ -155,6 +134,19 @@ public sealed class ExperimentLog
         StringBuilder sb=new StringBuilder();
         Action<string,string> add=(k,v)=>sb.Append("  \"").Append(k).Append("\": ").Append(v).Append(",\n");
         add("format_version","3");
+        var spacing=crowd.Spacing;
+        add("load_samples",crowd.Load.Samples.ToString());
+        add("peak_assigned",crowd.Load.Peak.ToString());
+        add("voluntary_switches",crowd.Load.Switches.ToString());
+        add("arm_rigs",spacing.RigCount.ToString());
+        add("outline_corrections",spacing.Corrections.ToString());
+        add("arm_pair_frames",spacing.Residual[1].ToString());
+        add("bag_pair_frames",spacing.Residual[2].ToString());
+        add("chair_pair_frames",spacing.Residual[3].ToString());
+        add("outline_over_5cm",spacing.DeepContacts.ToString());
+        add("outline_peak_m",spacing.Peak.ToString("F4",ci));
+        add("staff_yields",spacing.YieldCount.ToString());
+        add("yield_step_m",spacing.YieldMetres.ToString("F3",ci));
         add("position_sample_s",crowd.SampleSeconds.ToString("F3",ci));
         add("player_trajectory",lastPlayerTime>=0?"true":"false");
         add("release_positions","true");
@@ -236,6 +228,10 @@ public sealed class ExperimentLog
             {"_initial.csv",starts.ToString()},{"_release.csv",released.ToString()},{"_routes.csv",routes.ToString()},{"_agents.csv",people.ToString()},
             {"_events.csv",events.ToString()},{"_floors.csv",floors},{"_hotspots.csv",heat},{".csv",arrivals}};
         crowd.Response.Export(all);
+        if(GameSettings.Trace){
+            all["_loads.csv"]=crowd.Load.Csv;
+            all["_outlines.csv"]=crowd.Spacing.Details;
+        }
         if(crowd.Flow.TimedOut)all.Add("_failed_routes.csv",crowd.Flow.Routes.Export());
         if(GameSettings.Trace)all.Add("_trace.csv",path.ToString());
         if(lastPlayerTime>=0)all.Add("_player.csv",playerPath.ToString());
