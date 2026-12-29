@@ -308,10 +308,10 @@ public class GameplayUI : MonoBehaviour
             finishPanel.transform.Find("Tip").GetComponent<Text>().text=participation+"    /    仅供教学模拟";
             finishTime.fontSize=25;
             finishTime.text=$"演练用时  {seconds:0.0} 秒    /    时限  {c.LimitSeconds} 秒";
-            string pc=f.Observed?"纯观察":f.PlayerArrived?$"玩家到达 {(char)('A'+used)} 口  {f.PlayerSeconds:0.0} 秒":
+            string pc=f.Observed?(f.JoinedAt>=0?"临时漫游 · 不计分":"纯观察"):f.PlayerArrived?$"玩家到达 {(char)('A'+used)} 口  {f.PlayerSeconds:0.0} 秒":
                 f.PlayerFailed?"玩家逃脱失败":"玩家未到达";
             finishCrowd.text=pc+$"      NPC 到达 {c.EvacuatedCrowd}/{c.TotalCrowd} 人"+
-                (f.TimedOut?$"    失败 {c.RemainingCrowd} 人":"");
+                (f.TimedOut?$"    失败 {c.RemainingCrowd} 人":"")+(c.Response.Enabled?$"    已完成协助 {c.Response.Completed}/{c.Response.Requested}":"");
             var charts=UIUtility.CreateBox(finishPanel.transform,"Charts",Vector2.zero,Vector2.zero);
             UIUtility.Stretch(charts);
             RoundCharts.Draw(charts,f,seconds);

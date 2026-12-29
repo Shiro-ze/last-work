@@ -24,7 +24,7 @@ public sealed class CrowdSpacing : MonoBehaviour
     // 只限制造成进一步挤入的水平分量，允许侧移和退出。沿运行扶梯则保持原轴线。
     internal static void LimitStep(CrowdManager c,Vector3 p,ref Vector3 step,bool onRun)
     {
-        if(!c.AlarmTriggered||!c.Flow.Participating||c.Flow.PlayerArrived)return;
+        if(!c.AlarmTriggered||!c.Flow.PlayerPresent||c.Flow.PlayerArrived)return;
         foreach(var a in c.ActiveAgents){
             Vector3 diff=a.transform.position-p;
             if(diff.sqrMagnitude>1.6f||Mathf.Abs(diff.y)>.84f)continue;
@@ -63,7 +63,7 @@ public sealed class CrowdSpacing : MonoBehaviour
         int count=agents.Count;
         if(count==0)return;
         var f=crowd.Flow;
-        bool active=f.Participating&&!f.PlayerArrived&&f.player;
+        bool active=f.PlayerPresent&&!f.PlayerArrived&&f.player;
         Vector3 player=active?f.player.transform.position:Vector3.zero;
         // 按横向位置排序，只比较邻近的人，复用本轮缓冲区。
         for(int i=0;i<count;i++){
@@ -94,7 +94,7 @@ public sealed class CrowdSpacing : MonoBehaviour
                 delta.y=0;
                 Vector3 axis=delta.sqrMagnitude<.00001f?
                     ((a.id+b.id)%2==0?Vector3.right:Vector3.forward):delta.normalized;
-                var shift=axis*Mathf.Min(step,need*(a.walking&&b.walking ? .51f : 1f));
+                var shift=axis*(a.walking&&b.walking?Mathf.Min(step,need*.51f):Mathf.Min(Mathf.Max(step,.095f),need));
                 if(a.walking)Move(ref a,-shift);
                 if(b.walking)Move(ref b,shift);
                 contact=true;
@@ -108,7 +108,37 @@ public sealed class CrowdSpacing : MonoBehaviour
     {
         if(!crowd||!crowd.AlarmTriggered||crowd.PastLimit||Time.timeScale==0)return;
         var f=crowd.Flow;
-        if(!f.Participating||f.IsFinished||f.PlayerArrived)return;
+        if(f.IsFinished)return;
+        // 动画接管梯段位移后再做一次近距检查。只让仍在导航面上的一侧修正，
+        // 不拖动正在乘梯、受助或穿越闸机连接的角色。
+        var list=crowd.ActiveAgents;
+        // 快照复用前一阶段的缓冲，避免对每一对乘客反复读取 Transform。
+        int count=list.Count;
+        for(int i=0;i<count;i++)bodies[i].p=list[i].Navigation.transform.position;
+        for(int i=0;i<count;i++){
+            var a=list[i];var n=a.Navigation;
+            if(!n.isActiveAndEnabled||!n.isOnNavMesh||n.isOnOffMeshLink)continue;
+            Vector3 here=bodies[i].p;
+            for(int k=0;k<count;k++){
+                if(i==k)continue;
+                Vector3 diff=here-bodies[k].p;
+                if(diff.sqrMagnitude>=.46f*.46f)continue;
+                var b=list[k];
+                diff.y=0;
+                float dist=diff.magnitude;
+                Vector3 away=dist>.01f?diff/dist:(a.Id<b.Id?Vector3.left:Vector3.right);
+                var other=b.Navigation;
+                bool fixedPath=!other.enabled||other.isOnNavMesh&&other.isOnOffMeshLink;
+                float max=fixedPath?.30f:.14f;
+                float shift=Mathf.Min(max,(.48f-dist)*(fixedPath?1:.55f));
+                var before=n.nextPosition;
+                n.Move(away*shift);
+                if(fixedPath&&(n.nextPosition-before).sqrMagnitude<shift*shift*.16f)
+                    n.Move(Vector3.Cross(Vector3.up,away)*(a.Id%2==0?shift:-shift));
+                here=bodies[i].p=n.nextPosition;
+            }
+        }
+        if(!f.PlayerPresent||f.PlayerArrived)return;
         var p=f.player.transform.position;
         foreach(var a in crowd.ActiveAgents){
             var n=a.Navigation;

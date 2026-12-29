@@ -21,7 +21,7 @@ public class StudyRunner : MonoBehaviour
         var args=System.Environment.GetCommandLineArgs();
         int i=System.Array.IndexOf(args,"-metroStudy");if(i<0||i+1>=args.Length)return;
         string m=args[i+1];
-        if(!new[]{"matrix","paired","diagnosis","walk","quick","boundary","up","matched","rates","crowdwalk"}.Contains(m))return;
+        if(!new[]{"matrix","paired","diagnosis","walk","quick","boundary","up","matched","rates","crowdwalk","support","devices","switch","visits","capacity"}.Contains(m))return;
         GameSettings.SetTesting(true);Application.runInBackground=true;
         var go=new GameObject("Study");DontDestroyOnLoad(go);
         var r=go.AddComponent<StudyRunner>();r.mode=m;
@@ -38,6 +38,10 @@ public class StudyRunner : MonoBehaviour
     }
     // 按模式展开实验组合，配对实验用相同种子比较不同出口配置。
     void Plan(){
+        if(mode=="support"||mode=="capacity")for(int i=0;i<4;i++)Queue(0,0,20,-1);
+        if(mode=="devices")for(int i=0;i<3;i++)Queue(i,1,10,-1);
+        if(mode=="switch"){Queue(1,0,10,-1);Queue(0,0,10,1);}
+        if(mode=="visits")Queue(0,0,10,-1);
         if(mode=="up")for(int i=0;i<3;i++)for(int j=0;j<2;j++)Queue(i,0,j==0?40:80,j==0?-1:1,42,j,j);
         if(mode=="matched")for(int i=0;i<3;i++)for(int j=0;j<7;j++)Queue(i,j,20,-1,42,0,0);
         if(mode=="matrix")for(int i=0;i<3;i++)for(int j=0;j<7;j++)Queue(i,j,20,-1,42,j%2,j%2);
@@ -61,6 +65,17 @@ public class StudyRunner : MonoBehaviour
             GameSettings.Seed=j[4];GameSettings.Balanced=j[5]>0;GameSettings.Spread=j[6]%2==1;GameSettings.Baseline=j[6]>=2;
             GameSettings.AllowUp=mode=="up"||mode=="rates";
             if(mode=="rates")rate=RateOrder[index++];
+            var support=GameSettings.Support;
+            if(mode=="support"||mode=="capacity"){
+                support.Preset(index++);GameSettings.Limit=240;
+                if(mode=="capacity"){support.injured=15;support.chair=10;}
+            }
+            if(mode=="devices"||mode=="switch"){
+                support.Preset(2);support.chair=support.child=support.injured=support.bags=support.senior=0;
+                if(mode=="devices")support.fault=++index;
+                else {support.closure=++index;support.changeAt=5;}
+                GameSettings.Limit=180;
+            }
             GameSettings.FixedClock=!walking;
             GameSettings.Manual=true;GameSettings.Observer=!walking;GameSettings.Trace=true;
             if(mode=="boundary"&&j[0]==1){GameSettings.Toggle(0);GameSettings.Toggle(2);GameSettings.Toggle(4);}
@@ -69,7 +84,8 @@ public class StudyRunner : MonoBehaviour
             yield return null;yield return null;
             var f=FindObjectOfType<GameFlowManager>();var c=f.crowd;
             // 通过正式问答接口确认放行，使实验与手动操作共用计时起点。
-            c.Trigger();var quiz=c.GetComponent<IncidentExercise>();quiz.Respond(quiz.CorrectFirst);quiz.Release();
+            if(!walking){Application.targetFrameRate=-1;QualitySettings.vSyncCount=0;MetroControl.SetStep(rate);}
+            c.Trigger();var quiz=c.GetComponent<IncidentExercise>();quiz.Respond(quiz.CorrectFirst);quiz.AcknowledgeRescue();quiz.Release();
             Time.timeScale=rate;
             if(!walking){
                 Application.targetFrameRate=-1;QualitySettings.vSyncCount=0;
@@ -79,6 +95,13 @@ public class StudyRunner : MonoBehaviour
             if(j[1]!=1&&j[1]!=6&&!GameSettings.Baseline&&!env.Restricted){problems++;Report("FAIL no zone");}
             if(walking){Time.timeScale=1;yield return Walk(f);}
             else{
+                if(mode=="visits"){
+                    var control=f.GetComponent<MetroControl>();
+                    while(c.Seconds<3)yield return null;
+                    control.ToggleView();
+                    while(c.Seconds<8)yield return null;
+                    control.ToggleView();
+                }
                 while(!f.IsFinished&&c.Seconds<RoutePolicy.Limit+1)yield return null;
             }
             if(!f.IsFinished)f.EndObservation();
@@ -86,6 +109,17 @@ public class StudyRunner : MonoBehaviour
             bool pass=c.TotalCrowd==GameSettings.Count&&ExperimentLog.Written&&
                 (walking?f.UsedExit>=0:c.RemainingCrowd==0)&&c.ArrivalExits.All(GameSettings.IsOpen);
             // 上行组还需验证有可用扶梯且确有乘客登梯。
+            if(support.enabled){
+                var response=c.Response;
+                Report("staff="+response.workers.Count+" jobs="+response.Completed+"/"+response.Requested+" riders="+c.Rescue.Assisted+"/"+c.Rescue.Count+" changes="+response.Revision);
+                if((mode=="support"||mode=="capacity")&&support.Staff==0)pass=f.TimedOut&&c.RemainingCrowd==response.Requested&&response.Requested>0&&response.Completed==0&&ExperimentLog.Written;
+                else pass&=response.Completed==response.Requested;
+                pass&=response.workers.Count==support.Staff;
+                if(mode=="devices")pass&=c.Rescue.Assisted==c.Rescue.Count&&c.Rescue.Count==(support.fault==3?3:1);
+                if(mode=="switch")pass&=response.Revision==2&&GameSettings.BlockedMask==0;
+                if(!pass)foreach(var a in c.ActiveAgents.Take(6))Report(a.State+" "+a.Id+" "+a.transform.position);
+            }
+            if(mode=="visits")pass&=!f.Participating&&!f.Visiting&&f.JoinedAt>=3&&!f.PlayerFailed;
             if(mode=="up"||mode=="rates"){
                 Report("open="+c.OpenEscalators+" boardings="+c.EscalatorTrips);
                 if(c.OpenEscalators==0||c.EscalatorTrips==0)pass=false;
@@ -103,10 +137,17 @@ public class StudyRunner : MonoBehaviour
         var player=f.player;player.touchMode=true;var last=player.transform.position;
         float stagnant=0;
         var route=GameObject.Find("EscapeRouteLine").GetComponent<LineRenderer>();
-        while(!f.IsFinished&&!f.PlayerArrived&&f.crowd.Seconds<150){
+        while(!f.IsFinished&&!f.PlayerArrived&&f.crowd.Seconds<f.crowd.LimitSeconds){
             Vector3 p=player.transform.position;
             if((last-p).sqrMagnitude>.12f){last=p;stagnant=0;}else stagnant+=Time.deltaTime;
-            if(stagnant>7){Report("BLOCKED "+p);break;}
+            if(stagnant>7){
+                bool transit=f.crowd.Rescue.PlayerHeld||f.crowd.Escalators.Boarding(p);
+                bool queue=f.crowd.ActiveAgents.Any(a=>(a.transform.position-p).sqrMagnitude<2.25f);
+                if(stagnant>(transit||queue?60:20)){
+                    Report("BLOCKED "+p+" stationary_s="+stagnant+" equipment="+transit+" queue="+queue);
+                    break;
+                }
+            }
             Vector3 look=Vector3.zero;
             // 从最近的路线顶点向前找一个足够远的点，避免在当前点原地转向。
             int nearest=0;float d=999;

@@ -37,7 +37,33 @@ public sealed class ExperimentLog
     // 记录真实时间以统计问答耗时，暂停模拟时该时钟仍继续走。
     public void Alarm(){alarm=Time.realtimeSinceStartup;}
     // 记录确认转移的真实时刻，与警报时刻相减得到教学阶段用时。
-    public void Begin(){release=Time.realtimeSinceStartup;}
+    int startFps,departures;
+    bool deviating;
+    float firstMove=-1,away;
+    Vector3 previous;
+    void ObservePlayer(){
+        var f=crowd.Flow;
+        if(!f.Participating||f.PlayerArrived||MetroControl.IsWatching||crowd.Rescue.PlayerHeld)return;
+        var pos=f.player.transform.position;
+        var displacement=pos-previous;
+        displacement.y=0;
+        if(displacement.sqrMagnitude<.0225f)return;
+        if(firstMove<0)firstMove=crowd.SampleSeconds;
+        if(f.routeGuide&&f.routeGuide.Opposite(pos,displacement)){
+            away+=displacement.magnitude;
+            if(away>2.4f&&!deviating){
+                LogEvent("against_guide",++departures);deviating=true;
+            }
+        }else{away=0;deviating=false;}
+        previous=pos;
+    }
+    float startStep,lastStep;
+    public void LogEvent(string type,int value){events.AppendFormat(ci,"{0:F3},{1},{2}\n",crowd.SampleSeconds,type,value);}
+    public void Begin(){
+        release=Time.realtimeSinceStartup;previous=crowd.Flow.player.transform.position;
+        startFps=Application.targetFrameRate;startStep=lastStep=Time.captureDeltaTime;
+        LogEvent("clock_us",Mathf.RoundToInt(startStep*1000000));
+    }
     // 记录每次倍速变化，按毫秒分桶统计未暂停帧的耗时。
     // 生成表用于复现初始人群，放行表记录乘梯预设生效后的起点。
     public void RecordRelease(){
@@ -58,8 +84,12 @@ public sealed class ExperimentLog
             crowd.Flow.FloorOf(p.y),p.x,p.y,p.z,Letter(target),state);
     }
     public void Frame(){
+        if(lastStep!=Time.captureDeltaTime){
+            lastStep=Time.captureDeltaTime;LogEvent("clock_us",Mathf.RoundToInt(lastStep*1000000));
+        }
         if(scale!=Time.timeScale){scale=Time.timeScale;events.AppendFormat(ci,"{0:F3},time_scale,{1:F1}\n",crowd.Seconds,scale);}
         if(scale<=0)return;
+        ObservePlayer();
         float dt=Time.unscaledDeltaTime;
         frames++;runTime+=dt;frameTimes[Mathf.Clamp(Mathf.RoundToInt(dt*1000),0,500)]++;
     }
@@ -132,8 +162,30 @@ public sealed class ExperimentLog
         add("route_candidates",candidates.ToString());
         add("pc_rescue_wait_seconds",crowd.Rescue.WaitTime(-1).ToString("F3",ci));
         add("pc_assisted_move_seconds",crowd.Rescue.MoveTime(-1).ToString("F3",ci));
-        add("analysis_clock",Time.captureDeltaTime>0?"\"fixed_step\"":"\"realtime\"");
-        add("initial_frame_rate",Application.targetFrameRate.ToString());
+        var lesson=crowd.GetComponent<IncidentExercise>();
+        add("first_answer_correct",lesson?(lesson.Corrections==0?"true":"false"):"null");
+        add("pc_first_move_s",firstMove<0?"null":firstMove.ToString("F3",ci));
+        add("pc_against_guide",departures.ToString());
+        add("gate_reverse_warnings",crowd.Flow.player.ReverseAttempts.ToString());
+        add("longest_queue_s",crowd.Response.MaxQueue.ToString("F3",ci));
+        int threshold=Mathf.CeilToInt(.9f*crowd.TotalCrowd);
+        add("last_tenth_s",crowd.TotalCrowd>0&&crowd.EvacuatedCrowd==crowd.TotalCrowd?
+            (crowd.CrowdFinishedTime-crowd.ArrivalTimes[threshold-1]).ToString("F3",ci):"null");
+        var byLevel=new int[crowd.Flow.FloorCount];
+        foreach(var a in crowd.ActiveAgents)byLevel[crowd.Flow.FloorOf(crowd.Flow.Routes.Position(a).y)-1]++;
+        add("remaining_npc_by_level","["+string.Join(",",byLevel)+"]");
+        add("professional_delay_s",crowd.Rescue.BetweenStops?RiderRescue.ProfessionalDelay.ToString(ci):"null");
+        add("support",JsonUtility.ToJson(GameSettings.Support));
+        add("staff_count",crowd.Response.workers.Count.ToString());
+        add("assistance_tasks",crowd.Response.Requested.ToString());
+        add("tasks_completed",crowd.Response.Completed.ToString());
+        add("initial_exit_mask",crowd.Response.InitialMask.ToString());
+        add("exit_changes",crowd.Response.Revision.ToString());
+        add("first_visit_s",crowd.Flow.JoinedAt.ToString("F3",ci));
+        add("initial_step_s",startStep.ToString("R",ci));
+        add("end_step_s",Time.captureDeltaTime.ToString("R",ci));
+        add("analysis_clock",startStep>0?"\"fixed_step\"":"\"realtime\"");
+        add("initial_frame_rate",startFps.ToString());
         add("unity_version","\""+Application.unityVersion+"\"");
         add("test_run",GameSettings.Testing?"true":"false");
         add("personal_speed_multiplier",GameSettings.MoveSpeed.ToString("F1",ci));add("end_reason","\""+Reason+"\"");add("limit_s",crowd.LimitSeconds.ToString());
@@ -157,7 +209,7 @@ public sealed class ExperimentLog
         add("instruction_real_seconds",(release-alarm).ToString("F3",ci));add("t50",Milestone(.5f));add("t90",Milestone(.9f));
         var env=crowd.Flow.GetComponent<StationEnvironment>();
         if(env&&env.Restricted)add("restricted_area",string.Format(ci,"[ {0}, {1:F2}, {2:F2} ]",env.ZoneLevel,env.Zone.x,env.Zone.z));
-        add("clock_step",Time.captureDeltaTime.ToString("F7",ci));
+        add("clock_step",startStep.ToString("F7",ci));
         add("platform","\""+Application.platform+"\"");add("width",Screen.width.ToString());add("height",Screen.height.ToString());
         // 固定时间步用于复现实验，其帧率和帧耗时不作为实时性能数据。
         add("runtime_fps",Time.captureDeltaTime>0?"null":(frames/Math.Max(.001f,runTime)).ToString("F2",ci));add("p95_frame_ms",Time.captureDeltaTime>0?"null":p95.ToString());
@@ -179,6 +231,7 @@ public sealed class ExperimentLog
         var all=new Dictionary<string,string>{
             {"_initial.csv",starts.ToString()},{"_release.csv",released.ToString()},{"_routes.csv",routes.ToString()},{"_agents.csv",people.ToString()},
             {"_events.csv",events.ToString()},{"_floors.csv",floors},{"_hotspots.csv",heat},{".csv",arrivals}};
+        crowd.Response.Export(all);
         if(crowd.Flow.TimedOut)all.Add("_failed_routes.csv",crowd.Flow.Routes.Export());
         if(GameSettings.Trace)all.Add("_trace.csv",path.ToString());
         if(lastPlayerTime>=0)all.Add("_player.csv",playerPath.ToString());

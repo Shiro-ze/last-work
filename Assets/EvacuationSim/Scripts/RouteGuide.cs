@@ -99,6 +99,16 @@ public class RouteGuide : MonoBehaviour
     GameFlowManager drill;
     float nextGuide,notice;int selected=-1;
     public int SelectedExit=>selected;
+    // 仅将连续逆着当前引导前进的距离记作偏离线索。无路线时不计。
+    public bool Opposite(Vector3 pos,Vector3 step){
+        if(selected<0||!mainLine||!mainLine.enabled||!GameSettings.IsOpen(selected))return false;
+        for(int i=1;i<mainLine.positionCount;i++){
+            Vector3 heading=mainLine.GetPosition(i)-pos;
+            heading.y=0;
+            if(heading.sqrMagnitude>.64f)return Vector3.Dot(step.normalized,heading.normalized)<-.6f;
+        }
+        return false;
+    }
     // 放行后保存流程引用，从预设引导切换到按玩家位置求路。
     public void Alarm(GameFlowManager flow){
         drill=flow;
@@ -109,10 +119,11 @@ public class RouteGuide : MonoBehaviour
     void GuideToExit(){
         if(!player||!drill.crowd||drill.crowd.Destinations==null){mainLine.positionCount=0;return;}
         var equipment=drill.crowd.Escalators;
+        if(GameSettings.Mask==0){selected=-1;mainLine.positionCount=0;return;}
         if(equipment&&equipment.Boarding(player.transform.position))return;
         selected=RoutePolicy.Choose(drill.crowd,player.transform.position,null,selected,-1,out _,out var best,false);
         // 无可达路线时定时提醒，清除失效折线，避免继续指向关闭通道。
-        if(selected<0 && Time.time>=notice){
+        if(selected<0 && GameSettings.Mask!=0 && Time.time>=notice){
             notice=Time.time+4;if(ui)ui.FlashWarning("暂时无法规划路线，请返回可通行区域",3);
         }
         if(best==null||best.Length<2){mainLine.positionCount=0;return;}

@@ -31,7 +31,7 @@ public class TimedChecks:MonoBehaviour
         if(!SessionState.GetBool(Key,false))return;
         SessionState.EraseBool(Key);
         GameSettings.SetTesting(true);
-        GameSettings.BatchFolder=Path.GetFullPath("work/V260/QA");
+        GameSettings.BatchFolder=Path.GetFullPath("work/V270/QA");
         Directory.CreateDirectory(GameSettings.DirectoryPath);
         var obj=new GameObject("TimedChecks");
         DontDestroyOnLoad(obj);
@@ -174,7 +174,12 @@ public class TimedChecks:MonoBehaviour
                 var npc=c.ActiveAgents[0];
                 bool onRun=c.Escalators.FindRide(pc.position,0,out var first);
                 Check(onRun&&first.running,"initial running escalator");
-                for(int n=0;n<180&&!f.IsFinished;n++)yield return null;
+                float minimum=float.MaxValue;
+                for(int n=0;n<180&&!f.IsFinished;n++){
+                    minimum=Mathf.Min(minimum,Vector3.Distance(pc.position,npc.transform.position));
+                    yield return null;
+                }
+                Check(minimum>.5f,"belt headway "+minimum);
                 Log("first upper="+first.upper+" pc="+pc.position+" npc="+npc.transform.position);
                 Check(c.OpenEscalators>0&&c.EscalatorTrips>0,"upward clearance");
                 Check(pc.position.y>=first.upper.y-.3f&&pc.position.z>=first.upper.z+.75f,"player disembark");

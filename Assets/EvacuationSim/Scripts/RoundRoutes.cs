@@ -71,6 +71,7 @@ public sealed class RoundRoutes
             Record(-1,p,target,state);
             c.Log.PlayerPoint(p,target,state);
         }
+        if(flow.Visiting)c.Log.PlayerPoint(flow.player.transform.position,-1,"visit");
         foreach(var a in c.ActiveAgents)Record(a.Id,a.transform.position,a.Target,a.State);
     }
 
@@ -115,6 +116,8 @@ public sealed class RoundRoutes
     {
         switch(s){
             case "rescue":return "等待救援";
+            case "help":return "等候站务";
+            case "visit":return "体验漫游";
             case "assisted":return "协助离梯";
             case "waiting":return "尚未起步";
             case "watch":return "俯视停留";

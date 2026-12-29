@@ -1,0 +1,323 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
+using UnityEngine;
+using UnityEngine.AI;
+
+// 一轮演练拥有独立的站务队伍、求助队列和事件流水。站务不计入乘客人数。
+public sealed class StationResponse
+{
+    public enum Role { Public,Senior,Child,Guardian,Wheelchair,Injured,Luggage }
+    public static readonly string[] Names={"普通","长者","儿童","监护人","轮椅","受伤","行李"};
+    public sealed class Member {
+        public Role role;
+        public EvacueeAgent companion;
+        public bool requested,contact,arrived;
+        public float waiting,queue,longest,queueTotal,blocked,action=-1,arrival=-1,speed;
+        public int partner=-1;
+    }
+    public sealed class Worker {
+        public int id;
+        public NavMeshAgent nav;
+        public Animator animator;
+        internal Job job;
+        internal float nextTarget;
+        internal Vector3 post;
+        public string Status=>job==null?"引导":job.contact?"陪同":"接应";
+    }
+    internal sealed class Job {
+        public int id,people=1,personId=-1;
+        public string label;
+        public Vector3 point;
+        public EvacueeAgent person;
+        public float urgency,created,arrival=-1,finished=-1,assigned=-1,lastProgress,remaining;
+        public Worker owner;
+        public bool contact=>arrival>=0;
+        public bool done=>finished>=0;
+    }
+    public readonly List<Worker> workers=new List<Worker>();
+    readonly List<Job> jobs=new List<Job>();
+    readonly Dictionary<int,Job> devices=new Dictionary<int,Job>();
+    readonly Member[] members;
+    readonly CrowdManager c;
+    readonly SupportPlan plan;
+    readonly StationEnvironment env;
+    readonly StringBuilder events=new StringBuilder("time_s,event,job,worker,task,people,score,path_m\n");
+    static readonly CultureInfo ci=CultureInfo.InvariantCulture;
+    public int Waiting {get;private set;}
+    public int Busy {get;private set;}
+    public int Completed {get;private set;}
+    public int Requested=>jobs.Count;
+    public Member Get(int id)=>members[id];
+    public int InitialMask{get;private set;}
+    public float LastChange {get;private set;}
+    public int Revision {get;private set;}
+    public bool Enabled=>plan.enabled;
+    float nextDispatch;
+    GameObject fence;
+    bool closed,reopened;
+    public StationResponse(CrowdManager owner){
+        c=owner;plan=GameSettings.Support;env=c.Flow.GetComponent<StationEnvironment>();
+        members=new Member[GameSettings.Count];
+        for(int i=0;i<members.Length;i++)members[i]=new Member();
+        foreach(var a in c.ActiveAgents)Get(a.Id).speed=a.Navigation.speed;
+        if(!Enabled||c.TotalCrowd==0)return;
+        var free=new List<EvacueeAgent>();
+        int reserve=plan.fault==3?3:plan.Ride==0?0:1;
+        foreach(var a in c.ActiveAgents)if(a.Id>=reserve)free.Add(a);
+        // 分散角色起点，避免所有需要帮助的乘客集中在编号靠前的一层。
+        var rng=new System.Random(GameSettings.Seed+481);
+        for(int i=free.Count-1;i>0;i--){int j=rng.Next(i+1);var a=free[i];free[i]=free[j];free[j]=a;}
+        void Assign(int pct,Role role){
+            int count=Mathf.FloorToInt((c.TotalCrowd*pct+50)/100f);
+            for(int i=0;i<count&&free.Count>0;i++){
+                var a=free[0];free.RemoveAt(0);
+                if(role==Role.Child){
+                    var p=a.transform.position;
+                    EvacueeAgent partner=null;float best=float.MaxValue;
+                    foreach(var b in free){
+                        var diff=b.transform.position-p;
+                        if(Mathf.Abs(diff.y)<.6f&&diff.sqrMagnitude<best){best=diff.sqrMagnitude;partner=b;}
+                    }
+                    if(!partner){free.Add(a);break;}
+                    free.Remove(partner);
+                    SetRole(partner,Role.Guardian,a);
+                    SetRole(a,role,partner);
+                }else SetRole(a,role,null);
+            }
+        }
+        Assign(plan.chair,Role.Wheelchair);Assign(plan.injured,Role.Injured);
+        Assign(plan.child,Role.Child);Assign(plan.senior,Role.Senior);Assign(plan.bags,Role.Luggage);
+        for(int i=0;i<plan.Staff;i++)MakeWorker(i);
+    }
+    void SetRole(EvacueeAgent a,Role kind,EvacueeAgent companion){
+        var m=Get(a.Id);m.role=kind;m.companion=companion;
+        m.partner=companion?companion.Id:-1;
+        m.requested=kind==Role.Wheelchair||kind==Role.Injured;
+        var nav=a.Navigation;
+        float scale=kind==Role.Senior?.72f:kind==Role.Luggage?.86f:m.requested?.58f:.82f;
+        nav.speed*=scale;m.speed=nav.speed;
+        if(m.requested)nav.areaMask&=~(1<<3);
+        if(kind==Role.Luggage||kind==Role.Wheelchair)nav.radius=.39f;
+        if(kind==Role.Child)a.transform.localScale*=.72f;
+        ResponseVisuals.Mark(a,kind);
+    }
+    public Color Colour(EvacueeAgent a){
+        if(a.State=="rescue"||a.State=="no_path")return new Color(1,.3f,.25f);
+        var m=Get(a.Id);
+        if(a.State=="assisted"||m.contact)return new Color(1,.53f,.13f);
+        return m.role==Role.Public?new Color(.32f,.93f,.81f):new Color(1,.84f,.27f);
+    }
+    // 站厅、站台分散值守，使用实际可通行的导航位置。
+    void MakeWorker(int i){
+        int floor=2+i%(c.Flow.FloorCount-1);
+        Vector3 p=new Vector3((i%2==0?-1:1)*(floor==2?8:5),c.Flow.FloorHeight(floor),i<4?20:-21);
+        if(!NavMesh.SamplePosition(p,out var hit,3f,NavMesh.AllAreas)||Mathf.Abs(hit.position.y-p.y)>.45f){
+            if(!NavMesh.SamplePosition(c.ActiveAgents[i%c.TotalCrowd].transform.position+Vector3.forward*1.2f,out hit,2,NavMesh.AllAreas))return;
+        }
+        var root=new GameObject("StationStaff_"+(i+1));
+        root.transform.position=hit.position;
+        var anim=ResponseVisuals.Uniform(c,root.transform,i);
+        var n=root.AddComponent<NavMeshAgent>();
+        n.areaMask&=~(1<<3);n.radius=.29f;n.height=1.68f;n.speed=2.15f;n.acceleration=8;n.stoppingDistance=.84f;
+        n.angularSpeed=580;n.avoidancePriority=78+i;
+        workers.Add(new Worker{id=i+1,nav=n,animator=anim,post=hit.position});
+    }
+    public void Begin(){
+        InitialMask=GameSettings.Mask;
+        if(!Enabled)return;
+        foreach(var a in c.ActiveAgents){
+            var m=Get(a.Id);
+            if(a.State=="rescue")m.requested=false;
+            if(!m.requested)continue;
+            Add(new Job{label=Names[(int)m.role],person=a,point=a.transform.position,urgency=m.role==Role.Injured?1:.9f});
+        }
+    }
+    void Add(Job job){
+        job.personId=job.person?job.person.Id:-1;job.id=jobs.Count+1;job.created=c.Seconds;jobs.Add(job);Event(job,"request");
+    }
+    public void Device(int id,string name,Vector3 point){
+        if(!Enabled)return;
+        foreach(var job in jobs){
+            if(job.person||job.label!=name||(job.point-point).sqrMagnitude>1f)continue;
+            job.people++;devices[id]=job;return;
+        }
+        var j=new Job{point=point,label=name,urgency=name=="直梯"?1:.85f};
+        devices[id]=j;Add(j);
+    }
+    public bool Ready(int id)=>!Enabled||!devices.TryGetValue(id,out var j)||j.contact;
+    public void Cleared(int id){
+        if(!devices.TryGetValue(id,out var j))return;
+        devices.Remove(id);
+        if(!devices.ContainsValue(j))Finish(j);
+    }
+    void Event(Job j,string reason,float score=0,float length=0){
+        events.AppendFormat(ci,"{0:F3},{1},{2},{3},{4},{5},{6:F3},{7:F2}\n",c.SampleSeconds,reason,j.id,j.owner==null?0:j.owner.id,j.label,j.people,score,length);
+    }
+    void Finish(Job j){
+        if(j.done)return;
+        j.finished=c.SampleSeconds;Completed++;Event(j,"complete");
+        if(j.owner!=null){j.owner.job=null;var nav=j.owner.nav;if(nav.isOnNavMesh&&!nav.isOnOffMeshLink)nav.SetDestination(j.owner.post);}
+    }
+    public void Arrived(EvacueeAgent a){
+        Get(a.Id).arrived=true;Get(a.Id).arrival=c.Seconds;
+        foreach(var j in jobs)if(j.person==a)Finish(j);
+    }
+
+    struct Candidate {
+        public Worker worker;
+        public Job job;
+        public float score,distance;
+        public Vector3 point;
+    }
+    // 以实际路径长度估算到达成本。先剔除不可达的组合，再按分数、距离和固定编号排序。
+    readonly List<Candidate> queue=new List<Candidate>();
+    readonly NavMeshPath path=new NavMeshPath();
+    static int Compare(Candidate a,Candidate b){
+        int order=b.score.CompareTo(a.score);
+        if(order==0)order=a.distance.CompareTo(b.distance);
+        if(order==0)order=a.job.id.CompareTo(b.job.id);
+        return order!=0?order:a.worker.id.CompareTo(b.worker.id);
+    }
+    void Dispatch(){
+        queue.Clear();
+        foreach(var w in workers){
+            if(w.job!=null||!w.nav.isOnNavMesh||w.nav.isOnOffMeshLink)continue;
+            foreach(var j in jobs){
+                if(j.done||j.owner!=null)continue;
+                var dest=j.person?j.person.transform.position:j.point;
+                if(!NavMesh.SamplePosition(dest,out var h,2.4f,w.nav.areaMask)||Mathf.Abs(h.position.y-dest.y)>.65f)continue;
+                if(!w.nav.CalculatePath(h.position,path)||path.status!=NavMeshPathStatus.PathComplete)continue;
+                var corners=path.corners;float d=0;
+                for(int i=1;i<corners.Length;i++)d+=Vector3.Distance(corners[i-1],corners[i]);
+                float risk=env&&env.Restricted?Mathf.Clamp01(1-Vector3.Distance(dest,env.Zone)/25):0;
+                float score=plan.nearest?-d:plan.danger*risk+plan.need*j.urgency+
+                    plan.waiting*Mathf.Clamp01((c.Seconds-j.created)/60)+plan.group*Mathf.Min(1,j.people/4f)-plan.cost*Mathf.Clamp01(d/150);
+                queue.Add(new Candidate{worker=w,job=j,score=score,distance=d,point=h.position});
+            }
+        }
+        queue.Sort(Compare);
+        foreach(var item in queue){
+            var w=item.worker;var j=item.job;
+            if(w.job!=null||j.owner!=null||!w.nav.SetDestination(item.point))continue;
+            j.owner=w;w.job=j;j.assigned=j.lastProgress=c.Seconds;j.remaining=float.MaxValue;
+            Event(j,"assign",item.score,item.distance);
+        }
+    }
+    public void Update(){
+        if(c.PastLimit)return;
+        Sample();
+        if(!Enabled)return;
+        ChangeExits();
+        float now=c.Seconds;
+        Busy=0;Waiting=0;
+        foreach(var w in workers){
+            var n=w.nav;var j=w.job;
+            if(!n.isOnNavMesh)continue;
+            if(w.animator&&w.animator.runtimeAnimatorController)w.animator.SetFloat("Speed",n.velocity.magnitude);
+            if(j==null)continue;
+            Busy++;
+            if(!j.contact){
+                Vector3 dest=j.person?j.person.transform.position:j.point;
+                if(Mathf.Abs(n.transform.position.y-dest.y)<.7f&&Vector3.Distance(n.transform.position,dest)<1.95f){
+                    j.arrival=now;Event(j,"contact");
+                    if(j.person){
+                        var m=Get(j.person.Id);m.contact=true;m.waiting=now-j.created;
+                    }
+                }else if(!n.pathPending){
+                    if(n.hasPath&&n.remainingDistance>.01f&&n.remainingDistance<j.remaining-.4f){j.remaining=n.remainingDistance;j.lastProgress=now;}
+                    if(now-j.lastProgress>12&&!n.isOnOffMeshLink){
+                        Event(j,"retry");w.job=null;j.owner=null;n.ResetPath();nextDispatch=now;
+                    }
+                }
+            }
+            // 与被接应者保持一段距离，导航目标每半秒更新。到达出口才归还服务名额。
+            if(j.contact&&j.person&&now>=w.nextTarget&&!n.isOnOffMeshLink){
+                w.nextTarget=now+.5f;
+                n.SetDestination(j.person.transform.position);
+            }
+        }
+
+        foreach(var j in jobs)if(!j.done&&!j.contact){
+            Waiting+=j.people;
+            if(j.person)Get(j.person.Id).waiting=now-j.created;
+        }
+        if(Waiting>0&&now>=nextDispatch){Dispatch();nextDispatch=now+.75f;}
+    }
+    public float MaxQueue {get;private set;}
+    void Sample(){
+        foreach(var a in c.ActiveAgents){
+            var m=Get(a.Id);
+            if(m.action<0&&(a.State=="moving"||a.State=="escalator"||a.State=="assisted"))m.action=c.Seconds;
+            if(a.State=="no_path")m.blocked+=Time.deltaTime;
+            bool queue=a.State=="queue"||a.State=="stalled";
+            m.queue=queue?m.queue+Time.deltaTime:0;
+            if(queue)m.queueTotal+=Time.deltaTime;
+            m.longest=Mathf.Max(m.longest,m.queue);
+            MaxQueue=Mathf.Max(MaxQueue,m.queue);
+        }
+    }
+    // 临时关口不修改用户偏好，封控期间所有引导和实际到达判定使用相同掩码。
+    void ChangeExits(){
+        if(plan.closure==0||reopened||c.Seconds<plan.changeAt)return;
+        if(!closed){
+            closed=true;
+            GameSettings.BlockedMask=plan.closure==2?InitialMask:(InitialMask&-InitialMask);
+            fence=new GameObject("TemporaryExitClosure");
+            for(int i=0;i<c.Destinations.Length;i++){
+                if((GameSettings.BlockedMask&(1<<i))==0)continue;
+                var p=c.Destinations[i].position;
+                var b=ResponseVisuals.Part(fence.transform,"临时封控",p+Vector3.up*.82f,
+                    new Vector3(4.65f,.26f,.1f),new Color(.92f,.18f,.09f));
+                b.GetComponent<Collider>().enabled=true;
+            }
+        }else if(c.Seconds>=plan.changeAt+15){
+            GameSettings.BlockedMask=0;reopened=true;
+            UnityEngine.Object.Destroy(fence);
+        }else return;
+        LastChange=c.Seconds;Revision++;
+        c.Log.LogEvent("exit_mask",GameSettings.Mask);
+        if(c.Flow.routeGuide)c.Flow.routeGuide.Alarm(c.Flow);
+        if(c.ui&&MetroControl.IsWatching)c.ui.SetObjective(GameSettings.Mask==0?"暂无开放出口，等候后续指令":"俯视观察    /    开放出口 "+GameSettings.OpenExits);
+        foreach(var map in UnityEngine.Object.FindObjectsOfType<MiniMapUI>())map.RefreshAfterRelease();
+        if(c.ui)c.ui.FlashWarning(GameSettings.Mask==0?"暂无开放出口，等待下一次指令":(reopened?"恢复通行    ":"临时封控    ")+"开放 "+GameSettings.OpenExits+" 口",4);
+    }
+    public string Board(){
+        int seeking=0,escorting=0;
+        foreach(var w in workers)if(w.job!=null){if(w.job.contact)escorting++;else seeking++;}
+        string phase=c.AlarmTriggered&&c.Rescue.BetweenStops&&c.Seconds<RiderRescue.ProfessionalDelay?"模拟等待专业救援":
+            plan.fault!=0?plan.Fault:plan.Closure;
+        float max=0;string label="无";
+        foreach(var j in jobs)if(!j.contact&&c.Seconds-j.created>=max){max=c.Seconds-j.created;label=j.label;}
+        return plan.Policy+"调度    /    "+phase+"\n接应途中 "+seeking+"    陪同 "+escorting+"    值守 "+(workers.Count-seeking-escorting)+
+            "\n最长等待 "+label+"  "+max.ToString("0.0",ci)+" 秒    出口 "+(GameSettings.Mask==0?"暂不可用":GameSettings.OpenExits);
+    }
+    public string Status=>"站务 "+Busy+"/"+workers.Count+"    待接应 "+Waiting+" 人    任务完成 "+Completed+"/"+Requested;
+    public void Export(Dictionary<string,string> files){
+        var info=new StringBuilder("agent_id,role,companion,requested,contact,arrived,wait_s,longest_queue_s,queue_total_s,no_route_s,first_move_s,arrival_s,role_speed_mps\n");
+        for(int i=0;i<members.Length;i++){
+            var m=members[i];
+            info.AppendFormat(ci,"{0},{1},{2},{3},{4},{5},{6:F3},{7:F3},{8:F3},{9:F3},{10:F3},{11:F3},{12:F3}\n",i,Names[(int)m.role],m.partner,m.requested?1:0,m.contact?1:0,m.arrived?1:0,m.waiting,m.longest,m.queueTotal,m.blocked,m.action,m.arrival,m.speed);
+        }
+        files.Add("_roles.csv",info.ToString());
+        var summary=new StringBuilder("role,total,arrived,unfinished,mean_arrival_s,max_queue_s,mean_support_wait_s\n");
+        for(int k=0;k<Names.Length;k++){
+            int n=0,arrived=0;float times=0,longest=0,wait=0;
+            foreach(var m in members)if((int)m.role==k&&m.speed>0){
+                n++;wait+=m.waiting;longest=Mathf.Max(longest,m.longest);
+                if(m.arrived){times+=m.arrival;arrived++;}
+            }
+            if(n>0)summary.AppendFormat(ci,"{0},{1},{2},{3},{4},{5:F3},{6:F3}\n",Names[k],n,arrived,n-arrived,
+                arrived==0?"":(times/arrived).ToString("F3",ci),longest,wait/n);
+        }
+        files.Add("_groups.csv",summary.ToString());
+        if(!Enabled)return;
+        files.Add("_dispatch.csv",events.ToString());
+        var b=new StringBuilder("job,task,people,agent_id,worker,request_s,assignment_s,contact_s,complete_s,status\n");
+        foreach(var j in jobs)b.AppendFormat(ci,"{0},{1},{2},{3},{4},{5:F3},{6:F3},{7:F3},{8:F3},{9}\n",j.id,j.label,
+            j.people,j.personId>=0?j.personId.ToString(ci):"device",j.owner==null?0:j.owner.id,j.created,j.assigned,j.arrival,j.finished,
+            j.done?"complete":j.contact?"assisting":j.owner==null?"waiting":"assigned");
+        files.Add("_tasks.csv",b.ToString());
+    }
+}

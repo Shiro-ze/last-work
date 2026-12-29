@@ -43,7 +43,9 @@ public class CrowdManager : MonoBehaviour
     public Transform[] Destinations{get;private set;}
     readonly List<Vector3> starts=new List<Vector3>();
     // 从编辑器单独进入车站时也要先同步车站编号。
-    void Awake(){GameSettings.SyncScene();}
+    public StationResponse Response {get;private set;}
+    void OnDestroy(){GameSettings.BlockedMask=0;}
+    void Awake(){GameSettings.BlockedMask=0;GameSettings.SyncScene();}
     // 按当前参数分配两组出生点，人数以成功加入导航的人数为准。
     void Start()
     {
@@ -58,6 +60,7 @@ public class CrowdManager : MonoBehaviour
         TotalCrowd=agents.Count;
         gameObject.AddComponent<CrowdSpacing>().Init(this);
         if(Flow.player)Flow.player.Crowd=this;
+        Response=new StationResponse(this);
         if(TotalCrowd!=crowdSize){Debug.LogError("无法放置所有乘客 "+TotalCrowd+"/"+crowdSize);if(ui)ui.FlashWarning("乘客生成不足，当前轮次将标记为无效",8);}
         UpdateHud();
     }
@@ -142,7 +145,7 @@ public class CrowdManager : MonoBehaviour
     void Update()
     {
         if(!Flow||Flow.IsFinished||Time.timeScale==0)return;
-        if(AlarmTriggered){Rescue.Retry(this);return;}
+        if(AlarmTriggered){Response.Update();Rescue.Retry(this);return;}
         ready+=Time.deltaTime;
         if(!GameSettings.Manual&&ready>=alarmDelay) Trigger();
     }
@@ -184,6 +187,7 @@ public class CrowdManager : MonoBehaviour
         Log.Begin();
         Flow.BeginRound();
         Log.RecordRelease();
+        Response.Begin();
         Rescue.Clear(this);
         Flow.Routes.Sample();
         if(Flow.routeGuide)Flow.routeGuide.Alarm(Flow);
@@ -199,7 +203,7 @@ public class CrowdManager : MonoBehaviour
     public void OnEvacuated(EvacueeAgent agent,int exit)
     {
         if(Flow.IsFinished||PastLimit||!AlarmTriggered||!GameSettings.IsOpen(exit)||!agents.Remove(agent))return;
-        Log.Arrive(agent,exit);times.Add(Seconds);exits.Add(exit);ids.Add(agent.Id);
+        Response.Arrived(agent);Log.Arrive(agent,exit);times.Add(Seconds);exits.Add(exit);ids.Add(agent.Id);
         agent.transform.parent.gameObject.SetActive(false);Destroy(agent.transform.parent.gameObject);UpdateHud();
         // 最后一名模拟乘客到达时单独记时，玩家可能尚未到达。
         if(agents.Count==0)

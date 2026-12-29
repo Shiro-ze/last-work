@@ -45,6 +45,11 @@ public static class RoutePolicy
                 if(k!=current&&current>=0)score+=4f; // Avoid repeated switching over small changes.
             }
             // 记录各候选路线的米数，便于事后核对选路依据。
+            if(id>=0&&c.Response!=null){
+                var m=c.Response.Get(id);
+                if(m.role==StationResponse.Role.Child&&m.companion&&m.companion.Target>=0&&
+                    GameSettings.IsOpen(m.companion.Target)&&k!=m.companion.Target)score+=1000;
+            }
             if(record)distances.Append((char)(65+k)).Append('=').Append(length.ToString("F2",CultureInfo.InvariantCulture)).Append('|');
             if(score+.001f>=cost)continue;
             cost=score;result=k;goal=hit.position;best=pts;

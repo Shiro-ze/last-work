@@ -89,7 +89,7 @@ public class EscalatorSystem : MonoBehaviour
                 // and player movement are held until the explicit clearance action.
                 // 只建立从低处到高处的连接，注册成功后才计入可用数量。
                 g.link=NavMesh.AddLink(new NavMeshLinkData{startPosition=g.entry,endPosition=g.exit,
-                    agentTypeID=0,area=0,costModifier=1,width=0,bidirectional=false});
+                    agentTypeID=0,area=GameSettings.Support.enabled?3:0,costModifier=1,width=0,bidirectional=false});
                 g.open=g.link.valid;
             }
             if(g.open){OpenCount++;continue;}
@@ -144,13 +144,26 @@ public class EscalatorSystem : MonoBehaviour
     }
     // 判断当前位置是否随已放行的梯段输送，供脚步声和引导线共用。
     public bool Boarding(Vector3 position){
+        if(Released&&landing!=null&&position.z>=landing.upper.z+.7f&&position.z<landing.exit.z+.89f&&
+            Mathf.Abs(position.x-landing.upper.x)<.74f&&Mathf.Abs(position.y-landing.upper.y)<.63f)return true;
         if(Released)foreach(var g in groups)if(g.open&&Along(g,position,.106f)&&position.z<=g.upper.z+.81f&&position.z>=g.lower.z-.59f)return true;
         return false;
     }
     // 在上平台限制逆向进入，梯段内由梯级速度和斜面高度决定玩家位移。
     // Convey the player at step speed. A landing cannot be entered against the belt.
+    // 玩家离开梳齿板后继续向前让出一个身位，直到完全越过 NPC 导航接驳点。
+    // 只延续实际乘梯者的运动，旁边经过的玩家仍由正常输入控制。
+    Group landing;
     public bool Ride(Vector3 p,ref Vector3 step){
         if(!Released)return false;
+        if(landing!=null){
+            float remaining=landing.exit.z+.9f-p.z;
+            if(remaining>0&&p.z>=landing.upper.z+.7f&&Mathf.Abs(p.y-landing.upper.y)<.63f&&Mathf.Abs(p.x-landing.upper.x)<.74f){
+                step.z=Mathf.Max(step.z,Mathf.Min(remaining,1.46f*Time.deltaTime));
+                return false;
+            }
+            if(p.z>=landing.upper.z+.7f||Mathf.Abs(p.x-landing.upper.x)>.76f)landing=null;
+        }
         foreach(var g in groups){
             if(!g.open||!Along(g,p,.106f))continue;
             if(p.z>g.upper.z+.81f){
@@ -159,6 +172,7 @@ public class EscalatorSystem : MonoBehaviour
             if(p.z<g.lower.z-.59f)return false;
             // 按纵向进度求高度，同时平缓地把站位向梯段中线校正。
             float z=p.z+g.axis.z*stepSpeed*Time.deltaTime;
+            if(z>=g.upper.z+.4f)landing=g;
             float y=Mathf.Lerp(g.lower.y,g.upper.y,Mathf.InverseLerp(g.lower.z,g.upper.z,z));
             step=new Vector3(Mathf.MoveTowards(p.x,g.lower.x,.46f*Time.deltaTime)-p.x,y+.043f-p.y,z-p.z);
             return true;
@@ -185,6 +199,12 @@ public class EscalatorSystem : MonoBehaviour
     public bool Admit(Vector3 origin,EvacueeAgent front,CrowdManager crowd)
     {
         foreach(var g in groups)if(g.open&&(origin-g.entry).sqrMagnitude<.38f){
+            var flow=crowd.Flow;
+            if(flow.PlayerPresent&&!flow.PlayerArrived){
+                var pc=flow.player.transform.position;
+                if((pc-g.exit).sqrMagnitude<.64f||(pc-g.lower).sqrMagnitude<.81f||
+                   ((pc-g.entry).sqrMagnitude<.7f&&pc.z>front.transform.position.z))return false;
+            }
             if(Time.time<g.nextSlot||Occupied(crowd,front.Navigation,g.exit,.72f))return false;
             // 入口和前一人的接驳段同时空出后再放行，不能仅靠计时间隔。
             foreach(var other in crowd.ActiveAgents){
@@ -193,21 +213,28 @@ public class EscalatorSystem : MonoBehaviour
                 if((p-g.entry).sqrMagnitude<.72f*.72f||(p-g.lower).sqrMagnitude<.7f*.7f)return false;
             }
             // 从确实要使用本梯段的候选人中选择最靠近入口的一人。同距时按编号稳定排序。
+            // 已占用入口连接者优先于连接外候选人，防止两人同时在接驳段排队。
+            if(front.Navigation.isOnOffMeshLink)return Reserve(g);
             float distance=(front.transform.position-g.entry).sqrMagnitude;
             foreach(var a in crowd.ActiveAgents){
                 if(a==front)continue;
                 var agent=a.Navigation;
                 if(!agent.enabled||!agent.isOnNavMesh||agent.pathPending||!agent.hasPath)continue;
                 float other=(a.transform.position-g.entry).sqrMagnitude;
+                if(agent.isOnOffMeshLink&&(agent.currentOffMeshLinkData.startPos-g.entry).sqrMagnitude<.38f)return false;
                 if(other>distance+.0001f||other>.52f)continue;
                 if(Mathf.Abs(other-distance)<=.0001f&&a.Id>front.Id)continue;
                 var link=agent.isOnOffMeshLink?agent.currentOffMeshLinkData:agent.nextOffMeshLinkData;
                 if(link.valid&&(link.startPos-g.entry).sqrMagnitude<.38f)return false;
             }
-            g.nextSlot=Time.time+1.12f/stepSpeed;
-            return true;
+            return Reserve(g);
         }
         return false;
+    }
+
+    bool Reserve(Group g){
+        g.nextSlot=Time.time+1.18f/stepSpeed;
+        return true;
     }
 
     public static bool Occupied(CrowdManager crowd,NavMeshAgent self,Vector3 point,float clearance)

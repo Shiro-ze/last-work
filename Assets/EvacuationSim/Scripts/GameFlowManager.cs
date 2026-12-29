@@ -59,7 +59,21 @@ public class GameFlowManager : MonoBehaviour
         Routes.Sample();
     }
 
-    public void JoinPlayer(){if(!crowd.PastLimit)Participating=true;}
+    // 放行瞬间冻结统计口径。观察者仍可体验第一人称，单独记载进入与离开时刻。
+    public bool Visiting {get;private set;}
+    public bool PlayerPresent=>Participating||Visiting;
+    public float JoinedAt {get;private set;}=-1;
+    public void JoinPlayer(){
+        if(crowd.PastLimit||Participating||Visiting)return;
+        Visiting=true;if(JoinedAt<0)JoinedAt=crowd.Seconds;
+        crowd.Log.LogEvent("visit_enter",1);
+        if(ui)ui.FlashWarning("临时漫游    本轮按观察模式统计，个人不计入成绩",4);
+    }
+    public void LeaveVisit(){
+        if(!Visiting)return;
+        crowd.Log.PlayerPoint(player.transform.position,-1,"visit_end",true);
+        crowd.Log.LogEvent("visit_leave",0);Visiting=false;
+    }
 
     public void EndObservation()
     {

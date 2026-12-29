@@ -19,6 +19,7 @@ public class MetroControl:MonoBehaviour
     RectTransform overlay;
     Text countdown;
     int shownSecond=-1;
+    Text supportInfo;
     Text status,summary,viewText,pauseLabel,speedLabel;
     Button start;
     GameObject floors;
@@ -112,6 +113,11 @@ public class MetroControl:MonoBehaviour
         var legend=UIUtility.CreateBoxImage(floors.transform,"Legend",new Vector2(966,62),Vector2.zero,navy);
         UIUtility.AnchorBottomCenter(legend.rectTransform,0,88);
         summary=UIUtility.CreateText(legend.transform,"Summary","",21,Color.white,TextAnchor.MiddleCenter,new Vector2(950,56),Vector2.zero);
+        if(GameSettings.Support.enabled){
+            var board=UIUtility.CreateBoxImage(floors.transform,"StationStaff",new Vector2(477,109),Vector2.zero,navy);
+            board.raycastTarget=false;UIUtility.AnchorBottomLeft(board.rectTransform,26,163);
+            supportInfo=UIUtility.CreateText(board.transform,"Dispatch","",19,Color.white,TextAnchor.MiddleLeft,new Vector2(446,101),Vector2.zero);
+        }
         floors.SetActive(false);
         // 在场景内补充关闭出口的提示，便于从站厅和出口层识别。
         for(int i=0;i<flow.exitPoints.Length;i++)
@@ -142,7 +148,7 @@ public class MetroControl:MonoBehaviour
     public void ChangeFloor(int by)
     {
         floor=Mathf.Clamp(floor+by,1,flow.FloorCount);
-        if(Observing){if((floor==1)!=minimal)Compact();flow.ui.SetFloor(floor); flow.ui.SetObjective("俯视观察    /    开放出口 "+GameSettings.OpenExits);}
+        if(Observing){if((floor==1)!=minimal)Compact();flow.ui.SetFloor(floor); flow.ui.SetObjective("俯视观察    /    "+(GameSettings.Mask==0?"暂无开放出口":"开放出口 "+GameSettings.OpenExits));}
     }
     // 切换视角时同时转交相机、光标、触控层和玩家移动权限。
     public void WatchRemainder()
@@ -157,7 +163,9 @@ public class MetroControl:MonoBehaviour
         if(Observing&&(flow.PlayerArrived||flow.crowd.Rescue.PlayerHeld))return;
         if(minimal)Compact();
         Observing=!Observing;
+        if(flow.crowd.AlarmTriggered)flow.crowd.Log.LogEvent("observer",Observing?1:0);
         if(!Observing&&flow.crowd.AlarmTriggered)flow.JoinPlayer();
+        else if(Observing)flow.LeaveVisit();
         overhead.enabled=Observing; first.enabled=!Observing;
         floors.SetActive(Observing);overlay.gameObject.SetActive(Observing);
         flow.player.InputLocked=Observing;
@@ -285,6 +293,11 @@ public class MetroControl:MonoBehaviour
         if(zone&&zone.Restricted&&zone.ZoneLevel==floor)Dot(used++,zone.Zone,zone.Tint,32);
         for(int i=0;i<badges.Length;i++){
             badges[i].SetActive(floor==1);
+            if(flow.crowd.Response!=null&&flow.crowd.Response.Revision>0){
+                var label=badges[i].GetComponent<Text>();
+                label.text=((char)(65+i)).ToString()+(GameSettings.IsOpen(i)?"":"×");
+                label.color=GameSettings.IsOpen(i)?Color.yellow:Color.white;
+            }
             if(floor!=1)continue;
             var pt=overhead.WorldToViewportPoint(flow.exitPoints[i].position);
             var rect=(RectTransform)badges[i].transform;
@@ -296,12 +309,20 @@ public class MetroControl:MonoBehaviour
         for(int i=0;i<flow.Stats.CongestionCount;i++)
             if(flow.Stats.HotFloor(i)==floor)Dot(used++,flow.Stats.HotPoint(i),new Color(1,.18f,.11f,.76f),28);
         foreach(var a in flow.crowd.ActiveAgents)
-            if(a&&flow.FloorOf(a.transform.position.y)==floor){Dot(used++,a.transform.position,teal,11);total++;}
+            if(a&&flow.FloorOf(a.transform.position.y)==floor){Dot(used++,a.transform.position,flow.crowd.Response.Enabled?flow.crowd.Response.Colour(a):teal,11);total++;}
         if(floor==1)for(int i=0;i<flow.exitPoints.Length;i++)
             if(GameSettings.IsOpen(i))Dot(used++,flow.exitPoints[i].position,Color.yellow,20);
         // 隐藏本帧没有复用的标记，防止切层后残留上一层的人群。
         for(int k=used;k<dots.Count;k++)dots[k].enabled=false;
-        summary.text="本层在途 "+total+" 人    /    青点 乘客   蓝黄红 当前密度   红点 历史拥堵   黄点 出口";
+        var help=flow.crowd.Response;
+        if(help.Enabled){
+            if(supportInfo){
+                supportInfo.transform.parent.gameObject.SetActive(!minimal);
+                supportInfo.text=help.Board();
+            }
+            foreach(var w in help.workers)if(flow.FloorOf(w.nav.transform.position.y)==floor)Dot(used++,w.nav.transform.position,new Color(.25f,.57f,1),16);
+            summary.text=help.Status+"     蓝 站务    金 特殊乘客    橙 接应    红 受困";
+        }else summary.text="本层在途 "+total+" 人    /    青点 乘客   蓝黄红 当前密度   红点 历史拥堵   黄点 出口";
     }
     // 结算时冻结模拟并收起游戏操作层，为结果面板让出输入。
     public void Finish()

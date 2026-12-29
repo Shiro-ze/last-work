@@ -79,6 +79,36 @@ public class EvacueeAgent:MonoBehaviour
     bool approaching,waitingEntry;
     Vector3 lower,upper,finish;
     // 只接管与开放上行梯段匹配的跨网格连接，闸机连接仍交给导航代理。
+    // 距闸机入口一段距离时先检查玩家的通行空间，避免进入连接后失去避让能力。
+    bool waitingGate;
+    bool WaitAtGate(){
+        if(riding||waitingEntry||!nav.enabled||!nav.isOnNavMesh)return false;
+        bool hold=false;
+        var f=crowd.Flow;
+        if(!nav.pathPending&&nav.hasPath){
+            var link=nav.isOnOffMeshLink?nav.currentOffMeshLinkData:nav.nextOffMeshLinkData;
+            if(link.valid&&Mathf.Abs(link.startPos.y-link.endPos.y)<.45f
+                &&(link.startPos-nav.transform.position).sqrMagnitude<2.56f){
+                Vector3 pc=f.player.transform.position-link.startPos;
+                float sign=Mathf.Sign(link.endPos.z-link.startPos.z);
+                float ahead=(f.player.transform.position.z-nav.transform.position.z)*sign;
+                hold=f.PlayerPresent&&!f.PlayerArrived&&Mathf.Abs(pc.y)<.8f&&Mathf.Abs(pc.x)<.74f&&pc.z*sign<2.72f&&ahead>.02f;
+                // 闸机连接上不能横向避让。在入口外让已通过入口的乘客先离开。
+                if(!hold&&!nav.isOnOffMeshLink){
+                    foreach(var other in crowd.ActiveAgents){
+                        var n=other.Navigation;
+                        if(!n.enabled||!n.isOnNavMesh||!n.isOnOffMeshLink)continue;
+                        var d=n.transform.position-nav.transform.position;
+                        if(d.z*sign>.01f&&d.sqrMagnitude<.84f*.84f){hold=true;break;}
+                    }
+                }
+            }
+        }
+        if(hold!=waitingGate){nav.isStopped=hold;waitingGate=hold;}
+        if(hold){Wait+=Time.deltaTime;State="queue";SetSpeed(0);}
+        return hold;
+    }
+
     bool Convey(){
         if(!riding){
             if(waitingEntry){
@@ -105,7 +135,8 @@ public class EvacueeAgent:MonoBehaviour
             if(!crossing&&distance>.52f)return false;
             if(crossing)nav.autoTraverseOffMeshLink=false;
             if(!crowd.Escalators.Admit(link.startPos,this,crowd)){
-                if(!crossing)return false;
+                // 接驳段或出口仍被占用时，在连接外制动，下一帧重新核对队首。
+                if(!crossing){entry=link.startPos;waitingEntry=true;nav.isStopped=true;}
                 Wait+=Time.deltaTime;State="queue";SetSpeed(0);return true;
             }
             riding=true;entry=link.startPos;approaching=!crossing;
@@ -123,6 +154,14 @@ public class EvacueeAgent:MonoBehaviour
         Vector3 target=approaching?entry:p.z<lower.z-.001f?lower:p.z<upper.z-.001f?upper:finish;
         float v=target==upper?crowd.Escalators.stepSpeed:InitialSpeed;
         Vector3 next=Vector3.MoveTowards(p,target,v*Time.deltaTime);
+        // 在同一梯段上，玩家也占据输送空间。后方乘客要随前方乘客减速。
+        var flow=crowd.Flow;
+        if(flow.PlayerPresent&&!flow.PlayerArrived){
+            var pc=flow.player.transform.position;
+            if(Vector3.Dot(pc-p,target-p)>0&&(pc-next).sqrMagnitude<.47f){
+                Wait+=Time.deltaTime;State="queue";return true;
+            }
+        }
         // 只等待前方乘客，防止梯上人员互相等待。
         foreach(var a in crowd.ActiveAgents){
             if(a==this)continue;
@@ -209,15 +248,44 @@ public class EvacueeAgent:MonoBehaviour
     }
 
     // 放行和个人反应时间都满足后才更新步行、乘梯或到达状态。
+    int revision;
+    float freeSpeed;
     void Update()
     {
         if(!crowd.AlarmTriggered||crowd.PastLimit||crowd.Flow.IsFinished||State=="rescue"||State=="assisted"||Time.timeScale==0||crowd.Seconds<delay)return;
         if(!riding&&!nav.isOnNavMesh){State="off_mesh";SetSpeed(0);return;}
         var p=transform.position;
         float delta=Time.deltaTime;
+        var response=crowd.Response;
+        if(response.Enabled){
+            var m=response.Get(Id);
+            if(!riding&&m.requested&&!m.contact){
+                State="help";Wait+=delta;SetSpeed(0);return;
+            }
+            if(!riding&&!nav.isOnOffMeshLink){
+                if(revision!=response.Revision){
+                    revision=response.Revision;retry=0;
+                    if(waitingEntry||waitingGate){nav.isStopped=false;waitingEntry=waitingGate=false;}
+                    if(exit>=0&&!GameSettings.IsOpen(exit)&&nav.hasPath)nav.ResetPath();
+                }
+                if(GameSettings.Mask==0){
+                    if(nav.hasPath)nav.ResetPath();
+                    exit=-1;State="no_path";Wait+=delta;SetSpeed(0);return;
+                }
+                if(m.companion&&m.companion.gameObject.activeInHierarchy){
+                    if(freeSpeed==0)freeSpeed=nav.speed;
+                    var other=m.companion;
+                    bool ahead=(p-other.transform.position).sqrMagnitude>9f&&exit>=0&&
+                        (p-crowd.Destinations[exit].position).sqrMagnitude<(other.transform.position-crowd.Destinations[exit].position).sqrMagnitude;
+                    nav.speed=freeSpeed*(ahead?.55f:1f);
+                    if(m.role==StationResponse.Role.Child&&other.Target>=0&&exit!=other.Target&&GameSettings.IsOpen(other.Target)&&!nav.pathPending)
+                        retry=Mathf.Min(retry,.4f);
+                }else if(freeSpeed>0)nav.speed=freeSpeed;
+            }
+        }
         // 按实际位置变化累计路程，乘梯期间也计入移动距离。
         Travel+=Vector3.Distance(previous,p);previous=p;
-        if(Convey())return;
+        if(WaitAtGate()||Convey())return;
         float speed=nav.velocity.magnitude;
         SetSpeed(speed);
         // 到达以实际跨过的开放出口为准，目标出口另行保存。
@@ -236,7 +304,8 @@ public class EvacueeAgent:MonoBehaviour
         if(retry<=0){
             bool invalid=exit<0||!GameSettings.IsOpen(exit)||!nav.hasPath||nav.isPathStale||
                          nav.pathStatus!=NavMeshPathStatus.PathComplete||idle>3;
-            if(invalid||NeedReview())Plan();
+            var partner=response.Get(Id);
+            if(invalid||partner.role==StationResponse.Role.Child&&partner.companion&&partner.companion.Target!=exit||NeedReview())Plan();
         }
     }
 }

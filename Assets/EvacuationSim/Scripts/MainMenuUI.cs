@@ -3,7 +3,7 @@ using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 
 // 选站页负责组合车站、灾情和实验参数，最终把当前配置交给游戏场景。
-public class MainMenuUI:MonoBehaviour
+public partial class MainMenuUI:MonoBehaviour
 {
     Transform root;
     RawImage cover;
@@ -36,7 +36,7 @@ public class MainMenuUI:MonoBehaviour
         T("HANGZHOU    /    METRO LAB       "+Application.version, -352,468,720,19,Soft);
         B("演示预设",253,471,198,62,()=>presets.SetActive(true));
         B("知识索引",486,471,205,62,()=>MetroAtlas.Show(0));
-        B("系统设置",704,471,186,62,()=>{options.SetActive(true);Refresh();});
+        B("人员与救援",704,471,196,62,OpenSupport);
         B("退出",858,471,96,62,()=>Application.Quit());
         var img=UIUtility.CreateBox(root,"Preview",new Vector2(990,604),new Vector2(-384,51));
         cover=img.gameObject.AddComponent<RawImage>();
@@ -112,7 +112,7 @@ public class MainMenuUI:MonoBehaviour
         UIUtility.CreateBoxImage(root,"Divider",new Vector2(2,527),new Vector2(53,0),Panel);
         T("应急演练参数",-736,414,800,43,Color.white);
         T("点击数值可输入时限（1 至 3600 秒）和随机种子（1 至 999）。",-734,341,1040,23,Soft);
-        ride=B("",459,399,544,74,()=>{GameSettings.Ride=(GameSettings.Ride+1)%4;Refresh();}).GetComponentInChildren<Text>();
+        ride=B("",459,399,544,74,()=>{if(GameSettings.Support.enabled&&GameSettings.Support.fault!=0)GameSettings.Support.fault=0;else GameSettings.Ride=(GameSettings.Ride+1)%4;Refresh();}).GetComponentInChildren<Text>();
         T("切换警报时的乘梯情景，含一名模拟乘客。",250,338,530,21,Soft);
         string[] labels={"参与方式","站内乘客","乘客步速","开放出口","警报触发","随机种子"};
         for(int i=0;i<labels.Length;i++)
@@ -218,7 +218,7 @@ public class MainMenuUI:MonoBehaviour
         values[3].text=GameSettings.Mask==GameSettings.Allowed?(IncidentExercise.Flood?"除 A 口外开放":"全部开放"):"仅 "+GameSettings.OpenExits+" 口";
         values[4].text=GameSettings.Manual?"先漫游再按 G":"自动警报";
         limit.SetTextWithoutNotify(GameSettings.Limit.ToString());
-        ride.text="乘梯情景    /    "+new[]{"按实际位置","直梯内","上行扶梯上","下行扶梯上"}[GameSettings.Ride]+"     〉";
+        ride.text=GameSettings.Support.enabled&&GameSettings.Support.fault>0?"救援设定    /    "+GameSettings.Support.Fault:"乘梯情景    /    "+new[]{"按实际位置","直梯内","上行扶梯上","下行扶梯上"}[GameSettings.Ride]+"     〉";
         seed.SetTextWithoutNotify(GameSettings.Seed.ToString("000"));
         baseline.gameObject.SetActive(mode==0);
         baseline.GetComponentInChildren<Text>(true).text=GameSettings.Baseline?"火灾对照  /  不设烟区":"火灾  /  烟区封控";
@@ -234,7 +234,7 @@ public class MainMenuUI:MonoBehaviour
             pins[j].image.color=GameSettings.IsOpen(j)?new Color32(9,121,106,255):new Color32(97,58,55,255);
             pins[j].GetComponentInChildren<Text>(true).text=((char)(65+j)).ToString()+(GameSettings.IsOpen(j)?"":"×");
         }
-        exits.text=values[0].text+"     /     "+values[1].text+"     /     "+values[2].text+"步速    /    "+GameSettings.Limit+" 秒\n"+values[3].text+"     /     "+values[4].text+"     /     种子 "+values[5].text+"\n"+(GameSettings.Balanced?"排队估时":"距离最短")+"   /   "+StationEnvironment.Effect+(GameSettings.AllowUp?"   /   指定扶梯":"   /   固定楼梯");
+        exits.text=values[0].text+"     /     "+values[1].text+"     /     "+values[2].text+"步速    /    "+GameSettings.Limit+" 秒\n"+values[3].text+"     /     "+values[4].text+"     /     种子 "+values[5].text+"\n"+(GameSettings.Balanced?"排队估时":"距离最短")+"   /   "+StationEnvironment.Effect+(GameSettings.Support.enabled?"   /   "+GameSettings.Support.Staff+"人"+GameSettings.Support.Policy:GameSettings.AllowUp?"   /   指定扶梯":"   /   固定楼梯");
         options.transform.Find("InputChoice").GetComponentInChildren<Text>(true).text=GameSettings.ControlModeText+"     ↔";
         for(int k=6;k<=7;k++){
             var v=options.transform.Find("Value"+k).GetComponent<Text>();
@@ -262,6 +262,7 @@ public class MainMenuUI:MonoBehaviour
     void Update()
     {
         if(MetroAtlas.Visible||loading||!scenarios||!options)return;
+        if(supportPanel){if(Input.GetKeyDown(KeyCode.Escape))CloseSupport();return;}
         if(presets.activeSelf){if(Input.GetKeyDown(KeyCode.Escape))presets.SetActive(false);return;}
         if(scenarios.activeSelf){if(Input.GetKeyDown(KeyCode.Escape)||Input.GetKeyDown(KeyCode.Return))CloseScenarios();return;}
         if(Input.GetKeyDown(KeyCode.Escape)&&options.activeSelf) Close();

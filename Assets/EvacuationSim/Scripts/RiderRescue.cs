@@ -69,7 +69,8 @@ public sealed class RiderRescue
         bool playing=!GameSettings.Observer||!MetroControl.IsWatching;
         // 实际乘坐优先。仅选用情景时，将一名原有 NPC 与参演玩家布置在同一台设备上。
         bool aboard=device.lift||(playing&&stairs&&stairs.FindRide(p,0,out device));
-        int preset=GameSettings.Ride;
+        var plan=GameSettings.Support;
+        int preset=plan.Ride;
         if(!aboard&&preset!=0){
             bool found=preset==1?LiftPreset(lifts,p,out device):stairs&&stairs.FindRide(p,preset,out device);
             if(found){
@@ -80,6 +81,14 @@ public sealed class RiderRescue
                     npc.WaitForRescue(device.lift?device.lower+Vector3.right*.68f:device.OnRun(.37f));
                     passengers.Add(new Rider{agent=npc,Id=npc.Id,device=device});
                 }
+            }
+        }
+        if(plan.enabled&&plan.fault==3&&stairs){
+            for(int i=1;i<=2&&i<crowd.ActiveAgents.Count;i++){
+                if(!stairs.FindRide(p,i+1,out var belt))continue;
+                var rider=crowd.ActiveAgents[i];
+                rider.WaitForRescue(belt.OnRun(.44f));
+                passengers.Add(new Rider{agent=rider,Id=rider.Id,device=belt});
             }
         }
         if(aboard){
@@ -95,13 +104,16 @@ public sealed class RiderRescue
         bool elevator=passengers.Exists(r=>r.device.lift);
         bool stopped=passengers.Exists(r=>!r.device.lift&&!r.device.running);
         bool moving=passengers.Exists(r=>r.device.running);
-        Alert=Count+" 人乘梯中    /    "+(elevator?"直梯内请用警铃或对讲求助，勿扒门。":"握紧扶手，站稳，勿奔跑、逆行或推挤。");
+        Alert=(BetweenStops?"层间困人模拟    /    ":plan.enabled&&plan.fault==2?"扶梯急停模拟    /    ":"")+Count+" 人乘梯中    /    "+(elevator?"直梯内请用警铃或对讲求助，勿扒门。":"握紧扶手，站稳，勿奔跑、逆行或推挤。");
         Instruction=(elevator?"直梯被困时按警铃或用对讲说明位置，等待专业救援，勿扒门或爬出。模拟救援人员确认平层开门后协助离开。":"")+
             (stopped?"扶梯停运时握稳扶手，不推挤或自行把扶梯当作楼梯。等待工作人员确认平台安全并协助离梯。":"")+
             (moving?"指定上行扶梯已获放行。站稳握牢，随梯上行，离梯后迅速让开出口。":"");
     }
 
     // 等候和移动取模拟时间，速率为教学参数，不代表现场救援能力。
+    // 层间困人采用逻辑状态。保留在轿厢内，满足模拟专业救援延时且站务到位后才解除限制。
+    public bool BetweenStops=>GameSettings.Support.enabled&&(GameSettings.Support.fault==1||GameSettings.Support.fault==3);
+    public const float ProfessionalDelay=10f;
     const float AssistSpeed=1f;
     bool resumePlayer;
     int pending;
@@ -125,6 +137,7 @@ public sealed class RiderRescue
             pending++;
             // 在放行时检查第一处接应点，阻塞时留在设备上，之后每两秒重新评估。
             Plan(c,r);
+            c.Response.Device(r.Id,r.device.Name,r.planned?r.end:r.device.lower);
         }
         Message=pending>0?"模拟站务正在接应 "+pending+" 人，等候和离梯均计入用时":
             "指定扶梯继续上行，请站稳握牢，到达后及时离开梯口";
@@ -198,6 +211,9 @@ public sealed class RiderRescue
             Vector3 p=r.agent?r.agent.Navigation.transform.position:pc.transform.position;
             float dt=Mathf.Clamp(c.Seconds-r.move-r.wait,0,Time.deltaTime);
             if(dt<=0)continue;
+            if(!c.Response.Ready(r.Id)||(r.device.lift&&BetweenStops&&c.Seconds<ProfessionalDelay)){
+                r.wait+=dt;r.moving=false;continue;
+            }
             var dest=r.atLanding?r.end:r.comb;
             Vector3 next=Vector3.MoveTowards(p,dest,dt*AssistSpeed);
             if(r.planned&&c.Seconds>=.75f&&(r.atLanding||(next-r.comb).sqrMagnitude<.04f))
@@ -228,7 +244,7 @@ public sealed class RiderRescue
                 PlayerHeld=false;
             }
             r.resolved=true;
-            pending--;Assisted++;
+            pending--;Assisted++;c.Response.Cleared(r.Id);
         }
         CloseClearGates(c);
         if(held&&!PlayerHeld&&resumePlayer&&MetroControl.IsWatching)c.Flow.GetComponent<MetroControl>().ToggleView();

@@ -28,6 +28,7 @@ public static class GameSettings
         public float volume=.72f,speed=1;
         public int scenario;
         public int limit=600,ride;
+        public SupportPlan support=new SupportPlan();
         public int control=Application.isMobilePlatform?1:0, station, count=40,seed=42,exit=-1;
         public float pace=1;
         public bool allowUp,observer,manual,balanced,spread,low,baseline,fixedClock,trace=true; public int mask;
@@ -67,6 +68,9 @@ public static class GameSettings
     public static string StationDesc=>StationDescs[StationIndex];
     public static string SceneName=>SceneNames[StationIndex];
     // 同时约束读写范围，防止手工编辑的配置超出人数、种子和步速范围。
+    public static SupportPlan Support=>P.support??(P.support=new SupportPlan());
+    // 临时封控只影响当前演练，不写入用户的出口选择。
+    public static int BlockedMask;
     public static int Count { get=>Mathf.Clamp(P.count,10,80); set=>P.count=Mathf.Clamp(value,10,80); }
     // 旧版设置没有时限字段，沿用原来观察模式的 600 秒。
     public static int Limit {get=>P.limit<=0?600:Mathf.Clamp(P.limit,1,3600); set=>P.limit=Mathf.Clamp(value,1,3600);}
@@ -84,14 +88,14 @@ public static class GameSettings
     public static bool Spread {get=>P.spread;set=>P.spread=value;}
     // 上行扶梯仅限火灾情境的实验组，对照组始终使用固定楼梯。
     // Training assumption only. No real station's fire certification is inferred.
-    public static bool AllowUp{get=>Scenario==0&&!Baseline&&P.allowUp;set=>P.allowUp=value;}
+    public static bool AllowUp{get=>Scenario==0&&!Baseline&&P.allowUp&&(!Support.enabled||Support.fault<2);set=>P.allowUp=value;}
     public static bool Baseline{get=>P.baseline&&Scenario==0;set{P.baseline=value;if(value)P.allowUp=false;}}
     public static bool Low {get=>P.low;set=>P.low=value;}
     public static bool FixedClock {get=>P.fixedClock;set=>P.fixedClock=value;}
     public static bool Trace {get=>P.trace;set=>P.trace=value;}
     // 最低位代表 A 口，内涝情境先清除该位，再与用户所选出口取交集。
     public static int Allowed => ((1<<Codes[StationIndex].Length)-1) & (Scenario==2?~1:-1);
-    public static int Mask => (P.mask&Allowed)!=0 ? P.mask&Allowed : Allowed;
+    public static int Mask => ((P.mask&Allowed)!=0 ? P.mask&Allowed : Allowed)&~BlockedMask;
     // 只有恰好一个开放出口时才返回其索引，多出口用 -1 表示。
     public static int Exit {get{int m=Mask;for(int i=0;i<8;i++)if(m==(1<<i))return i;return -1;}set{P.mask=value>=0&&value<8?(1<<value):0;P.exit=-1;}}
     // 切换单个出口时保留至少一个通道，配置值 0 表示使用全部允许的出口。

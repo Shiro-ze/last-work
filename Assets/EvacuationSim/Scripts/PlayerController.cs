@@ -51,6 +51,7 @@ public class PlayerController : MonoBehaviour
     FareGateRow[] gates;
     GameplayUI gateUI;
     float nextGateHint;
+    public int ReverseAttempts {get;private set;}
     // 按控制方式决定初始光标状态，触屏需要保留界面操作。
     void Start()
     {
@@ -177,7 +178,7 @@ public class PlayerController : MonoBehaviour
                 // 逆向提示按真实时间限频，持续顶住闸机时避免每帧刷新提示。
                 if(gateUI&&Time.unscaledTime>=nextGateHint)
                 {
-                    nextGateHint=Time.unscaledTime+2;
+                    nextGateHint=Time.unscaledTime+2;ReverseAttempts++;
                     gateUI.FlashWarning(entering?"此处只出不进，请走进站闸机":"此处只进不出，请走出站闸机",1.65f);
                 }
             }
