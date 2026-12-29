@@ -23,8 +23,14 @@ public sealed class StationResponse
         public Animator animator;
         internal Job job;
         internal float nextTarget;
-        internal Vector3 post;
-        public string Status=>job==null?"引导":job.contact?"陪同":"接应";
+        internal bool leaving;
+        internal int revision=-1;
+        public int target=-1,actual=-1,assignments;
+        public float arrival=-1;
+        public bool Safe=>arrival>=0;
+        public int TrackId=>-1-id;
+        public string State=>Safe?"staff_safe":job!=null?(job.contact?"staff_assist":"staff_respond"):
+            !leaving?"staff_ready":target<0?"no_path":"staff_leave";
     }
     internal sealed class Job {
         public int id,people=1,personId=-1;
@@ -46,7 +52,6 @@ public sealed class StationResponse
     readonly StringBuilder events=new StringBuilder("time_s,event,job,worker,task,people,score,path_m\n");
     static readonly CultureInfo ci=CultureInfo.InvariantCulture;
     public int Waiting {get;private set;}
-    public int Busy {get;private set;}
     public int Completed {get;private set;}
     public int Requested=>jobs.Count;
     public Member Get(int id)=>members[id];
@@ -91,10 +96,12 @@ public sealed class StationResponse
         Assign(plan.child,Role.Child);Assign(plan.senior,Role.Senior);Assign(plan.bags,Role.Luggage);
         for(int i=0;i<plan.Staff;i++)MakeWorker(i);
     }
+    // 年龄、行李和结伴本身不产生站务任务。实际受困者走独立设备接应流程。
+    static bool NeedsEscort(Role role)=>role==Role.Wheelchair||role==Role.Injured;
     void SetRole(EvacueeAgent a,Role kind,EvacueeAgent companion){
         var m=Get(a.Id);m.role=kind;m.companion=companion;
         m.partner=companion?companion.Id:-1;
-        m.requested=kind==Role.Wheelchair||kind==Role.Injured;
+        m.requested=NeedsEscort(kind);
         var nav=a.Navigation;
         float scale=kind==Role.Senior?.72f:kind==Role.Luggage?.86f:m.requested?.58f:.82f;
         nav.speed*=scale;m.speed=nav.speed;
@@ -122,14 +129,14 @@ public sealed class StationResponse
         var n=root.AddComponent<NavMeshAgent>();
         n.areaMask&=~(1<<3);n.radius=.29f;n.height=1.68f;n.speed=2.15f;n.acceleration=8;n.stoppingDistance=.84f;
         n.angularSpeed=580;n.avoidancePriority=78+i;
-        workers.Add(new Worker{id=i+1,nav=n,animator=anim,post=hit.position});
+        workers.Add(new Worker{id=i+1,nav=n,animator=anim});
     }
     public void Begin(){
         InitialMask=GameSettings.Mask;
         if(!Enabled)return;
         foreach(var a in c.ActiveAgents){
             var m=Get(a.Id);
-            if(a.State=="rescue")m.requested=false;
+            m.requested=NeedsEscort(m.role)&&a.State!="rescue";
             if(!m.requested)continue;
             Add(new Job{label=Names[(int)m.role],person=a,point=a.transform.position,urgency=m.role==Role.Injured?1:.9f});
         }
@@ -158,7 +165,10 @@ public sealed class StationResponse
     void Finish(Job j){
         if(j.done)return;
         j.finished=c.SampleSeconds;Completed++;Event(j,"complete");
-        if(j.owner!=null){j.owner.job=null;var nav=j.owner.nav;if(nav.isOnNavMesh&&!nav.isOnOffMeshLink)nav.SetDestination(j.owner.post);}
+        if(j.owner!=null){
+            j.owner.job=null;
+            nextDispatch=0;
+        }
     }
     public void Arrived(EvacueeAgent a){
         Get(a.Id).arrived=true;Get(a.Id).arrival=c.Seconds;
@@ -183,9 +193,10 @@ public sealed class StationResponse
     void Dispatch(){
         queue.Clear();
         foreach(var w in workers){
-            if(w.job!=null||!w.nav.isOnNavMesh||w.nav.isOnOffMeshLink)continue;
+            if(w.leaving||w.Safe||w.job!=null||!w.nav.isOnNavMesh||w.nav.isOnOffMeshLink)continue;
             foreach(var j in jobs){
                 if(j.done||j.owner!=null)continue;
+                if(j.person&&!NeedsEscort(Get(j.person.Id).role))continue;
                 var dest=j.person?j.person.transform.position:j.point;
                 if(!NavMesh.SamplePosition(dest,out var h,2.4f,w.nav.areaMask)||Mathf.Abs(h.position.y-dest.y)>.65f)continue;
                 if(!w.nav.CalculatePath(h.position,path)||path.status!=NavMeshPathStatus.PathComplete)continue;
@@ -201,9 +212,55 @@ public sealed class StationResponse
         foreach(var item in queue){
             var w=item.worker;var j=item.job;
             if(w.job!=null||j.owner!=null||!w.nav.SetDestination(item.point))continue;
-            j.owner=w;w.job=j;j.assigned=j.lastProgress=c.Seconds;j.remaining=float.MaxValue;
+            j.owner=w;w.job=j;w.assignments++;w.nextTarget=0;
+            j.assigned=j.lastProgress=c.Seconds;j.remaining=float.MaxValue;
             Event(j,"assign",item.score,item.distance);
         }
+    }
+    // 乘客和站务共用出口位置判据。只有实际抵达才移除，完成协助本身不计为逃生。
+    public int Evacuated {get;private set;}
+    public int Remaining=>workers.Count-Evacuated;
+    public float LastExit {get;private set;}=-1;
+    public int Leaving {get;private set;}
+    bool CheckExit(Worker w){
+        Vector3 p=w.nav.transform.position;
+        for(int i=0;i<c.Destinations.Length;i++){
+            if(!GameSettings.IsOpen(i)||!RoutePolicy.Arrived(p,c.Destinations[i].position))continue;
+            w.actual=w.target=i;
+            w.arrival=LastExit=c.Seconds;
+            w.leaving=true;
+            Evacuated++;c.UpdateHud();
+            c.Flow.Routes.StaffPoint(w);
+            c.Log.LogEvent("staff_arrived",w.id);
+            w.nav.gameObject.SetActive(false);
+            return true;
+        }
+        return false;
+    }
+    void Evacuate(Worker w,float now){
+        var n=w.nav;
+        if(!w.leaving){
+            w.leaving=true;w.nextTarget=0;w.target=-1;
+            n.stoppingDistance=.08f;
+            c.Log.LogEvent("staff_depart",w.id);
+        }
+        if(CheckExit(w))return;
+        Leaving++;
+        if(!n.isOnNavMesh||n.isOnOffMeshLink)return;
+        bool changed=w.revision!=Revision;
+        if(changed){w.revision=Revision;w.nextTarget=0;}
+        if(GameSettings.Mask==0){
+            if(n.hasPath||n.pathPending)n.ResetPath();
+            w.target=-1;return;
+        }
+        if(n.pathPending&&!changed)return;
+        if(now<w.nextTarget&&(!n.hasPath||GameSettings.IsOpen(w.target)))return;
+        w.target=RoutePolicy.Choose(c,n.transform.position,n,w.target,-1,out var goal,out _,false);
+        if(w.target<0||!n.SetDestination(goal)){
+            w.target=-1;
+            if(n.hasPath)n.ResetPath();
+        }
+        w.nextTarget=now+(w.target<0?1:3);
     }
     public void Update(){
         if(c.PastLimit)return;
@@ -211,13 +268,16 @@ public sealed class StationResponse
         if(!Enabled)return;
         ChangeExits();
         float now=c.Seconds;
-        Busy=0;Waiting=0;
+        Waiting=0;Leaving=0;
         foreach(var w in workers){
+            if(w.Safe)continue;
             var n=w.nav;var j=w.job;
             if(!n.isOnNavMesh)continue;
             if(w.animator&&w.animator.runtimeAnimatorController)w.animator.SetFloat("Speed",n.velocity.magnitude);
-            if(j==null)continue;
-            Busy++;
+            if(j==null){
+                if(!w.leaving)CheckExit(w);
+                continue;
+            }
             if(!j.contact){
                 Vector3 dest=j.person?j.person.transform.position:j.point;
                 if(Mathf.Abs(n.transform.position.y-dest.y)<.7f&&Vector3.Distance(n.transform.position,dest)<1.95f){
@@ -232,7 +292,7 @@ public sealed class StationResponse
                     }
                 }
             }
-            // 与被接应者保持一段距离，导航目标每半秒更新。到达出口才归还服务名额。
+            // 接应后每半秒更新跟随目标。协助完成时，人员仍须实际走出开放出口。
             if(j.contact&&j.person&&now>=w.nextTarget&&!n.isOnOffMeshLink){
                 w.nextTarget=now+.5f;
                 n.SetDestination(j.person.transform.position);
@@ -243,7 +303,13 @@ public sealed class StationResponse
             Waiting+=j.people;
             if(j.person)Get(j.person.Id).waiting=now-j.created;
         }
+        // 先分配尚未认领的求助。多余人员立即撤离，已经撤离或正在离站者不被召回。
         if(Waiting>0&&now>=nextDispatch){Dispatch();nextDispatch=now+.75f;}
+        foreach(var w in workers){
+            if(w.Safe)continue;
+            if(w.job!=null)continue;
+            Evacuate(w,now);
+        }
     }
     public float MaxQueue {get;private set;}
     void Sample(){
@@ -290,10 +356,10 @@ public sealed class StationResponse
             plan.fault!=0?plan.Fault:plan.Closure;
         float max=0;string label="无";
         foreach(var j in jobs)if(!j.contact&&c.Seconds-j.created>=max){max=c.Seconds-j.created;label=j.label;}
-        return plan.Policy+"调度    /    "+phase+"\n接应途中 "+seeking+"    陪同 "+escorting+"    值守 "+(workers.Count-seeking-escorting)+
+        return plan.Policy+"调度    /    "+phase+"\n接应途中 "+seeking+"    陪同 "+escorting+"    撤离 "+Leaving+"    到达 "+Evacuated+
             "\n最长等待 "+label+"  "+max.ToString("0.0",ci)+" 秒    出口 "+(GameSettings.Mask==0?"暂不可用":GameSettings.OpenExits);
     }
-    public string Status=>"站务 "+Busy+"/"+workers.Count+"    待接应 "+Waiting+" 人    任务完成 "+Completed+"/"+Requested;
+    public string Status=>"站务到达 "+Evacuated+"/"+workers.Count+"   待接应 "+Waiting+" 人   任务 "+Completed+"/"+Requested;
     public void Export(Dictionary<string,string> files){
         var info=new StringBuilder("agent_id,role,companion,requested,contact,arrived,wait_s,longest_queue_s,queue_total_s,no_route_s,first_move_s,arrival_s,role_speed_mps\n");
         for(int i=0;i<members.Length;i++){
@@ -314,6 +380,19 @@ public sealed class StationResponse
         files.Add("_groups.csv",summary.ToString());
         if(!Enabled)return;
         files.Add("_dispatch.csv",events.ToString());
+        var staff=new StringBuilder("staff_id,assignments,state,level,x,y,z,target_exit,actual_exit,arrival_s,result\n");
+        foreach(var w in workers){
+            var pt=c.Flow.Routes.LastStaffPoint(w);
+            string actual=w.Safe?((char)('A'+w.actual)).ToString():"";
+            staff.AppendFormat(ci,"STAFF_{0},{1},{2},{3},{4:F3},{5:F3},{6:F3},{7},{8},{9:F3},{10}\n",
+                w.id,w.assignments,pt.state,pt.level,pt.position.x,pt.position.y,pt.position.z,
+                pt.target<0?"":((char)('A'+pt.target)).ToString(),actual,w.arrival,
+                w.Safe?"arrived":c.Flow.TimedOut?"timeout":"in_progress");
+        }
+        if(workers.Count>0){
+            files.Add("_staff.csv",staff.ToString());
+            if(GameSettings.Trace)files.Add("_staff_routes.csv",c.Flow.Routes.StaffExport());
+        }
         var b=new StringBuilder("job,task,people,agent_id,worker,request_s,assignment_s,contact_s,complete_s,status\n");
         foreach(var j in jobs)b.AppendFormat(ci,"{0},{1},{2},{3},{4},{5:F3},{6:F3},{7:F3},{8:F3},{9}\n",j.id,j.label,
             j.people,j.personId>=0?j.personId.ToString(ci):"device",j.owner==null?0:j.owner.id,j.created,j.assigned,j.arrival,j.finished,

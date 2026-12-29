@@ -177,6 +177,10 @@ public sealed class ExperimentLog
         add("professional_delay_s",crowd.Rescue.BetweenStops?RiderRescue.ProfessionalDelay.ToString(ci):"null");
         add("support",JsonUtility.ToJson(GameSettings.Support));
         add("staff_count",crowd.Response.workers.Count.ToString());
+        add("staff_arrived",crowd.Response.Evacuated.ToString());
+        add("staff_remaining",crowd.Response.Remaining.ToString());
+        add("staff_failed",crowd.Flow.TimedOut?crowd.Response.Remaining.ToString():"0");
+        add("staff_all_arrived_seconds",crowd.Response.LastExit>=0&&crowd.Response.Remaining==0?crowd.Response.LastExit.ToString("F3",ci):"null");
         add("assistance_tasks",crowd.Response.Requested.ToString());
         add("tasks_completed",crowd.Response.Completed.ToString());
         add("initial_exit_mask",crowd.Response.InitialMask.ToString());
@@ -190,8 +194,8 @@ public sealed class ExperimentLog
         add("test_run",GameSettings.Testing?"true":"false");
         add("personal_speed_multiplier",GameSettings.MoveSpeed.ToString("F1",ci));add("end_reason","\""+Reason+"\"");add("limit_s",crowd.LimitSeconds.ToString());
         var flow=crowd.Flow;
-        int total=crowd.TotalCrowd+(flow.Participating?1:0);
-        int arrived=crowd.EvacuatedCrowd+(flow.PlayerArrived?1:0);
+        int total=crowd.TotalCrowd+crowd.Response.workers.Count+(flow.Participating?1:0);
+        int arrived=crowd.EvacuatedCrowd+crowd.Response.Evacuated+(flow.PlayerArrived?1:0);
         add("participants_total",total.ToString());
         add("participants_arrived",arrived.ToString());
         add("arrival_ratio",total>0?((float)arrived/total).ToString("F5",ci):"null");

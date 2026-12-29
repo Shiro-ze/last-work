@@ -320,7 +320,7 @@ public class MetroControl:MonoBehaviour
                 supportInfo.transform.parent.gameObject.SetActive(!minimal);
                 supportInfo.text=help.Board();
             }
-            foreach(var w in help.workers)if(flow.FloorOf(w.nav.transform.position.y)==floor)Dot(used++,w.nav.transform.position,new Color(.25f,.57f,1),16);
+            foreach(var w in help.workers)if(!w.Safe&&flow.FloorOf(w.nav.transform.position.y)==floor)Dot(used++,w.nav.transform.position,new Color(.25f,.57f,1),16);
             summary.text=help.Status+"     蓝 站务    金 特殊乘客    橙 接应    红 受困";
         }else summary.text="本层在途 "+total+" 人    /    青点 乘客   蓝黄红 当前密度   红点 历史拥堵   黄点 出口";
     }

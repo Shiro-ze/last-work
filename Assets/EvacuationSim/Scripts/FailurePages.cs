@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// 超时打开名单，点选某一行可按时间逐段复查。分页复用 6 行，最多覆盖 80 名 NPC 和玩家。
+// 超时打开名单，点选某一行可按时间逐段复查。分页复用 6 行，覆盖 NPC、玩家和站务。
 public sealed class FailurePages
 {
     const int Rows=6;
@@ -16,18 +16,19 @@ public sealed class FailurePages
     RoundRoutes routes;
     RoundRoutes.Track selected;
     readonly System.Collections.Generic.List<RoundRoutes.Track> filtered=new System.Collections.Generic.List<RoundRoutes.Track>();
-    static readonly string[] Filters={"全部","玩家","乘梯","等候通行","滞留","救援中"};
+    static readonly string[] Filters={"全部","玩家","乘梯","等候通行","滞留","救援中","站务"};
     Button filterButton;
     int filter;
     // 按实际末次状态筛选，避免把排队直接解释为失败原因。
     bool Matches(RoundRoutes.Track t)
     {
         switch(filter){
-            case 1:return t.id<0;
+            case 1:return t.id==-1;
+            case 6:return t.id<-1;
             case 2:return t.equipment!=""||t.last.state=="escalator";
             case 3:return t.last.state=="queue";
             case 4:return t.last.state=="stalled"||t.last.state=="no_path"||t.last.state=="off_mesh";
-            case 5:return t.last.state=="rescue"||t.last.state=="assisted";
+            case 5:return t.last.state=="rescue"||t.last.state=="assisted"||t.last.state=="help"||t.last.state=="staff_assist"||t.last.state=="staff_respond";
             default:return true;
         }
     }

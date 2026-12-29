@@ -285,8 +285,8 @@ public class EvacStats : MonoBehaviour
         sb.Append("  \"duration_seconds\": ").Append(playerSeconds.ToString("F3",ci)).Append(",\n");
         sb.Append("  \"npc_all_arrived_seconds\": ").Append(crowd.CrowdFinishedTime<0?"null":crowd.CrowdFinishedTime.ToString("F3",ci)).Append(",\n");
         // 玩家参与时要等最后一人实际到达。提前结束、超时和无效样本都没有全员完成时间。
-        bool complete=ExperimentLog.Reason=="all_arrived"&&crowd.CrowdFinishedTime>=0&&(!flow.Participating||flow.PlayerArrived);
-        float allTime=Mathf.Max(crowd.CrowdFinishedTime,flow.PlayerSeconds);
+        bool complete=ExperimentLog.Reason=="all_arrived"&&crowd.CrowdFinishedTime>=0&&crowd.Response.Remaining==0&&(!flow.Participating||flow.PlayerArrived);
+        float allTime=Mathf.Max(crowd.Response.LastExit,Mathf.Max(crowd.CrowdFinishedTime,flow.PlayerSeconds));
         sb.Append("  \"all_arrived_seconds\": ").Append(complete?allTime.ToString("F3",ci):"null").Append(",\n");
         sb.Append("  \"player_exit\": ").Append(flow.UsedExit<0?"null":"\""+(char)('A'+flow.UsedExit)+"\"").Append(",\n");
         sb.Append("  \"levels\": [");

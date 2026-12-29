@@ -35,7 +35,7 @@ public static class MetroRelease
             imp.mipmapEnabled=false;
             imp.SaveAndReimport();
         }
-        PlayerSettings.bundleVersion="2.7.0";
+        PlayerSettings.bundleVersion="2.7.1";
         // 先升级旧演示并重建主体结构，再应用依赖这些结构的内饰。
         LegacyUpgrade.Apply();
         StationScenesBuilder.BuildXiaoheshanStation(true);
@@ -108,17 +108,17 @@ public static class MetroRelease
     public static void Build()
     {
         CheckClean();
-        PlayerSettings.bundleVersion="2.7.0";
+        PlayerSettings.bundleVersion="2.7.1";
         BuildCheck.Verify();
         // Keep the offline classroom build free of Unity Analytics startup events.
         UnityEditor.Analytics.AnalyticsSettings.initializeOnStartup=false;
         UnityEditor.Analytics.AnalyticsSettings.enabled=false;
         AssetDatabase.SaveAssets();
         // 把构建结果、错误数量和体积写入发布日志，失败时中断调用方。
-        Directory.CreateDirectory("Builds/Metro270");
-        File.WriteAllText("Logs/MetroBuild270.txt","Begin\n");
-        var r=BuildPipeline.BuildPlayer(scenes,"Builds/Metro270/Metro.exe",BuildTarget.StandaloneWindows64,BuildOptions.None);
-        File.AppendAllText("Logs/MetroBuild270.txt",r.summary.result+" errors="+r.summary.totalErrors+" size="+r.summary.totalSize+"\n");
+        Directory.CreateDirectory("Builds/Metro271");
+        File.WriteAllText("Logs/MetroBuild271.txt","Begin\n");
+        var r=BuildPipeline.BuildPlayer(scenes,"Builds/Metro271/Metro.exe",BuildTarget.StandaloneWindows64,BuildOptions.None);
+        File.AppendAllText("Logs/MetroBuild271.txt",r.summary.result+" errors="+r.summary.totalErrors+" size="+r.summary.totalSize+"\n");
         if(r.summary.result!=BuildResult.Succeeded)throw new System.Exception(r.summary.result.ToString());
     }
 }

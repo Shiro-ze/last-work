@@ -21,7 +21,7 @@ public class StudyRunner : MonoBehaviour
         var args=System.Environment.GetCommandLineArgs();
         int i=System.Array.IndexOf(args,"-metroStudy");if(i<0||i+1>=args.Length)return;
         string m=args[i+1];
-        if(!new[]{"matrix","paired","diagnosis","walk","quick","boundary","up","matched","rates","crowdwalk","support","devices","switch","visits","capacity"}.Contains(m))return;
+        if(!new[]{"matrix","paired","diagnosis","walk","quick","boundary","up","matched","rates","crowdwalk","support","devices","switch","visits","capacity","staff"}.Contains(m))return;
         GameSettings.SetTesting(true);Application.runInBackground=true;
         var go=new GameObject("Study");DontDestroyOnLoad(go);
         var r=go.AddComponent<StudyRunner>();r.mode=m;
@@ -38,6 +38,10 @@ public class StudyRunner : MonoBehaviour
     }
     // 按模式展开实验组合，配对实验用相同种子比较不同出口配置。
     void Plan(){
+        if(mode=="staff"){
+            for(int i=0;i<3;i++)Queue(i,0,20,-1);
+            Queue(0,0,20,-1);Queue(1,1,10,-1);Queue(2,0,10,-1);Queue(0,0,10,-1);
+        }
         if(mode=="support"||mode=="capacity")for(int i=0;i<4;i++)Queue(0,0,20,-1);
         if(mode=="devices")for(int i=0;i<3;i++)Queue(i,1,10,-1);
         if(mode=="switch"){Queue(1,0,10,-1);Queue(0,0,10,1);}
@@ -76,8 +80,17 @@ public class StudyRunner : MonoBehaviour
                 else {support.closure=++index;support.changeAt=5;}
                 GameSettings.Limit=180;
             }
+            if(mode=="staff"){
+                support.Preset(2);support.injured=support.chair=0;
+                if(index==0)support.senior=support.child=support.bags=0;
+                if(index==2){support.closure=2;support.changeAt=3;}
+                if(index==3){support.injured=5;support.chair=5;support.staff=8;}
+                if(index==4)support.fault=1;
+                if(index==6){support.staff=1;support.child=support.senior=support.bags=0;}
+                GameSettings.Limit=index==5?1:index==6?90:210;index++;
+            }
             GameSettings.FixedClock=!walking;
-            GameSettings.Manual=true;GameSettings.Observer=!walking;GameSettings.Trace=true;
+            GameSettings.Manual=true;GameSettings.Observer=!walking;GameSettings.Trace=!(mode=="staff"&&(index==5||index==7));
             if(mode=="boundary"&&j[0]==1){GameSettings.Toggle(0);GameSettings.Toggle(2);GameSettings.Toggle(4);}
             Report("RUN "+string.Join(" ",j)+" "+GameSettings.OpenExits+" x"+rate);
             yield return SceneManager.LoadSceneAsync(GameSettings.SceneName);
@@ -95,6 +108,8 @@ public class StudyRunner : MonoBehaviour
             if(j[1]!=1&&j[1]!=6&&!GameSettings.Baseline&&!env.Restricted){problems++;Report("FAIL no zone");}
             if(walking){Time.timeScale=1;yield return Walk(f);}
             else{
+                // 第七轮仅在自动测试中模拟一名站务受阻，确认乘客全到后仍继续计时。
+                if(mode=="staff"&&index==7)c.Response.workers[0].nav.isStopped=true;
                 if(mode=="visits"){
                     var control=f.GetComponent<MetroControl>();
                     while(c.Seconds<3)yield return null;
@@ -114,6 +129,18 @@ public class StudyRunner : MonoBehaviour
                 Report("staff="+response.workers.Count+" jobs="+response.Completed+"/"+response.Requested+" riders="+c.Rescue.Assisted+"/"+c.Rescue.Count+" changes="+response.Revision);
                 if((mode=="support"||mode=="capacity")&&support.Staff==0)pass=f.TimedOut&&c.RemainingCrowd==response.Requested&&response.Requested>0&&response.Completed==0&&ExperimentLog.Written;
                 else pass&=response.Completed==response.Requested;
+                if(mode=="staff"&&index==7){
+                    pass=f.TimedOut&&c.RemainingCrowd==0&&response.Remaining==1&&response.Requested==0&&
+                        f.Routes.failures.Count==1&&f.Routes.failures[0].id==-2&&ExperimentLog.Written;
+                }else if(mode=="staff"&&index==6){
+                    pass=f.TimedOut&&response.Remaining==support.Staff&&ExperimentLog.Written&&
+                        f.Routes.failures.Count(t=>t.id<-1)==support.Staff&&response.Requested==0;
+                }else{
+                    pass&=response.Remaining==0&&response.workers.All(w=>w.Safe&&w.actual>=0);
+                    if(mode=="staff")pass&=response.Requested==(index==4?2:index==5?1:0)&&
+                        response.workers.Sum(w=>w.assignments)==response.Requested;
+                }
+                Report("staff-safe="+response.Evacuated+"/"+response.workers.Count+" last="+response.LastExit);
                 pass&=response.workers.Count==support.Staff;
                 if(mode=="devices")pass&=c.Rescue.Assisted==c.Rescue.Count&&c.Rescue.Count==(support.fault==3?3:1);
                 if(mode=="switch")pass&=response.Revision==2&&GameSettings.BlockedMask==0;

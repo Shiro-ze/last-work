@@ -175,10 +175,11 @@ public class GameplayUI : MonoBehaviour
     }
 
     /// <summary>HUD 中的乘客疏散进度。</summary>
-    public void SetCrowd(int remaining, int evacuated, int total)
+    public void SetCrowd(int remaining, int evacuated, int total,int staffSafe,int staffTotal)
     {
         if (crowdText == null) return;
-        crowdText.text = "站内乘客：剩余 " + remaining + " 人 · 已疏散 " + evacuated + " / " + total + " 人";
+        crowdText.text=staffTotal>0?$"乘客到达 {evacuated}/{total}    站务到达 {staffSafe}/{staffTotal}    两组合计在途 {remaining+staffTotal-staffSafe}":
+            "站内乘客：剩余 " + remaining + " 人 · 已疏散 " + evacuated + " / " + total + " 人";
     }
 
     // 在玩家可操作设施附近显示上下文提示。
@@ -297,8 +298,8 @@ public class GameplayUI : MonoBehaviour
                 stopped?"演练已提前结束":"全员到达开放出口";
             if(f.TimedOut)finishTitle.color=new Color32(255,184,138,255);
             if(c.TotalCrowd!=GameSettings.Count)finishTitle.text+="（生成不足）";
-            int total=c.TotalCrowd+(f.Participating?1:0);
-            int arrived=c.EvacuatedCrowd+(f.PlayerArrived?1:0);
+            int total=c.TotalCrowd+c.Response.workers.Count+(f.Participating?1:0);
+            int arrived=c.EvacuatedCrowd+c.Response.Evacuated+(f.PlayerArrived?1:0);
             string participation=total>0?$"参演者到达 {arrived}/{total} 人    {100f*arrived/total:0.#}%":"";
             if(c.Rescue.Count>0){
                 participation+=$"    /    已协助离梯 {c.Rescue.Assisted} 人";
@@ -310,8 +311,10 @@ public class GameplayUI : MonoBehaviour
             finishTime.text=$"演练用时  {seconds:0.0} 秒    /    时限  {c.LimitSeconds} 秒";
             string pc=f.Observed?(f.JoinedAt>=0?"临时漫游 · 不计分":"纯观察"):f.PlayerArrived?$"玩家到达 {(char)('A'+used)} 口  {f.PlayerSeconds:0.0} 秒":
                 f.PlayerFailed?"玩家逃脱失败":"玩家未到达";
+            finishCrowd.resizeTextForBestFit=true;finishCrowd.resizeTextMinSize=17;finishCrowd.resizeTextMaxSize=24;
             finishCrowd.text=pc+$"      NPC 到达 {c.EvacuatedCrowd}/{c.TotalCrowd} 人"+
-                (f.TimedOut?$"    失败 {c.RemainingCrowd} 人":"")+(c.Response.Enabled?$"    已完成协助 {c.Response.Completed}/{c.Response.Requested}":"");
+                (c.Response.Enabled?$"    站务到达 {c.Response.Evacuated}/{c.Response.workers.Count}    协助 {c.Response.Completed}/{c.Response.Requested}":"")+
+                (f.TimedOut&&c.Response.Remaining>0?$"    站务失败 {c.Response.Remaining} 人":"");
             var charts=UIUtility.CreateBox(finishPanel.transform,"Charts",Vector2.zero,Vector2.zero);
             UIUtility.Stretch(charts);
             RoundCharts.Draw(charts,f,seconds);

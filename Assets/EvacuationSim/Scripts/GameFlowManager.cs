@@ -150,7 +150,7 @@ public class GameFlowManager : MonoBehaviour
         if(Participating&&!PlayerArrived&&!crowd.Rescue.PlayerHeld&&!crowd.PastLimit)
             CheckPlayer();
         Routes.Sample();
-        bool all=crowd.RemainingCrowd==0&&(!Participating||PlayerArrived);
+        bool all=crowd.RemainingCrowd==0&&crowd.Response.Remaining==0&&(!Participating||PlayerArrived);
         if(!all&&crowd.Seconds<crowd.LimitSeconds)return;
         TimedOut=!all;
         if(TimedOut)Routes.CollectFailures();
@@ -186,9 +186,9 @@ public class GameFlowManager : MonoBehaviour
             if(!crowd){Finish();return;}
             PlayerSeconds=crowd.Seconds;
             crowd.Log.PlayerPoint(player.transform.position,UsedExit,"arrived",true);
-            if(crowd.RemainingCrowd>0){
+            if(crowd.RemainingCrowd>0||crowd.Response.Remaining>0){
                 control.WatchRemainder();
-                if(ui)ui.FlashWarning("你已到达 "+(char)('A'+UsedExit)+" 口，继续观察其余乘客",4);
+                if(ui)ui.FlashWarning("你已到达 "+(char)('A'+UsedExit)+" 口，继续观察其余人员",4);
             }
         }
     }
@@ -287,7 +287,7 @@ public class GameFlowManager : MonoBehaviour
         {
             ui.ClearPrompt();
             string info=crowd?"乘客到达  "+crowd.EvacuatedCrowd+" / "+crowd.TotalCrowd+" 人       在途  "+crowd.RemainingCrowd+" 人":"";
-            ui.ShowFinish(elapsed,info,statsInfo,Observed,UsedExit,crowd&&crowd.RemainingCrowd==0);
+            ui.ShowFinish(elapsed,info,statsInfo,Observed,UsedExit,crowd&&crowd.RemainingCrowd==0&&crowd.Response.Remaining==0);
         }
     }
 

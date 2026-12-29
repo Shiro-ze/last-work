@@ -19,7 +19,8 @@ public sealed class RoundRoutes
     public sealed class Track
     {
         public int id;
-        public string Name=>id<0?"玩家 PC":"NPC "+id.ToString("00");
+        public string Name=>id==-1?"玩家 PC":id<-1?"站务 "+(-1-id).ToString("00"):"NPC "+id.ToString("00");
+        public string Key=>id==-1?"PC":id<-1?"STAFF_"+(-1-id):"NPC_"+id;
         public string equipment;
         public readonly List<SamplePoint> points=new List<SamplePoint>();
         public SamplePoint last;
@@ -43,7 +44,7 @@ public sealed class RoundRoutes
     void Record(int id,Vector3 position,int target,string state)
     {
         if(!tracks.TryGetValue(id,out var t)){
-            t=new Track{id=id,equipment=flow.crowd.Rescue.Device(id)};
+            t=new Track{id=id,equipment=id<-1?"":flow.crowd.Rescue.Device(id)};
             tracks.Add(id,t);
         }
         t.Record(new SamplePoint{position=position,level=flow.FloorOf(position.y),
@@ -56,6 +57,25 @@ public sealed class RoundRoutes
     {
         if(flow.crowd.PastLimit&&tracks.TryGetValue(a.Id,out var t))return t.last.position;
         return a.transform.position;
+    }
+
+    public void StaffPoint(StationResponse.Worker w){
+        Record(w.TrackId,w.nav.transform.position,w.target,w.State);
+    }
+    public SamplePoint LastStaffPoint(StationResponse.Worker w)=>tracks[w.TrackId].last;
+    public string StaffExport(){
+        var sb=new StringBuilder("time_s,id,level,x,y,z,target,state\n");
+        foreach(var w in flow.crowd.Response.workers){
+            var t=tracks[w.TrackId];
+            void Row(SamplePoint p){
+                sb.AppendFormat(CultureInfo.InvariantCulture,"{0:F3},{1},{2},{3:F3},{4:F3},{5:F3},{6},{7}\n",
+                    p.time,t.Key,p.level,p.position.x,p.position.y,p.position.z,
+                    p.target<0?"":((char)('A'+p.target)).ToString(),p.state);
+            }
+            foreach(var pt in t.points)Row(pt);
+            if(t.points[t.points.Count-1].time!=t.last.time)Row(t.last);
+        }
+        return sb.ToString();
     }
 
     public void Sample()
@@ -72,6 +92,7 @@ public sealed class RoundRoutes
             c.Log.PlayerPoint(p,target,state);
         }
         if(flow.Visiting)c.Log.PlayerPoint(flow.player.transform.position,-1,"visit");
+        foreach(var w in c.Response.workers)if(!w.Safe)StaffPoint(w);
         foreach(var a in c.ActiveAgents)Record(a.Id,a.transform.position,a.Target,a.State);
     }
 
@@ -91,6 +112,7 @@ public sealed class RoundRoutes
             flow.crowd.Log.PlayerPoint(pt.position,pt.target,pt.state,true);
         }
         foreach(var agent in flow.crowd.ActiveAgents)Fail(agent.Id);
+        foreach(var w in flow.crowd.Response.workers)if(!w.Safe)Fail(w.TrackId);
     }
 
     public string Floor(int level)=>flow.FloorName(level).Split('（')[0];
@@ -116,6 +138,11 @@ public sealed class RoundRoutes
     {
         switch(s){
             case "rescue":return "等待救援";
+            case "staff_ready":return "等待派遣";
+            case "staff_respond":return "前往接应";
+            case "staff_assist":return "协助转移";
+            case "staff_leave":return "站务撤离";
+            case "staff_safe":return "站务已到达";
             case "help":return "等候站务";
             case "visit":return "体验漫游";
             case "assisted":return "协助离梯";
@@ -140,7 +167,7 @@ public sealed class RoundRoutes
                 var p=t.points[i];
                 sb.AppendFormat(CultureInfo.InvariantCulture,
                     "{0},timeout,{1},{2:F3},{3},{4:F3},{5:F3},{6:F3},{7},{8},{9}\n",
-                    t.id<0?"PC":"NPC_"+t.id,t.equipment,p.time,Floor(p.level),p.position.x,p.position.y,p.position.z,
+                    t.Key,t.equipment,p.time,Floor(p.level),p.position.x,p.position.y,p.position.z,
                     p.target<0?"":((char)('A'+p.target)).ToString(),p.state,i==t.points.Count-1?1:0);
             }
         }

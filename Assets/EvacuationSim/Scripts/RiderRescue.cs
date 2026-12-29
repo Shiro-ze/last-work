@@ -139,7 +139,8 @@ public sealed class RiderRescue
             Plan(c,r);
             c.Response.Device(r.Id,r.device.Name,r.planned?r.end:r.device.lower);
         }
-        Message=pending>0?"模拟站务正在接应 "+pending+" 人，等候和离梯均计入用时":
+        Message=pending>0&&c.Response.Enabled&&c.Response.workers.Count==0?"本轮无站务，"+pending+" 名设备受困人员仍在等待接应":
+            pending>0?"模拟站务正在接应 "+pending+" 人，等候和离梯均计入用时":
             "指定扶梯继续上行，请站稳握牢，到达后及时离开梯口";
     }
 

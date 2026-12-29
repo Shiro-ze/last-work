@@ -49,10 +49,10 @@ public partial class MainMenuUI
         Weight("风险",0,p.danger,v=>p.danger=v);Weight("需求",1,p.need,v=>p.need=v);
         Weight("等候",2,p.waiting,v=>p.waiting=v);Weight("人数",3,p.group,v=>p.group=v);
         Weight("路程",4,p.cost,v=>p.cost=v);
-        T("轮椅及受伤乘客需接应。人数按比例取整，设备演练优先占位。",45,-232,839,21,Soft);
+        T("仅接应轮椅、受伤及设备受困者。无任务的站务立即撤离。",45,-232,839,21,Soft);
         Action("设备    /    "+p.Fault,-446,-339,811,()=>{p.enabled=true;p.fault=(p.fault+1)%4;});
         Action("出口    /    "+p.Closure,447,-339,810,()=>{p.enabled=true;p.closure=(p.closure+1)%3;});
-        T("教学假设    层间救援至少等待 10 秒，临时封控持续 15 秒。站务接应后的跨层转移为简化模拟。常规模式关闭上述设置。",-845,-449,1700,22,Soft);
+        T("教学假设    层间救援至少等待 10 秒，临时封控持续 15 秒。站务也须限时抵达出口。跨层协助为简化模拟。常规模式关闭上述设置。",-845,-449,1700,22,Soft);
         root=saved;
     }
 }

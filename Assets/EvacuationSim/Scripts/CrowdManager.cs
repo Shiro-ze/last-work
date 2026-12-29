@@ -209,10 +209,12 @@ public class CrowdManager : MonoBehaviour
         if(agents.Count==0)
         {
             CrowdFinishedTime=Seconds;
-            if(ui)ui.FlashWarning("所有模拟乘客均已到达出口",3);
+            if(ui)ui.FlashWarning(Response.Remaining>0?"乘客已全部到达，仍有 "+Response.Remaining+" 名站务在途":"所有模拟乘客均已到达出口",3);
         }
     }
     // 对外显示剩余、已到达和实际生成人数。
-    void UpdateHud(){if(ui)ui.SetCrowd(RemainingCrowd,EvacuatedCrowd,TotalCrowd);}
+    internal void UpdateHud(){
+        if(ui)ui.SetCrowd(RemainingCrowd,EvacuatedCrowd,TotalCrowd,Response.Evacuated,Response.workers.Count);
+    }
 }
 

@@ -31,7 +31,7 @@ public class TimedChecks:MonoBehaviour
         if(!SessionState.GetBool(Key,false))return;
         SessionState.EraseBool(Key);
         GameSettings.SetTesting(true);
-        GameSettings.BatchFolder=Path.GetFullPath("work/V270/QA");
+        GameSettings.BatchFolder=Path.GetFullPath("work/V271/QA");
         Directory.CreateDirectory(GameSettings.DirectoryPath);
         var obj=new GameObject("TimedChecks");
         DontDestroyOnLoad(obj);
