@@ -21,7 +21,7 @@ public class StudyRunner : MonoBehaviour
         var args=System.Environment.GetCommandLineArgs();
         int i=System.Array.IndexOf(args,"-metroStudy");if(i<0||i+1>=args.Length)return;
         string m=args[i+1];
-        if(!new[]{"matrix","paired","diagnosis","walk","quick","boundary","up","matched","rates","crowdwalk","support","devices","switch","visits","capacity","staff","density","teams","balance","corridor"}.Contains(m))return;
+        if(!new[]{"matrix","paired","diagnosis","walk","quick","boundary","up","matched","rates","crowdwalk","support","devices","switch","visits","capacity","staff","density","teams","balance","corridor","handoff","stress"}.Contains(m))return;
         GameSettings.SetTesting(true);Application.runInBackground=true;
         var go=new GameObject("Study");DontDestroyOnLoad(go);
         var r=go.AddComponent<StudyRunner>();r.mode=m;
@@ -116,6 +116,16 @@ public class StudyRunner : MonoBehaviour
     // 按模式展开实验组合，配对实验用相同种子比较不同出口配置。
     void Plan(){
         // 同种子同起点，将距离最短与动态分流配对。接应组还会关闭、恢复首个开放出口。
+        // 复跑同一种子。第六轮在第一名乘客登梯时临停，最后一轮在站务接应期间封闭、恢复出口。
+        if(mode=="handoff"){
+            Queue(0,0,80,1,42,1,1);Queue(0,0,80,1,42,1,1);
+            Queue(2,2,80,1,777,1,1);Queue(1,2,80,1,777,1,1);
+            Queue(0,0,80,1,137,1,1);Queue(0,0,80,1,42,1,1);Queue(0,0,80,1,42,1,1);
+        }
+        if(mode=="stress")for(int i=0;i<3;i++){
+            Queue(i,0,80,1,137,1,1);
+            Queue(i,2,40,1,999,1,1);
+        }
         if(mode=="balance")for(int i=0;i<3;i++)for(int policy=0;policy<2;policy++)Queue(i,0,80,-1,42,policy,1);
         if(mode=="corridor")for(int i=0;i<3;i++)Queue(i,0,80,-1,777,1,1);
         if(mode=="density"||mode=="teams")for(int i=0;i<3;i++){
@@ -154,6 +164,16 @@ public class StudyRunner : MonoBehaviour
             GameSettings.AllowUp=mode=="up"||mode=="rates"||mode=="density"||mode=="teams";
             if(mode=="rates")rate=RateOrder[index++];
             var support=GameSettings.Support;
+            bool extra=mode=="handoff"||mode=="stress";
+            if(extra){
+                GameSettings.AllowUp=j[1]==0;
+                rate=mode=="stress"?4:1;
+                if(mode=="stress")GameSettings.Pace=1.6f;
+                if(mode=="handoff"&&(index==1||index==6)){
+                    support.Preset(3);
+                    if(index==6){support.closure=2;support.changeAt=8;}
+                }
+            }
             if(mode=="teams")support.Preset(3);
             if(mode=="corridor"){
                 support.Preset(3);support.closure=1;support.changeAt=8;
@@ -188,12 +208,17 @@ public class StudyRunner : MonoBehaviour
             if(!walking){Application.targetFrameRate=-1;QualitySettings.vSyncCount=0;MetroControl.SetStep(rate);}
             c.Trigger();var quiz=c.GetComponent<IncidentExercise>();quiz.Respond(quiz.CorrectFirst);quiz.AcknowledgeRescue();quiz.Release();
             Time.timeScale=rate;
-            if(mode=="density"||mode=="teams"||mode=="crowdwalk"||mode=="balance"||mode=="corridor"){
+            if(extra||mode=="density"||mode=="teams"||mode=="crowdwalk"||mode=="balance"||mode=="corridor"){
                 audit=new Audit(c);audit.Sample();
             }
             if(!walking){
                 Application.targetFrameRate=-1;QualitySettings.vSyncCount=0;
                 MetroControl.SetStep(rate);
+            }
+            if(mode=="stress"){
+                // 指定低帧率输入，使用与实时演练相同的每帧仿真时间上限。
+                Time.captureDeltaTime=Mathf.Min(1f/23f,MetroControl.MaxStep/rate);
+                Report("requested_hz=23 cap="+MetroControl.MaxStep+" pace="+GameSettings.Pace);
             }
             var env=f.GetComponent<StationEnvironment>();
             if(j[1]!=1&&j[1]!=6&&!GameSettings.Baseline&&!env.Restricted){problems++;Report("FAIL no zone");}
@@ -207,6 +232,18 @@ public class StudyRunner : MonoBehaviour
                     control.ToggleView();
                     while(c.Seconds<8)yield return null;
                     control.ToggleView();
+                }
+                if(mode=="handoff"&&index==5){
+                    while(!f.IsFinished&&c.EscalatorTrips==0&&c.Seconds<80)yield return null;
+                    var rider=c.ActiveAgents.FirstOrDefault(a=>a.State=="escalator");
+                    if(!rider||!c.Escalators.SetSuspended(true)){problems++;Report("FAIL no rider");}
+                    else{
+                        float start=c.Seconds;var point=rider.transform.position;int trips=c.EscalatorTrips;
+                        while(!f.IsFinished&&c.Seconds<start+4)yield return null;
+                        if(!rider||Vector3.Distance(point,rider.transform.position)>.005f||
+                            trips!=c.EscalatorTrips){problems++;Report("FAIL movement during stop");}
+                        c.Escalators.SetSuspended(false);Report("resume after temporary stop "+start);
+                    }
                 }
                 while(!f.IsFinished&&c.Seconds<RoutePolicy.Limit+1)yield return null;
             }
@@ -238,7 +275,7 @@ public class StudyRunner : MonoBehaviour
                 if(!pass)foreach(var a in c.ActiveAgents.Take(6))Report(a.State+" "+a.Id+" "+a.transform.position);
             }
             if(mode=="visits")pass&=!f.Participating&&!f.Visiting&&f.JoinedAt>=3&&!f.PlayerFailed;
-            if(mode=="up"||mode=="rates"||((mode=="density"||mode=="teams")&&j[1]==0)){
+            if(mode=="up"||mode=="rates"||((extra||mode=="density"||mode=="teams")&&j[1]==0)){
                 Report("open="+c.OpenEscalators+" boardings="+c.EscalatorTrips);
                 if(c.OpenEscalators==0||c.EscalatorTrips==0)pass=false;
                 foreach(var a in c.ActiveAgents.Take(4))Report(a.State+" "+a.transform.position);
@@ -250,7 +287,9 @@ public class StudyRunner : MonoBehaviour
                 pass&=c.Spacing.RigCount>=c.TotalCrowd&&c.Load.Samples>0;
                 Report("outlines="+c.Spacing.Corrections+" residual="+c.Spacing.Residual.Sum()+" deep="+c.Spacing.DeepContacts+
                     " yields="+c.Spacing.YieldCount+" peak="+c.Load.Peak+" changes="+c.Load.Switches);
-                if(mode=="density"&&j[1]==2)pass&=c.EscalatorTrips==0;
+                if(extra)pass&=c.Passage.Trips>0;
+                if(mode=="handoff"&&index==6)pass&=c.Response.Revision==2&&GameSettings.BlockedMask==0;
+                if((extra||mode=="density")&&j[1]==2)pass&=c.EscalatorTrips==0;
                 bool clear=audit.Save(dir,++index);audit=null;
                 if(!clear)Report("CONTACT see density.csv and *_contacts.csv");
                 pass&=clear;

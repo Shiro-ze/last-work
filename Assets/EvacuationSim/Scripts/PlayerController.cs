@@ -185,6 +185,7 @@ public class PlayerController : MonoBehaviour
             if(Crowd){
                 CrowdSpacing.LimitStep(Crowd,transform.position,ref delta,false);
                 Crowd.Rescue.GuardOpening(transform.position,ref delta);
+                if(Crowd.AlarmTriggered)Crowd.Passage.GuardPlayer(transform.position,ref delta);
             }
             controller.Move(delta);
         }

@@ -138,6 +138,9 @@ public sealed class ExperimentLog
         add("load_samples",crowd.Load.Samples.ToString());
         add("peak_assigned",crowd.Load.Peak.ToString());
         add("voluntary_switches",crowd.Load.Switches.ToString());
+        add("gate_passages",crowd.Passage.Trips.ToString());
+        add("gate_queues",crowd.Passage.Holds.ToString());
+        add("gate_player_blocks",crowd.Passage.PlayerBlocks.ToString());
         add("arm_rigs",spacing.RigCount.ToString());
         add("outline_corrections",spacing.Corrections.ToString());
         add("arm_pair_frames",spacing.Residual[1].ToString());

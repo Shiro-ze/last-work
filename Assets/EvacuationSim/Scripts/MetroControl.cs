@@ -135,6 +135,8 @@ public class MetroControl:MonoBehaviour
     // 等场景组件完成初始化后再应用开局观察选项。
     void Start()
     {
+        priorMaximum=Time.maximumDeltaTime;
+        Time.maximumDeltaTime=Mathf.Min(priorMaximum,Mathf.Max(Time.fixedDeltaTime,MaxStep));
         if(GameSettings.FixedClock&&!GameSettings.Testing){
             priorStep=Time.captureDeltaTime;
             priorFps=Application.targetFrameRate;
@@ -186,6 +188,14 @@ public class MetroControl:MonoBehaviour
         else {if(flow.routeGuide)flow.routeGuide.gameObject.SetActive(true);flow.RestoreFloor();}
     }
     // 暂停同步冻结模拟时钟和音频，恢复时沿用手动选择的倍速。
+    // 切至后台时冻结演练，回到前台仍由用户主动继续，不能覆盖问答、地图或结算暂停。
+    void OnApplicationPause(bool background){
+        if(!background||GameSettings.Testing||!flow||!flow.crowd||!flow.crowd.AlarmTriggered||
+            flow.IsFinished||paused||Time.timeScale<=0||GameFlowManager.Confirming||
+            IncidentExercise.Pending||MetroAtlas.Visible||(settings&&settings.IsOpen)||!pauseLabel)return;
+        Pause();
+    }
+
     public void Pause()
     {
         paused=!paused;Time.timeScale=paused?0:rate; AudioListener.pause=paused;
@@ -194,7 +204,9 @@ public class MetroControl:MonoBehaviour
     }
     // 在一倍、两倍和四倍间循环，暂停时只更新待恢复的倍率。
     // 固定实验步长时只改变每秒请求的帧数。低性能设备可降低演示速度，模拟步长不变。
-    float priorStep;
+    // 倍速和低帧率组合时限制仿真时间推进量，避免一帧跨过排队线。
+    internal const float MaxStep=1f/30f;
+    float priorStep,priorMaximum;
     int priorFps;
     bool controlledClock;
     internal static void SetStep(float multiplier)
@@ -210,6 +222,7 @@ public class MetroControl:MonoBehaviour
     }
     void OnDestroy()
     {
+        if(priorMaximum>0)Time.maximumDeltaTime=priorMaximum;
         if(!controlledClock)return;
         Time.captureDeltaTime=priorStep;
         Application.targetFrameRate=priorFps;
@@ -229,6 +242,13 @@ public class MetroControl:MonoBehaviour
         if(Input.GetKeyDown(KeyCode.K)){MetroAtlas.Show(-1);return;}
         if(Input.GetKeyDown(KeyCode.Space))Pause();
         if(Input.GetKeyDown(KeyCode.F))Speed();
+        if(Input.GetKeyDown(KeyCode.F8)&&flow.crowd.AlarmTriggered&&!paused){
+            var e=flow.crowd.Escalators;
+            if(e&&e.SetSuspended(!e.Suspended)){
+                flow.crowd.Log.LogEvent("escalator_pause",e.Suspended?1:0);
+                flow.ui.FlashWarning(e.Suspended?"演练临时停梯，暂停登梯，按 F8 恢复":"演练恢复指定上行扶梯，按序登梯",4);
+            }
+        }
         if(Input.GetKeyDown(KeyCode.G))flow.crowd.Trigger();
         if(Observing)
         {

@@ -119,6 +119,7 @@ public sealed class StationResponse
     // 站厅、站台分散值守，使用实际可通行的导航位置。
     bool FreePost(Vector3 p){
         if((c.Flow.player.transform.position-p).sqrMagnitude<1.44f)return false;
+        if(!c.ClearOfGate(p))return false;
         foreach(var w in workers)if((w.nav.transform.position-p).sqrMagnitude<1.21f)return false;
         foreach(var a in c.ActiveAgents)if((a.transform.position-p).sqrMagnitude<1f)return false;
         return true;
@@ -291,6 +292,11 @@ public sealed class StationResponse
             if(w.Safe)continue;
             var n=w.nav;var j=w.job;
             if(!n.isOnNavMesh)continue;
+            if(c.Passage.Controlled(n,out bool crossing)){
+                if(w.animator&&w.animator.runtimeAnimatorController)w.animator.SetFloat("Speed",crossing?n.speed:0);
+                if(j!=null)j.lastProgress=now;
+                continue;
+            }
             if(w.animator&&w.animator.runtimeAnimatorController)w.animator.SetFloat("Speed",n.velocity.magnitude);
             if(j==null){
                 if(!w.leaving)CheckExit(w);

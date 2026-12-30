@@ -64,8 +64,8 @@ internal sealed class PassengerOutline
             Vector3 right=root.right;
             float sign=Mathf.Sign(Vector3.Dot(shoulder.position-root.position,right));
             Vector3 side=right*sign;
-            Bend(shoulder,elbow,Vector3.down+side*.06f-root.forward*.16f,tuck*.91f);
-            Bend(elbow,hand,Vector3.down+root.forward*.60f-side*.09f,tuck*.88f);
+            Bend(shoulder,elbow,Vector3.down-side*.055f-root.forward*.08f,tuck*.98f);
+            Bend(elbow,hand,Vector3.down+root.forward*.41f-side*.15f,tuck*.96f);
         }
         posed=true;
     }

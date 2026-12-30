@@ -39,6 +39,13 @@ public class EscalatorSystem : MonoBehaviour
 
     public bool Stopped=>prepared&&OpenCount==0;
     public bool Released {get;private set;}
+    public bool Suspended {get;private set;}
+    // 仅供演练模拟临时停梯。保持梯段和当前乘客的相对位置，恢复时仍受原来的间距限制。
+    internal bool SetSuspended(bool stop){
+        if(!Released||OpenCount==0||Suspended==stop)return false;
+        Suspended=stop;
+        return true;
+    }
     public int OpenCount {get;private set;}
     bool prepared;
     // Real certification, backup supply and operational authorization are represented
@@ -170,7 +177,11 @@ public class EscalatorSystem : MonoBehaviour
             if(p.z>g.upper.z+.81f){
                 step.z=Mathf.Max(step.z,g.upper.z+.82f-p.z);return false;
             }
-            if(p.z<g.lower.z-.59f)return false;
+            if(p.z<g.lower.z-.59f){
+                if(Suspended&&p.z+step.z>g.lower.z-.75f)step.z=Mathf.Min(0,step.z);
+                return false;
+            }
+            if(Suspended){step=Vector3.zero;return true;}
             // 按纵向进度求高度，同时平缓地把站位向梯段中线校正。
             float z=p.z+g.axis.z*stepSpeed*Time.deltaTime;
             if(z>=g.upper.z+.4f)landing=g;
@@ -190,6 +201,37 @@ public class EscalatorSystem : MonoBehaviour
         return false;
     }
     // 入口按运行速度分配一个登梯名额，并在上端留出脱离空间。
+    // 将上下平台附近的轮廓事件单独归类，供复盘定位。
+    internal bool NearLanding(Vector3 p){
+        foreach(var g in groups){
+            if(Mathf.Abs(p.x-g.lower.x)>1.8f)continue;
+            if(Mathf.Abs(p.y-g.lower.y)<.95f&&Mathf.Abs(p.z-g.lower.z)<3f)return true;
+            if(Mathf.Abs(p.y-g.upper.y)<.95f&&Mathf.Abs(p.z-g.upper.z)<2.4f)return true;
+        }
+        return false;
+    }
+    // 接驳区按真实梯口而非导航中心判断。在每次分离修正后执行，
+    // 避免下一次导航更新把候梯者推入不可侧移的连接段。
+    internal bool ProtectLanding(NavMeshAgent n){
+        if(!Released||!n.isActiveAndEnabled||!n.isOnNavMesh||n.isOnOffMeshLink)return false;
+        Vector3 p=n.nextPosition;
+        foreach(var g in groups){
+            if(!g.open)continue;
+            var d=p-g.lower;
+            if(Mathf.Abs(d.y)>.63f||d.z< -3.1f||d.z>1f||Mathf.Abs(d.x)>1.26f)continue;
+            // 保持固定等待线，切换放行状态时不把整排乘客瞬间向后推。
+            float near=Mathf.Abs(d.x);
+            float limit=Mathf.Min(g.lower.z-1.77f,g.entry.z-.66f)+Mathf.Max(0,near-.72f)*.85f;
+            if(p.z>limit){
+                // 靠近侧板外侧时沿横向退出，避免把相邻楼梯上的人推回站台。
+                if(near>1.07f&&p.z>g.lower.z-.94f)n.Move(Vector3.right*Mathf.Sign(d.x)*(1.27f-near));
+                else n.Move(Vector3.back*Mathf.Min(.085f,p.z-limit));
+            }
+            return true;
+        }
+        return false;
+    }
+
     public bool AdmissionPending(Vector3 origin)
     {
         foreach(var g in groups)if(g.open&&(origin-g.entry).sqrMagnitude<.38f)
@@ -222,9 +264,12 @@ public class EscalatorSystem : MonoBehaviour
                 var agent=a.Navigation;
                 if(!agent.enabled||!agent.isOnNavMesh||agent.pathPending||!agent.hasPath)continue;
                 float other=(a.transform.position-g.entry).sqrMagnitude;
-                if(agent.isOnOffMeshLink&&(agent.currentOffMeshLinkData.startPos-g.entry).sqrMagnitude<.38f)return false;
+                if(agent.isOnOffMeshLink&&(agent.currentOffMeshLinkData.startPos-g.entry).sqrMagnitude<.38f){
+                    if(!front.Navigation.isOnOffMeshLink||a.Id<front.Id)return false;
+                    continue;
+                }
                 // 在入口一米内按到梯级起点的距离排队，避免后到者斜穿队首。
-                if(other>1f)continue;
+                if(other>1.38f)continue;
                 var toStep=(a.transform.position-g.lower).sqrMagnitude;
                 if(toStep>distance+.0001f||Mathf.Abs(toStep-distance)<=.0001f&&a.Id>front.Id)continue;
                 var link=agent.isOnOffMeshLink?agent.currentOffMeshLinkData:agent.nextOffMeshLinkData;
@@ -237,7 +282,7 @@ public class EscalatorSystem : MonoBehaviour
 
     // 从开始接驳到前一个乘客完整离开入口，入梯区域仅允许一人通行。
     bool Reserved(Group g){
-        if(Time.time<g.nextSlot)return true;
+        if(Suspended||Time.time<g.nextSlot)return true;
         if(!g.boarding||g.boarding.Navigation.enabled)return false;
         return g.boarding.transform.position.z<g.lower.z+.36f;
     }
@@ -346,7 +391,7 @@ public class EscalatorSystem : MonoBehaviour
     // 梯级在各自的循环区间内移动，疏散准备后跳过已关闭的梯段。
     void Update()
     {
-        if(Stopped)return;
+        if(Stopped||Suspended)return;
         float dt = Time.deltaTime;
         for (int gi = 0; gi < groups.Count; gi++)
         {

@@ -17,7 +17,7 @@ public sealed class CrowdSpacing : MonoBehaviour
     internal int DeepContacts {get;private set;}
     internal float Peak {get;private set;}
     readonly System.Text.StringBuilder details=new System.Text.StringBuilder(
-        "time_s,id_a,id_b,part,depth_m,x_a,y_a,z_a,x_b,y_b,z_b,mobile_a,mobile_b\n");
+        "time_s,id_a,id_b,part,depth_m,x_a,y_a,z_a,x_b,y_b,z_b,mobile_a,mobile_b,level,zone\n");
     internal string Details=>details.ToString();
     static string Tag(int id)=>id==-100?"PC":id<0?"STAFF_"+(-id):"NPC_"+id;
     struct Body {
@@ -66,18 +66,21 @@ public sealed class CrowdSpacing : MonoBehaviour
         var list=c.ActiveAgents;
         for(int i=0;i<list.Count;i++){
             var a=list[i];
-            Limit(p,ref step,onRun,a.transform.position,.25f+a.Navigation.radius);
+            Limit(p,ref step,onRun,a.transform.position,(onRun||!a.Navigation.enabled?.38f:.285f)+a.Navigation.radius);
         }
-        foreach(var w in c.Response.workers)if(!w.Safe)Limit(p,ref step,onRun,w.nav.transform.position,.56f);
+        foreach(var w in c.Response.workers)if(!w.Safe)Limit(p,ref step,onRun,w.nav.transform.position,.605f);
     }
 
-    static void Move(ref Body b,Vector3 delta){
+    void Move(ref Body b,Vector3 delta){
         if(!b.mobile)return;
         if(b.nav.isOnOffMeshLink){b.mobile=false;return;}
         b.nav.Move(delta);
+        // 边界和两人间距必须在同一轮求解，末帧才夹回边界会把人重新推到一起。
+        crowd.Passage.ClearEdges(b.nav);
+        if(crowd.OpenEscalators>0)crowd.Escalators.ProtectLanding(b.nav);
         b.p=b.nav.nextPosition;
     }
-    static void YieldToPlayer(ref Body b,Vector3 player){
+    void YieldToPlayer(ref Body b,Vector3 player){
         Vector3 offset=b.p-player;
         if(offset.sqrMagnitude>1.1f||Mathf.Abs(offset.y)>.84f)return;
         offset.y=0;
@@ -105,19 +108,63 @@ public sealed class CrowdSpacing : MonoBehaviour
     }
 
     // 借用沿边界切向的空间，在拥挤的闸机和平台边缘让开正在通行的人。
-    static void Separate(ref Body b,Vector3 axis,float need,bool fixedOther){
+    void Separate(ref Body b,Vector3 axis,float need,bool fixedOther){
         var before=b.p;
         Move(ref b,axis*need);
         float obtained=Vector3.Dot(b.p-before,axis);
-        if(!fixedOther||obtained>=need*.3f||need<.025f||!b.mobile)return;
+        if(obtained>=need*.3f||need<.025f||!b.mobile)return;
+        if(!fixedOther&&crowd.ClearOfGate(b.p))return;
         Vector3 tangent=Vector3.Cross(Vector3.up,axis);
         if((b.id&1)==0)tangent=-tangent;
         float shift=Mathf.Min(.11f,need);
         Move(ref b,tangent*shift);
         if((b.p-before).sqrMagnitude<.08f*shift*shift)Move(ref b,-tangent*shift);
     }
+    // 队列受到两侧栏杆限制时，沿两人中心连线推开可能完全无效。
+    // 在可达的短步中选取能减少最深局部交叠、同时保留周围人净距的方向。
+    float Discomfort(int index,int count,Vector3 p){
+        ref Body a=ref bodies[index];
+        float worst=0;
+        for(int j=0;j<count;j++){
+            if(j==index)continue;
+            ref Body b=ref bodies[j];
+            var d=b.p-p;
+            if(d.sqrMagnitude>1.44f||Mathf.Abs(d.y)>.85f)continue;
+            float clearance=Mathf.Min(.53f,a.radius+b.radius-.07f);
+            float cost=Mathf.Max(a.outline.Contact(b.outline,d,out _),clearance-d.magnitude);
+            cost+=Mathf.Max(0,.43f-d.magnitude)*3f;
+            worst=Mathf.Max(worst,cost);
+        }
+        return worst;
+    }
+    void Ease(int index,int count){
+        ref Body a=ref bodies[index];
+        if(!a.mobile||a.nav.isOnOffMeshLink)return;
+        float best=Discomfort(index,count,a.p);
+        if(best<=.035f)return;
+        float radius=Mathf.Min(.059f,best+.004f);
+        Vector3 shift=Vector3.zero;
+        for(int k=0;k<8;k++){
+            var delta=new Vector3(Mathf.Cos(k*Mathf.PI/4),0,Mathf.Sin(k*Mathf.PI/4))*radius;
+            if(a.nav.Raycast(a.p+delta,out var wall))continue;
+            float score=Discomfort(index,count,a.p+delta);
+            if(score<best-.001f){best=score;shift=delta;}
+        }
+        if(shift.sqrMagnitude>0)Move(ref a,shift);
+    }
+    void EasePairs(int count){
+        for(int i=0;i<count-1;i++)for(int j=i+1;j<count;j++){
+            var a=bodies[i];var b=bodies[j];
+            if(!a.mobile&&!b.mobile)continue;
+            var d=b.p-a.p;
+            if(d.sqrMagnitude>1.44f||(d.sqrMagnitude>.2025f&&a.outline.Contact(b.outline,d,out _)<=.035f))continue;
+            Ease(i,count);Ease(j,count);
+            if((bodies[i].p-bodies[j].p).sqrMagnitude<.1764f){Ease(i,count);Ease(j,count);}
+        }
+    }
     void Solve(bool final){
         if(crowd==null||!crowd.AlarmTriggered||crowd.Flow.IsFinished||crowd.PastLimit||Time.timeScale==0)return;
+        if(!final)crowd.Passage.Step();
         var agents=crowd.ActiveAgents;
         int count=0;
         for(int i=0;i<agents.Count;i++){
@@ -132,7 +179,7 @@ public sealed class CrowdSpacing : MonoBehaviour
             if(!final)for(int i=0;i<count;i++)if(bodies[i].mobile)YieldToPlayer(ref bodies[i],p);
             bodies[count++]=new Body{p=p,id=-100,radius=.31f,outline=outlines[outlines.Length-1]};
         }
-        if(count<2)return;
+        if(count==0)return;
         // 动画采样在 LateUpdate 中进行，避免每轮迭代反复访问骨骼。
         if(final)for(int i=0;i<count;i++){
             var shape=bodies[i].outline;
@@ -142,12 +189,16 @@ public sealed class CrowdSpacing : MonoBehaviour
                     var delta=bodies[j].p-bodies[i].p;
                     if(Mathf.Abs(delta.x)<1.2f)nearest=Mathf.Min(nearest,delta.sqrMagnitude);
                 }
+                var n=bodies[i].nav;
+                if(!bodies[i].mobile||!crowd.ClearOfGate(bodies[i].p)||
+                    (crowd.OpenEscalators>0&&crowd.Escalators.ProtectLanding(n)))nearest=0;
+                if(bodies[i].mobile)bodies[i].p=n.nextPosition;
                 shape.Fold(Mathf.Sqrt(nearest));
             }
             shape.Sample();
         }
         float step=Mathf.Min(.16f,Time.deltaTime*2.2f);
-        for(int pass=0;pass<(final?6:3);pass++){
+        for(int pass=0;pass<(final?12:3);pass++){
             bool contact=false;
             Sort(count);
             for(int i=0;i<count-1;i++)
@@ -173,15 +224,38 @@ public sealed class CrowdSpacing : MonoBehaviour
                     }
                 }
                 if(need<.002f)continue;
+                if(pass>=6){
+                    // 最后一组迭代只修复净距不足的人员对，逐步减小步幅，避免把压力反复传给邻居。
+                    if(d>.48f)continue;
+                    need=Mathf.Min(need,.50f-d);
+                }
                 var axis=d<.001f?((a.id+b.id)%2==0?Vector3.right:Vector3.forward):delta/d;
                 float shift=both?Mathf.Min(final?.12f:step,need*.51f):Mathf.Min(final?.26f:Mathf.Max(.095f,step),need);
+                if(pass>=6&&pass<9&&both&&d<.48f){
+                    // 在机柜前沿能向前的距离有限，沿柜面分开仍过近的人员。
+                    if(!crowd.ClearOfGate(a.p)||!crowd.ClearOfGate(b.p)){
+                        float side=Mathf.Sign(delta.x)*Mathf.Min(.052f,(.50f-d)*.4f);
+                        Move(ref a,Vector3.left*side);
+                        Move(ref b,Vector3.right*side);
+                        contact=true;continue;
+                    }
+                }
                 if(a.mobile)Separate(ref a,-axis,shift,!both);
                 if(b.mobile)Separate(ref b,axis,shift,!both);
                 contact=true;
             }
             if(!contact)break;
         }
-        if(final)Measure(count);
+        if(final){
+            for(int i=0;i<count;i++)if(bodies[i].mobile){
+                var nav=bodies[i].nav;
+                crowd.Passage.ClearEdges(nav);
+                if(crowd.OpenEscalators>0)crowd.Escalators.ProtectLanding(nav);
+                bodies[i].p=nav.nextPosition;
+            }
+            EasePairs(count);
+            Measure(count);
+        }
     }
     // 按每对角色每帧记一次。区分轻微接触与超过五厘米的局部交叠。
     void Measure(int count){
@@ -197,8 +271,10 @@ public sealed class CrowdSpacing : MonoBehaviour
                 if(GameSettings.Trace&&DeepContacts<=1000){
                     var a=bodies[i];var b=bodies[j];
                     details.AppendFormat(System.Globalization.CultureInfo.InvariantCulture,
-                        "{0:F3},{1},{2},{3},{4:F4},{5:F2},{6:F2},{7:F2},{8:F2},{9:F2},{10:F2},{11},{12}\n",
-                        crowd.Seconds,Tag(a.id),Tag(b.id),part,depth,a.p.x,a.p.y,a.p.z,b.p.x,b.p.y,b.p.z,a.mobile,b.mobile);
+                        "{0:F3},{1},{2},{3},{4:F4},{5:F2},{6:F2},{7:F2},{8:F2},{9:F2},{10:F2},{11},{12},{13},{14}\n",
+                        crowd.Seconds,Tag(a.id),Tag(b.id),part,depth,a.p.x,a.p.y,a.p.z,b.p.x,b.p.y,b.p.z,a.mobile,b.mobile,crowd.Flow.FloorOf(a.p.y),
+                        !crowd.ClearOfGate(a.p)||!crowd.ClearOfGate(b.p)?"gate":
+                        crowd.Escalators&&(crowd.Escalators.NearLanding(a.p)||crowd.Escalators.NearLanding(b.p))?"landing":"other");
                 }
             }
             Peak=Mathf.Max(Peak,depth);

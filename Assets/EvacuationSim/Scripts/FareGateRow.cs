@@ -7,7 +7,7 @@ using UnityEngine.AI;
 public sealed class FareGateRow : MonoBehaviour
 {
     // 相邻通道中心距、机体尺寸和连接端点偏移均以米为单位。
-    public const float Pitch = 1.90f, Width = .49f, Depth = 1.17f, Approach = .99f;
+    public const float Pitch = 1.90f, Width = .49f, Depth = 1.17f, Approach = 1.52f;
     public int halfCount;
     public float halfHall;
     public float Side => Mathf.Sign(transform.position.z);
@@ -67,18 +67,33 @@ public sealed class FareGateRow : MonoBehaviour
         }
         return false;
     }
+    // 闸道按相邻三条循环分组。只改变疏散时寻路的相对代价，不限制备选闸道。
+    internal const int FirstLaneArea=4, LaneGroups=3;
     void Connect(int lane){
         var data=new NavMeshLinkData {
-            agentTypeID=0,area=0,costModifier=1f,width=0,bidirectional=Released,
+            agentTypeID=0,area=Released?FirstLaneArea+(lane+halfCount)%LaneGroups:0,
+            costModifier=Released?-1f:1f,width=0,bidirectional=Released,
             startPosition=From(lane),endPosition=To(lane)
         };
         links[lane+halfCount]=NavMesh.AddLink(data);
     }
+    float[] blockedAt;
     void Update(){
-        if(held<=0||!incident||!incident.AlarmTriggered||incident.PastLimit||Time.time<nextReview)return;
+        if(!incident||!incident.AlarmTriggered||incident.PastLimit||Time.time<nextReview)return;
         nextReview=Time.time+.25f;
+        if(incident.Flow.IsFinished||Time.timeScale<=0)return;
+        if(blockedAt==null)blockedAt=new float[Count];
+        for(int j=0;j<Count;j++){
+            if(!incident.Passage.BlockedByPlayer(this,j-halfCount)){blockedAt[j]=0;continue;}
+            if(blockedAt[j]==0)blockedAt[j]=Time.time;
+            if(Time.time-blockedAt[j]>2&&links[j].valid){
+                links[j].Remove();held++;
+                incident.Log.LogEvent("gate_detour",j);
+            }
+        }
+        if(held<=0)return;
         for(int lane=-halfCount;lane<=halfCount;lane++){
-            if(links[lane+halfCount].valid||OccupiedByWaitingPerson(lane))continue;
+            if(links[lane+halfCount].valid||blockedAt[lane+halfCount]>0||OccupiedByWaitingPerson(lane))continue;
             Connect(lane);
             if(links[lane+halfCount].valid)held--;
         }

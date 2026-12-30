@@ -43,6 +43,8 @@ public class CrowdManager : MonoBehaviour
     public Transform[] Destinations{get;private set;}
     readonly List<Vector3> starts=new List<Vector3>();
     // 从编辑器单独进入车站时也要先同步车站编号。
+    internal PassageControl Passage {get;private set;}
+    FareGateRow[] gateRows;
     internal ExitLoad Load {get;private set;}
     public CrowdSpacing Spacing {get;private set;}
     public StationResponse Response {get;private set;}
@@ -53,6 +55,7 @@ public class CrowdManager : MonoBehaviour
     {
         Flow=FindObjectOfType<GameFlowManager>();
         Destinations=Flow.exitPoints.Length>0?Flow.exitPoints:new[]{exitPoint};
+        gateRows=FindObjectsOfType<FareGateRow>();
         crowdSize=GameSettings.Count;b2Count=Mathf.RoundToInt(crowdSize*.7f);
         // 只在生成过程中使用本轮种子，结束后恢复 Unity 原有的全局随机状态。
         Log=new ExperimentLog(this);var state=Random.state;
@@ -65,14 +68,31 @@ public class CrowdManager : MonoBehaviour
         Response=new StationResponse(this);
         Spacing.Init(this);
         Load=new ExitLoad(this);
+        Passage=new PassageControl(this);
         if(TotalCrowd!=crowdSize){Debug.LogError("无法放置所有乘客 "+TotalCrowd+"/"+crowdSize);if(ui)ui.FlashWarning("乘客生成不足，当前轮次将标记为无效",8);}
         UpdateHud();
     }
     // 采样点必须靠近指定楼面，并与已放置乘客和玩家保持间距。
+    internal bool ClearOfGate(Vector3 pos){
+        foreach(var row in gateRows){
+            Vector3 d=pos-row.transform.position;
+            if(Mathf.Abs(d.y)<.65f&&Mathf.Abs(d.x)<row.Edge+.5f&&Mathf.Abs(d.z)<1.68f)return false;
+        }
+        return true;
+    }
     bool ValidStart(Vector3 pos,out Vector3 result)
     {
         result=pos;
         if(!NavMesh.SamplePosition(pos,out var hit,1.3f,NavMesh.AllAreas)||Mathf.Abs(hit.position.y-pos.y)>.42f)return false;
+        if(!ClearOfGate(hit.position)){
+            var safe=hit.position;
+            foreach(var row in gateRows){
+                var d=safe-row.transform.position;
+                if(Mathf.Abs(d.y)<.65f&&Mathf.Abs(d.z)<1.69f)
+                    safe.z=row.transform.position.z+Mathf.Sign(d.z)*1.78f;
+            }
+            if(!NavMesh.SamplePosition(safe,out hit,.2f,NavMesh.AllAreas)||!ClearOfGate(hit.position))return false;
+        }
         foreach(var v in starts)if((v-hit.position).sqrMagnitude<.54f)return false;
         if((hit.position-Flow.player.transform.position).sqrMagnitude<1.3f)return false;
         result=hit.position;return true;

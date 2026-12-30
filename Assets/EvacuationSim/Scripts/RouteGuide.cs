@@ -121,6 +121,9 @@ public class RouteGuide : MonoBehaviour
         var equipment=drill.crowd.Escalators;
         if(GameSettings.Mask==0){selected=-1;mainLine.positionCount=0;return;}
         if(equipment&&equipment.Boarding(player.transform.position))return;
+        // 玩家穿过闸机时暂时保留同一条引导线，防止近距离改道诱发横切。
+        if(selected>=0&&GameSettings.IsOpen(selected)&&mainLine.positionCount>1&&
+            !drill.crowd.ClearOfGate(player.transform.position))return;
         selected=RoutePolicy.Choose(drill.crowd,player.transform.position,null,selected,-1,out _,out var best,false);
         // 无可达路线时定时提醒，清除失效折线，避免继续指向关闭通道。
         if(selected<0 && GameSettings.Mask!=0 && Time.time>=notice){
