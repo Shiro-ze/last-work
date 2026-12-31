@@ -40,19 +40,24 @@ public class StudyRunner : MonoBehaviour
     // 同时检查相邻帧内相对位移的最近点，以区分穿行和瞬时挤靠。
     sealed class Audit {
         readonly CrowdManager crowd;
-        readonly Vector3[] previous=new Vector3[89],now=new Vector3[89];
-        readonly bool[] known=new bool[89];
-        readonly int[] ids=new int[89];
+        readonly Vector3[] previous,now;
+        readonly int staffStart,playerIndex;
+        readonly bool[] known;
+        readonly int[] ids;
         readonly System.Text.StringBuilder samples=new System.Text.StringBuilder(
             "frame,time_s,id1,id2,gap_m,linear_min_m,x1,y1,z1,x2,y2,z2,state1,state2\n");
         static readonly System.Globalization.CultureInfo ci=System.Globalization.CultureInfo.InvariantCulture;
         int frames,close,sweep,watch;
         float nearest=float.MaxValue,minStaff=float.MaxValue,minPC=float.MaxValue;
-        public Audit(CrowdManager owner){crowd=owner;}
-        static string Label(int id)=>id==88?"PC":id>=80?"STAFF_"+(id-79):"NPC_"+id;
+        public Audit(CrowdManager owner){
+            crowd=owner;staffStart=owner.TotalCrowd;playerIndex=staffStart+owner.Response.workers.Count;
+            int size=playerIndex+1;
+            previous=new Vector3[size];now=new Vector3[size];known=new bool[size];ids=new int[size];
+        }
+        string Label(int id)=>id==playerIndex?"PC":id>=staffStart?"STAFF_"+(id-staffStart+1):"NPC_"+id;
         string State(int id){
-            if(id==88)return "player";
-            if(id>=80)return crowd.Response.workers[id-80].State;
+            if(id==playerIndex)return "player";
+            if(id>=staffStart)return crowd.Response.workers[id-staffStart].State;
             foreach(var a in crowd.ActiveAgents)if(a.Id==id)return a.State;
             return "";
         }
@@ -65,10 +70,10 @@ public class StudyRunner : MonoBehaviour
             }
             for(int k=0;k<crowd.Response.workers.Count;k++){
                 var w=crowd.Response.workers[k];
-                if(!w.Safe){ids[count++]=80+k;now[80+k]=w.nav.transform.position;}
+                if(!w.Safe){ids[count++]=staffStart+k;now[staffStart+k]=w.nav.transform.position;}
             }
             if(crowd.Flow.PlayerPresent&&!crowd.Flow.PlayerArrived){
-                ids[count++]=88;now[88]=crowd.Flow.player.transform.position;
+                ids[count++]=playerIndex;now[playerIndex]=crowd.Flow.player.transform.position;
             }
             frames++;
             for(int i=0;i<count;i++){
@@ -77,8 +82,8 @@ public class StudyRunner : MonoBehaviour
                     int b=ids[j];
                     Vector3 d=now[b]-now[a];
                     float square=d.sqrMagnitude;
-                    if(b==88)minPC=Mathf.Min(minPC,square);
-                    else if(b>=80)minStaff=Mathf.Min(minStaff,square);
+                    if(b==playerIndex)minPC=Mathf.Min(minPC,square);
+                    else if(b>=staffStart)minStaff=Mathf.Min(minStaff,square);
                     else nearest=Mathf.Min(nearest,square);
                     float swept=square;
                     if(known[a]&&known[b]){

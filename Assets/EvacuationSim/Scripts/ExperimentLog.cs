@@ -146,8 +146,16 @@ public sealed class ExperimentLog
         add("arm_pair_frames",spacing.Residual[1].ToString());
         add("bag_pair_frames",spacing.Residual[2].ToString());
         add("chair_pair_frames",spacing.Residual[3].ToString());
+        add("shoulder_pair_frames",spacing.Residual[4].ToString());
+        add("foot_pair_frames",spacing.Residual[5].ToString());
+        add("vest_pair_frames",spacing.Residual[6].ToString());
+        add("mesh_samples",spacing.Review.Count.ToString());
+        add("mesh_intersections",spacing.Review.Intersections.ToString());
+        add("mesh_skipped",spacing.Review.Skipped.ToString());
+        add("outline_omitted",Mathf.Max(0,spacing.DeepContacts-CrowdSpacing.DetailLimit).ToString());
         add("outline_over_5cm",spacing.DeepContacts.ToString());
         add("outline_peak_m",spacing.Peak.ToString("F4",ci));
+        add("staff_exchanges",crowd.Response.Handovers.ToString());
         add("staff_yields",spacing.YieldCount.ToString());
         add("yield_step_m",spacing.YieldMetres.ToString("F3",ci));
         add("position_sample_s",crowd.SampleSeconds.ToString("F3",ci));
@@ -234,6 +242,7 @@ public sealed class ExperimentLog
         if(GameSettings.Trace){
             all["_loads.csv"]=crowd.Load.Csv;
             all["_outlines.csv"]=crowd.Spacing.Details;
+            all["_mesh.json"]=crowd.Spacing.Review.Export();
         }
         if(crowd.Flow.TimedOut)all.Add("_failed_routes.csv",crowd.Flow.Routes.Export());
         if(GameSettings.Trace)all.Add("_trace.csv",path.ToString());

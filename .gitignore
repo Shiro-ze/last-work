@@ -103,3 +103,10 @@
 .env.*
 .DS_Store
 Thumbs.db
+
+!/Builds/*_3.0.0_Windows_x64.zip
+!/Builds/*_3.0.0_Windows_x64.sha256
+!/Builds/Metro300/
+!/Builds/Metro300/**
+/Builds/Metro300/QA/
+/Builds/Metro300/*_BurstDebugInformation_DoNotShip/

@@ -805,7 +805,7 @@ public static class StationInteriors
             EditorSceneManager.RestoreSceneManagerSetup(setup);
             BuildCheck.Verify();
             Note("Verified 640 routes");
-            PlayerSettings.bundleVersion="2.9.0";AssetDatabase.SaveAssets();
+            PlayerSettings.bundleVersion="3.0.0";AssetDatabase.SaveAssets();
             Note("Complete");
         }catch(Exception e){Note(e.ToString());throw;}
         finally{EditorSceneManager.RestoreSceneManagerSetup(setup);}

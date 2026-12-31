@@ -23,6 +23,8 @@ public sealed class StationResponse
         public Animator animator;
         internal Job job;
         internal float nextTarget;
+        internal Vector3 heading;
+        internal float yieldUntil;
         internal bool leaving;
         internal int revision=-1;
         public int target=-1,actual=-1,assignments;
@@ -230,7 +232,7 @@ public sealed class StationResponse
             var w=item.worker;var j=item.job;
             if(w.job!=null||j.owner!=null||!w.nav.SetDestination(item.point))continue;
             // 接应途中允许逆向穿过疏散队列。会合后交还通行优先权，避免站务把被护送人推在前面。
-            w.nav.avoidancePriority=12+w.id;
+            w.nav.avoidancePriority=12+w.id;w.nav.stoppingDistance=.84f;w.heading=Vector3.zero;w.yieldUntil=0;
             j.owner=w;w.job=j;w.assignments++;w.nextTarget=0;
             j.assigned=j.lastProgress=c.Seconds;j.remaining=float.MaxValue;
             Event(j,"assign",item.score,item.distance);
@@ -281,6 +283,90 @@ public sealed class StationResponse
         }
         w.nextTarget=now+(w.target<0?1:3);
     }
+    // 在可见的同侧会合。设备任务可能在不可步行的轿厢里，仍由设备逻辑接管。
+    static bool Reachable(Worker w,Job j,Vector3 dest){
+        var n=w.nav;
+        if(Mathf.Abs(n.transform.position.y-dest.y)>=.7f||(n.transform.position-dest).sqrMagnitude>=1.95f*1.95f)return false;
+        if(!j.person)return true;
+        if(n.isOnOffMeshLink)return false;
+        if(!NavMesh.SamplePosition(dest,out var hit,.42f,n.areaMask))return false;
+        return !n.Raycast(hit.position,out var edge)||(edge.position-dest).sqrMagnitude<.10f;
+    }
+    // 狭窄处只跟随，开阔处保留侧后方视野，不把受助者脚下当目的地。
+    void Escort(Worker w,EvacueeAgent person,float now){
+        var n=w.nav;var a=person.Navigation;
+        var p=person.transform.position;
+        Vector3 forward=a.isActiveAndEnabled&&a.isOnNavMesh?a.velocity:Vector3.zero;
+        forward.y=0;
+        if(forward.sqrMagnitude>.09f)w.heading=forward.normalized;
+        if(w.heading.sqrMagnitude<.5f)w.heading=person.transform.forward;
+        Vector3 tail=p-w.heading*(Get(person.Id).role==Role.Wheelchair?1.03f:.89f);
+        Vector3 side=Vector3.Cross(Vector3.up,w.heading);
+        if(Vector3.Dot(n.transform.position-p,side)<0)side=-side;
+        bool tight=!c.ClearOfGate(p)||(c.Escalators&&c.Escalators.NearLanding(p));
+        if(!tight)foreach(var other in c.ActiveAgents){
+            if(other!=person&&(other.transform.position-p).sqrMagnitude<1.44f){tight=true;break;}
+        }
+        var dest=p;
+        if(a.isActiveAndEnabled&&a.isOnNavMesh&&!a.isOnOffMeshLink){
+            // 路线反转时，受助者的实际速度可能被避让修正反复翻转。停滞后按下一导航段
+            // 重新定向，站务在当前一侧退让。只选可直达的短步，不穿越受助者或障碍物。
+            if(person.State=="stalled")w.yieldUntil=now+2;
+            var delta=n.transform.position-p;
+            if(now<w.yieldUntil&&delta.sqrMagnitude<2.56f&&!a.pathPending&&a.hasPath){
+                var axis=a.steeringTarget-p;axis.y=0;
+                if(axis.sqrMagnitude>.001f){
+                    axis.Normalize();
+                    w.heading=axis;
+                    float sign=Vector3.Dot(delta,axis)>.03f?1f:-1f;
+                    for(int i=0;i<3;i++){
+                        var point=p+axis*sign*(1.55f-.23f*i);
+                        if(!NavMesh.SamplePosition(point,out var safe,.39f,n.areaMask)||
+                           (safe.position-p).sqrMagnitude<1.02f||n.Raycast(safe.position,out _))continue;
+                        n.stoppingDistance=.12f;
+                        if(!n.pathPending)n.SetDestination(safe.position);
+                        w.nextTarget=now+.34f;return;
+                    }
+                }
+            }
+            for(int i=tight?1:0;i<2;i++){
+                var desired=i==0?tail+side*.44f:tail;
+                if(!NavMesh.SamplePosition(desired,out var h,.25f,n.areaMask)||
+                    (h.position-p).sqrMagnitude<.52f||a.Raycast(h.position,out _))continue;
+                dest=h.position;break;
+            }
+        }
+        n.stoppingDistance=dest==p?.9f:.19f;
+        if(!n.pathPending&&(!n.hasPath||(dest-n.destination).sqrMagnitude>.032f))n.SetDestination(dest);
+        w.nextTarget=now+(tight?.24f:.38f);
+    }
+    // 狭窄通道里，两名待接应者可能恰好挡住彼此的站务。
+    // 仅当双方都真实可达对方目标、原路停滞且总路程明显缩短时，成对交换未接触的任务。
+    // 不改变人员求助资格，不重新分配已会合、设备救援或正在撤离的站务。
+    int handovers;
+    internal int Handovers=>handovers;
+    bool Exchange(Worker first,Job a,float now){
+        if(!a.person||a.contact||a.done||now-a.lastProgress<3||first.nav.isOnOffMeshLink)return false;
+        Vector3 p=first.nav.transform.position,x=a.person.transform.position;
+        foreach(var other in workers){
+            var b=other.job;
+            if(other==first||other.Safe||other.leaving||b==null||!b.person||b.done||b.contact||
+                !other.nav.isOnNavMesh||other.nav.isOnOffMeshLink||now-b.lastProgress<3)continue;
+            Vector3 q=other.nav.transform.position,y=b.person.transform.position;
+            if(Vector3.Distance(p,y)+Vector3.Distance(q,x)+1>=Vector3.Distance(p,x)+Vector3.Distance(q,y))continue;
+            if(!Reachable(first,b,y)||!Reachable(other,a,x))continue;
+            // 更新两个所有者后再检查接触，沿用同一条会合判据。保留最初的求助时间。
+            first.job=b;b.owner=first;other.job=a;a.owner=other;
+            first.nextTarget=other.nextTarget=0;first.assignments++;other.assignments++;
+            first.heading=other.heading=Vector3.zero;
+            a.lastProgress=b.lastProgress=a.assigned=b.assigned=now;
+            a.remaining=b.remaining=float.MaxValue;
+            first.nav.SetDestination(y);other.nav.SetDestination(x);
+            Event(a,"exchange");Event(b,"exchange");handovers++;
+            return true;
+        }
+        return false;
+    }
     public void Update(){
         if(c.PastLimit)return;
         Sample();
@@ -304,7 +390,7 @@ public sealed class StationResponse
             }
             if(!j.contact){
                 Vector3 dest=j.person?j.person.transform.position:j.point;
-                if(Mathf.Abs(n.transform.position.y-dest.y)<.7f&&Vector3.Distance(n.transform.position,dest)<1.95f){
+                if(Reachable(w,j,dest)){
                     n.avoidancePriority=77+w.id;
                     j.arrival=now;Event(j,"contact");
                     if(j.person){
@@ -312,16 +398,16 @@ public sealed class StationResponse
                     }
                 }else if(!n.pathPending){
                     if(n.hasPath&&n.remainingDistance>.01f&&n.remainingDistance<j.remaining-.4f){j.remaining=n.remainingDistance;j.lastProgress=now;}
+                    if(Exchange(w,j,now))continue;
                     if(now-j.lastProgress>12&&!n.isOnOffMeshLink){
                         n.avoidancePriority=77+w.id;
                         Event(j,"retry");w.job=null;j.owner=null;n.ResetPath();nextDispatch=now;
                     }
                 }
             }
-            // 接应后每半秒更新跟随目标。协助完成时，人员仍须实际走出开放出口。
+            // 接应后按周围净空刷新跟随位置。协助完成时，人员仍须实际走出开放出口。
             if(j.contact&&j.person&&now>=w.nextTarget&&!n.isOnOffMeshLink){
-                w.nextTarget=now+.5f;
-                n.SetDestination(j.person.transform.position);
+                Escort(w,j.person,now);
             }
         }
 

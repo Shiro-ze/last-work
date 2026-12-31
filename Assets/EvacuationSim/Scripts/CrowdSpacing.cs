@@ -13,19 +13,21 @@ public sealed class CrowdSpacing : MonoBehaviour
     internal int Corrections {get;private set;}
     internal int YieldCount=>corridor.Count;
     internal float YieldMetres=>corridor.Metres;
-    internal int[] Residual {get;}=new int[4];
+    internal int[] Residual {get;}=new int[7];
     internal int DeepContacts {get;private set;}
     internal float Peak {get;private set;}
     readonly System.Text.StringBuilder details=new System.Text.StringBuilder(
         "time_s,id_a,id_b,part,depth_m,x_a,y_a,z_a,x_b,y_b,z_b,mobile_a,mobile_b,level,zone\n");
+    internal const int DetailLimit=4000;
     internal string Details=>details.ToString();
-    static string Tag(int id)=>id==-100?"PC":id<0?"STAFF_"+(-id):"NPC_"+id;
+    internal readonly MeshReview Review=new MeshReview();
+    internal static string Tag(int id)=>id==-100?"PC":id<0?"STAFF_"+(-id):"NPC_"+id;
     struct Body {
         public Vector3 p;
         public NavMeshAgent nav;
         public int id;
         public float radius;
-        public bool mobile;
+        public bool mobile,approachingAid;
         public PassengerOutline outline;
     }
     Body[] bodies;
@@ -40,7 +42,7 @@ public sealed class CrowdSpacing : MonoBehaviour
             if(shape.Rigged)RigCount++;
         }
         foreach(var w in owner.Response.workers){
-            var shape=new PassengerOutline(w.nav.transform,StationResponse.Role.Public);
+            var shape=new PassengerOutline(w.nav.transform,StationResponse.Role.Public,staff:true);
             outlines[GameSettings.Count+w.id-1]=shape;
             if(shape.Rigged)RigCount++;
         }
@@ -130,18 +132,28 @@ public sealed class CrowdSpacing : MonoBehaviour
             ref Body b=ref bodies[j];
             var d=b.p-p;
             if(d.sqrMagnitude>1.44f||Mathf.Abs(d.y)>.85f)continue;
-            float clearance=Mathf.Min(.53f,a.radius+b.radius-.07f);
+            float clearance=Clearance(a,b);
             float cost=Mathf.Max(a.outline.Contact(b.outline,d,out _),clearance-d.magnitude);
             cost+=Mathf.Max(0,.43f-d.magnitude)*3f;
             worst=Mathf.Max(worst,cost);
         }
         return worst;
     }
+    // 同行中的站务背心有硬边，携物者转向需要额外余量。普通乘客不增加导航半径。
+    static float Clearance(Body a,Body b){
+        // 站务逆行时，窄道两侧的可行中心线有时仅相距 0.59 米。
+        // 让行中的两列按实际肩、背心、足部和器具包络求解，避免仅因额外舒适余量互锁。
+        if(a.approachingAid||b.approachingAid)return .565f;
+        bool staff=a.outline.Staff||b.outline.Staff;
+        float minimum=staff?.655f:.565f;
+        if(a.outline.Wide||b.outline.Wide)minimum+=a.outline.Turning||b.outline.Turning?.12f:.075f;
+        return minimum;
+    }
     void Ease(int index,int count){
         ref Body a=ref bodies[index];
         if(!a.mobile||a.nav.isOnOffMeshLink)return;
         float best=Discomfort(index,count,a.p);
-        if(best<=.035f)return;
+        if(best<=.014f)return;
         float radius=Mathf.Min(.059f,best+.004f);
         Vector3 shift=Vector3.zero;
         for(int k=0;k<8;k++){
@@ -157,7 +169,7 @@ public sealed class CrowdSpacing : MonoBehaviour
             var a=bodies[i];var b=bodies[j];
             if(!a.mobile&&!b.mobile)continue;
             var d=b.p-a.p;
-            if(d.sqrMagnitude>1.44f||(d.sqrMagnitude>.2025f&&a.outline.Contact(b.outline,d,out _)<=.035f))continue;
+            if(d.sqrMagnitude>1.44f||(d.sqrMagnitude>.29f&&a.outline.Contact(b.outline,d,out _)<=.018f))continue;
             Ease(i,count);Ease(j,count);
             if((bodies[i].p-bodies[j].p).sqrMagnitude<.1764f){Ease(i,count);Ease(j,count);}
         }
@@ -166,13 +178,18 @@ public sealed class CrowdSpacing : MonoBehaviour
         if(crowd==null||!crowd.AlarmTriggered||crowd.Flow.IsFinished||crowd.PastLimit||Time.timeScale==0)return;
         if(!final)crowd.Passage.Step();
         var agents=crowd.ActiveAgents;
+        if(!final&&crowd.Response.Enabled)corridor.OpenLane();
         int count=0;
         for(int i=0;i<agents.Count;i++){
             var a=agents[i];
             if(!final&&crowd.Response.Enabled)corridor.Step(a);
             Add(count++,a.Navigation,a.Id,a.State=="help");
         }
-        foreach(var w in crowd.Response.workers)if(!w.Safe)Add(count++,w.nav,-w.id,false);
+        foreach(var w in crowd.Response.workers)if(!w.Safe){
+            Add(count,w.nav,-w.id,false);
+            bodies[count].approachingAid=corridor.NeedsLane(w);
+            count++;
+        }
         var f=crowd.Flow;
         if(f.PlayerPresent&&!f.PlayerArrived&&f.player){
             Vector3 p=f.player.transform.position;
@@ -210,7 +227,13 @@ public sealed class CrowdSpacing : MonoBehaviour
                 if((!a.mobile&&!b.mobile)||Mathf.Abs(delta.y)>.85f)continue;
                 bool both=a.mobile&&b.mobile;
                 // 在网格连接上不能横移的角色需要额外空间，给下一帧跨过入口留出余量。
-                float gap=a.radius+b.radius-(both?(final?.09f:.06f):0f);
+                float gap=Mathf.Max(Clearance(a,b),a.radius+b.radius-(both?(final?.09f:.06f):0f));
+                if(!both)gap=Mathf.Max(gap,.68f);
+                // 更新前按相对速度预留一个时间步，仅为正在相向接近的角色提前制动。
+                if(!final&&both&&pass==0&&delta.sqrMagnitude<1f){
+                    var closing=Vector3.Dot(a.nav.velocity-b.nav.velocity,delta.normalized);
+                    gap+=Mathf.Clamp(closing*Time.deltaTime,0,.054f);
+                }
                 if(delta.sqrMagnitude>gap*gap&&(!final||pass>2||delta.sqrMagnitude>1.85f))continue;
                 Vector3 relative=delta;
                 delta.y=0;
@@ -218,8 +241,8 @@ public sealed class CrowdSpacing : MonoBehaviour
                 float need=relative.sqrMagnitude<=gap*gap?gap-d:0;
                 if(final&&pass<3){
                     float overlap=a.outline.Contact(b.outline,relative,out _);
-                    if(overlap>.009f&&overlap>need){
-                        need=Mathf.Max(need,Mathf.Min(.057f,overlap+.012f));
+                    if(overlap>.004f&&overlap>need){
+                        need=Mathf.Max(need,Mathf.Min(.073f,overlap+.019f));
                         if(pass==0)Corrections++;
                     }
                 }
@@ -260,15 +283,21 @@ public sealed class CrowdSpacing : MonoBehaviour
     // 按每对角色每帧记一次。区分轻微接触与超过五厘米的局部交叠。
     void Measure(int count){
         Sort(count);
+        bool trace=GameSettings.Trace;
+        if(trace)Review.Begin(crowd.Seconds,outlines);
         for(int i=0;i<count-1;i++)for(int j=i+1;j<count;j++){
             var delta=bodies[j].p-bodies[i].p;
             if(delta.x>1.36f)break;
             float depth=bodies[i].outline.Contact(bodies[j].outline,delta,out var part);
+            if(trace&&delta.sqrMagnitude<.93f){
+                ref var first=ref bodies[i];ref var second=ref bodies[j];
+                Review.Consider(crowd,first.nav,second.nav,first.outline,second.outline,first.id,second.id,depth,delta.magnitude,part);
+            }
             if(depth<=.01f)continue;
             Residual[(int)part]++;
             if(depth>.05f){
                 DeepContacts++;
-                if(GameSettings.Trace&&DeepContacts<=1000){
+                if(GameSettings.Trace&&DeepContacts<=DetailLimit){
                     var a=bodies[i];var b=bodies[j];
                     details.AppendFormat(System.Globalization.CultureInfo.InvariantCulture,
                         "{0:F3},{1},{2},{3},{4:F4},{5:F2},{6:F2},{7:F2},{8:F2},{9:F2},{10:F2},{11},{12},{13},{14}\n",
@@ -279,6 +308,7 @@ public sealed class CrowdSpacing : MonoBehaviour
             }
             Peak=Mathf.Max(Peak,depth);
         }
+        if(trace)Review.End(crowd);
     }
     void Update(){
         if(outlines==null)return;

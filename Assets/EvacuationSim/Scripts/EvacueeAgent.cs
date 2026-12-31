@@ -158,7 +158,8 @@ public class EvacueeAgent:MonoBehaviour
         float v=target==upper?crowd.Escalators.stepSpeed:InitialSpeed;
         Vector3 next=Vector3.MoveTowards(p,target,v*Time.deltaTime);
         // 先到的过闸者可能仍在侧移，按闸道实际占用预判，不等身体接触后才制动。
-        if(target==finish&&(finish-next).sqrMagnitude<.56f&&merging<2.4f&&crowd.Passage.TurningAhead(finish)){
+        if(target==finish&&(finish-next).sqrMagnitude<1.21f&&
+            (crowd.Passage.TransferOccupied(nav,p,next)||(merging<2.4f&&crowd.Passage.TurningAhead(finish)))){
             merging+=Time.deltaTime;
             Wait+=Time.deltaTime;State="queue";return true;
         }
@@ -176,7 +177,8 @@ public class EvacueeAgent:MonoBehaviour
             // 已取得名额的人沿中心线前进，入口处的其他步行者由候梯线约束。
             if(a.Navigation.enabled&&p.z<lower.z)continue;
             Vector3 ahead=a.transform.position-p;
-            if(Vector3.Dot(ahead,target-p)>0&&(a.transform.position-next).sqrMagnitude<.40f){
+            float gap=nav.radius>.36f||a.Navigation.radius>.36f?.84f:.71f;
+            if(Vector3.Dot(ahead,target-p)>0&&(a.transform.position-next).sqrMagnitude<gap*gap){
                 Wait+=Time.deltaTime;State="queue";return true;
             }
         }

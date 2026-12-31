@@ -25,6 +25,8 @@ internal sealed class PassageControl
         public Vector3 center;
         public int area;
         public Ticket owner,candidate;
+        public NavMeshAgent departing;
+        public Vector3 tail;
         public float ready,lease,rank,stillSince;
         public Vector3 anchor;
         public bool player;
@@ -135,7 +137,12 @@ internal sealed class PassageControl
             var t=lane.owner;
             if(t!=null&&!t.crossing&&!t.nav.isOnOffMeshLink&&(now>lane.lease||lane.player||
                 (lane.candidate!=null&&lane.candidate.nav.isOnOffMeshLink)))lane.owner=null;
-            if(lane.owner==null&&!lane.player&&lane.candidate!=null&&now>=lane.ready){
+            // 离闸人员的尾部仍在出口时，后车按实时位置等待。对向已上连接者优先清空。
+            var outNav=lane.departing;
+            if(outNav&&(!outNav.isActiveAndEnabled||(outNav.transform.position-lane.tail).sqrMagnitude>.81f))
+                lane.departing=null;
+            if(lane.owner==null&&!lane.player&&lane.candidate!=null&&now>=lane.ready&&
+                (!lane.departing||lane.candidate.nav.isOnOffMeshLink||now>lane.ready+1.1f)){
                 lane.owner=lane.candidate;lane.lease=now+1.8f;
             }
         }
@@ -161,7 +168,24 @@ internal sealed class PassageControl
             var tr=n.transform;
             Vector3 dest=t.end,p0=tr.position;
             // 先在机柜外对正，轮椅转向和拉杆箱扫过范围不得切入柜角。
-            if(Mathf.Abs(p0.x-t.start.x)>.025f)dest=new Vector3(t.start.x,t.start.y,p0.z);
+            if(Mathf.Abs(p0.x-t.start.x)>.025f){
+                dest=new Vector3(t.start.x,t.start.y,p0.z);
+                // 横移前若扶梯已有人抵达，先在柜角外沿行进方向错开。
+                // 留出机柜半深、轮椅前缘与转向余量，禁止斜穿机柜。
+                foreach(var passenger in c.ActiveAgents){
+                    if(passenger.Navigation.enabled)continue;
+                    var rider=passenger.transform.position;
+                    if(Mathf.Abs(rider.y-p0.y)>.65f||Mathf.Abs(rider.z-p0.z)>1f)continue;
+                    float x=Mathf.Clamp(rider.x,Mathf.Min(p0.x,dest.x),Mathf.Max(p0.x,dest.x));
+                    if(Mathf.Abs(x-rider.x)>.64f)continue;
+                    float room=(lane.center.z-p0.z)*t.sign-(n.radius>.36f?1.22f:1.13f);
+                    float gap=n.radius>.36f||passenger.Navigation.radius>.36f?.86f:.73f;
+                    float forward=Mathf.Min(room,gap-(p0.z-rider.z)*t.sign);
+                    if(forward>.012f){
+                        dest=p0+Vector3.forward*(t.sign*forward);break;
+                    }
+                }
+            }
             tr.rotation=Quaternion.RotateTowards(tr.rotation,Quaternion.LookRotation(Vector3.forward*t.sign),540f*Time.deltaTime);
             if(n.radius>.36f&&Vector3.Dot(tr.forward,Vector3.forward*t.sign)<.97f)continue;
             float metres=Mathf.Max(.5f,n.speed)*Time.deltaTime;
@@ -172,6 +196,7 @@ internal sealed class PassageControl
             tr.position=next;
             if((tr.position-t.end).sqrMagnitude>.0004f)continue;
             n.CompleteOffMeshLink();
+            lane.departing=n;lane.tail=t.end;
             t.Release();lane.ready=now+.12f;Trips++;
         }
     }
@@ -212,10 +237,29 @@ internal sealed class PassageControl
     }
     // 上平台与闸机共用过渡区时，预留队首斜向对正的扫过范围。
     // 仅在队首先到、仍在向闸内移动时短时让行，过了对正区立即释放。
+    // 扶梯与闸机连接不共享导航互斥。扫描已绑定连接的真实位置，包括本帧刚进入的队首。
+    internal bool TransferOccupied(NavMeshAgent self,Vector3 p,Vector3 next){
+        foreach(var t in people.Values){
+            var n=t.nav;
+            if(n==self||!n||!n.isActiveAndEnabled||!n.isOnNavMesh)continue;
+            var b=n.transform.position;
+            if(Mathf.Abs(b.y-next.y)>.72f||Mathf.Abs(b.x-next.x)>1.55f||b.z<p.z-.03f)continue;
+            float gap=n.radius>.36f||self.radius>.36f?.88f:.74f;
+            if(t.lane!=null&&t.lane.owner==t&&t.sign>0){
+                // 队首可能暂时在侧边。以横向对正的整条线段而非当前位置判定冲突。
+                float x=Mathf.Clamp(next.x,Mathf.Min(b.x,t.start.x),Mathf.Max(b.x,t.start.x));
+                var offset=new Vector2(next.x-x,next.z-b.z);
+                if(offset.sqrMagnitude<gap*gap&&(t.crossing||n.isOnOffMeshLink||n.velocity.sqrMagnitude>.01f))return true;
+            }
+            if(!n.isOnOffMeshLink&&!t.crossing)continue;
+            if((next-b).sqrMagnitude<gap*gap&&(next-b).sqrMagnitude<(p-b).sqrMagnitude)return true;
+        }
+        return false;
+    }
     internal bool TurningAhead(Vector3 landing){
         foreach(var l in lanes){
             var t=l.owner;
-            if(t==null||t.sign<=0||!t.nav||!t.nav.isActiveAndEnabled)continue;
+            if(t==null||!t.nav||!t.nav.isActiveAndEnabled)continue;
             var d=l.center-landing;
             if(Mathf.Abs(d.x)>.8f||Mathf.Abs(d.y)>.72f||d.z<1.35f||d.z>2.55f)continue;
             Vector3 p=t.nav.transform.position;

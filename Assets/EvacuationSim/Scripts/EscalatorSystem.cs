@@ -248,7 +248,7 @@ public class EscalatorSystem : MonoBehaviour
                 if((pc-g.exit).sqrMagnitude<.64f||(pc-g.lower).sqrMagnitude<.81f||
                    ((pc-g.entry).sqrMagnitude<.7f&&pc.z>front.transform.position.z))return false;
             }
-            if(Reserved(g)||Occupied(crowd,front.Navigation,g.exit,.72f))return false;
+            if(Reserved(g)||Occupied(crowd,front.Navigation,g.exit,front.Navigation.radius>.36f?.91f:.77f))return false;
             // 入口和前一人的接驳段同时空出后再放行，不能仅靠计时间隔。
             foreach(var other in crowd.ActiveAgents){
                 if(other==front||other.Navigation.enabled)continue;
@@ -284,7 +284,7 @@ public class EscalatorSystem : MonoBehaviour
     bool Reserved(Group g){
         if(Suspended||Time.time<g.nextSlot)return true;
         if(!g.boarding||g.boarding.Navigation.enabled)return false;
-        return g.boarding.transform.position.z<g.lower.z+.36f;
+        return g.boarding.transform.position.z<g.lower.z+(g.boarding.Navigation.radius>.36f?.58f:.43f);
     }
     bool Reserve(Group g,EvacueeAgent front){
         g.boarding=front;
